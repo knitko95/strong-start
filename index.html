@@ -1076,6 +1076,16 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.33.0",
+    "date": "2026-11-28",
+    "title": "Simple rest between exercises",
+    "notes": [
+      "Between exercises there is now just a rest timer with −15 s and +15 s, and what's next.",
+      "If the app needs to know how a new exercise's weight felt, it asks on that screen.",
+      "Before the cool-down there is a rest too, with what to grab, such as a foam roller."
+    ]
+  },
+  {
     "version": "0.32.0",
     "date": "2026-11-25",
     "title": "Warm-up sets and demos",
@@ -5738,12 +5748,24 @@ function renderFocus(){
         ${ld && e1.mode!=='P' ? (open?`<b>${ask?`How did ${fmtW(w)} feel?`:'How did the weight feel?'}</b>${btns}`:'') : ''}
         <div class="small ${open||gSlots.length>1?'':''}" style="margin-top:${open?8:0}px"><span class="muted">Next time:</span> ${esc(msg)}</div>
         ${ld && e1.mode!=='P' && !open?`<button class="linkbtn tiny" data-action="ffeelopen" data-pk="${gs1.pk}" style="margin-top:4px">Weight felt off?</button>`:''}</div>`; }).join('');
-    return `<div class="focus">${fTop(d,slots)}
-      <div class="ahead"><h1>${gSlots.length>1?'Superset complete.':'Exercise complete.'}</h1><div class="small muted">Review your sets and what comes next.</div></div>
-      <section class="card acard"><div class="ach"><b>${gSlots.length>1?'Your pair':'Your sets'}</b><span class="goal">✓ Logged</span></div>${blocks}
-        ${T&&ns?`<div class="asection"><div class="row between"><b>Move to the next station</b><span class="row" style="gap:10px;align-items:center"><button class="linkbtn tiny" data-action="tadd" data-sec="-15" aria-label="15 seconds less">−15 s</button><span id="fclock" class="num">${mmss(Math.max(0,Math.ceil((T.end-Date.now())/1000)))}</span><button class="linkbtn tiny" data-action="tadd" data-sec="15" aria-label="15 seconds more">+15 s</button></span></div><div class="small muted">${esc(T.tip||'')}</div></div>`:''}
-        <div class="asection aresult-next"><div class="eyebrow">${ns?'Up next':'Lifting done'}</div>${ns?`<b>${esc(EX[ns.id].n)}</b><div class="small muted">${ntg.sets} × ${usesLoad(ntg.ex)?`${ntg.lo}–${ntg.hi}`:ntg.r} ${ntg.unit}${EX[ns.id].uni?' per side':''}${usesLoad(ntg.ex)&&(ntg.w??ntg.sug)!=null?' · '+fmtW(ntg.w??ntg.sug):''}</div>`:'<b>Time to cool down.</b>'}</div></section>
-      ${aFoot(`<button class="btn primary fbig" data-action="fnext">${ns?`Start ${esc(EX[ns.id].n.replace(/\s*\(.*\)$/,''))}`:'On to the cool-down'}</button>`)}</div>`;
+    // Between exercises: just the rest timer, what's next and, only when the app needs it, how the weight felt (owner, Nov 28, 2026).
+    const feelQ=gSlots.map(gs1=>{ const done=(d.sets[gs1.pk]||[]).filter(x=>x.done&&+x.r>0); const e1=EX[gs1.id];
+      if(!done.length||!usesLoad(e1)||e1.mode==='P'||!needFeel(gs1)) return ''; const w=Math.max(0,...done.map(x=>+x.w||0)), fl=(d.feel||{})[gs1.pk];
+      return `<div class="asection"><b>How did ${esc(e1.n)} feel at ${fmtW(w)}?</b><div class="tiny muted" style="margin:2px 0 8px">This is a new exercise, so your answer sets next time’s weight.</div>
+        <div class="fpair ffeel">${[['easy','Too easy'],['good','Just right'],['hard','Too heavy']].map(([k,l])=>`<button class="btn ${fl===k?'primary':''}" data-action="ffeel" data-pk="${gs1.pk}" data-f="${k}" aria-pressed="${fl===k}">${l}</button>`).join('')}</div></div>`; }).join('');
+    const coolGear=ns?'':[...new Set((X.cool||[]).filter(x=>!x.prepSkipped).flatMap(x=>{ const ro=rollOf(x); if(ro) return [ro.tool==='ball'?'a massage ball':'a foam roller']; const m=PREP_LIB.find(p=>p.t===x.t); return m?[...m.gear].filter(g=>['foam','mball','stick','bd','db','kb','mb'].includes(g)).map(g=>(PREP_EQ.find(([k])=>k===g)||LIB_EQ.find(([k])=>k===g)||[,g])[1].toLowerCase()):[]; }))];
+    const left=T?Math.max(0,Math.ceil((T.end-Date.now())/1000)):0, tot=Math.max(1,T?T.total:1), RR=110, CC=2*Math.PI*RR;
+    return `<div class="focus rest-focus">${fTop(d,slots)}
+      <div class="ahead"><h1>Rest</h1><div class="exercise-muscles">${ns?'Before your next exercise':'Before your cool-down'}</div></div>
+      <section class="card acard"><div class="ach"><b>Time left</b></div>
+        <div class="atimer"><button class="aside" data-action="tadd" data-sec="-15" aria-label="15 seconds less"><b>−</b><span>15 s</span></button>
+          <svg class="fring" viewBox="0 0 260 260" role="timer" aria-label="Rest time left"><circle cx="130" cy="130" r="${RR}" fill="none" stroke="var(--line)" stroke-width="16"/>
+            <circle id="fring" cx="130" cy="130" r="${RR}" fill="none" stroke="var(--accent)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(CC*left/tot).toFixed(1)} ${CC.toFixed(1)}" transform="rotate(-90 130 130)"/>
+            <text id="fclock" x="130" y="154" text-anchor="middle" class="fclock">${mmss(left)}</text></svg>
+          <button class="aside" data-action="tadd" data-sec="15" aria-label="15 seconds more"><b>+</b><span>15 s</span></button></div>
+        ${feelQ}
+        <div class="asection aresult-next"><div class="eyebrow">Up next</div>${ns?`<b>${esc(EX[ns.id].n)}</b><div class="small muted">${ntg.sets} × ${usesLoad(ntg.ex)?`${ntg.lo}–${ntg.hi}`:ntg.r} ${ntg.unit}${EX[ns.id].uni?' per side':''}${usesLoad(ntg.ex)&&(ntg.w??ntg.sug)!=null?' · '+fmtW(ntg.w??ntg.sug):''}</div>`:`<b>Cool-down</b><div class="small muted">${X.coolMin||''}${X.coolMin?' min':''}</div>${coolGear.length?`<div class="small" style="margin-top:6px">Grab ${esc(coolGear.length>1?coolGear.slice(0,-1).join(', ')+' and '+coolGear[coolGear.length-1]:coolGear[0])}.</div>`:''}`}</div></section>
+      ${aFoot(`<button class="btn primary fbig" data-action="fnext">${ns?`Start ${esc(EX[ns.id].n.replace(/\s*\(.*\)$/,''))}`:'Start the cool-down'}</button>`)}</div>`;
   }
   // lighter warm-up sets before the first lift
   if(X.rampPk===s.pk && Number.isInteger(d.rampView) && st.ph==='ex') return renderRamp(d,s,X,`Exercise ${gi+1} of ${gs.length}`);
@@ -6114,7 +6136,7 @@ function fAction(a,b){
       } else {
         d.step={ph:'exdone', pk:s.pk}; fClearTimer();
         const n=nextGroupStart(d,slots,idx);
-        if(n>=0 && state.settings.betweenTimer!==false){ const r=recovery(s); fRest(r.sec,{label:'Recover', tip:r.tip, next:EX[slots[n].id].n}); }
+        if(state.settings.betweenTimer!==false){ const r=recovery(s); fRest(r.sec,{label:'Recover', tip:'', next:n>=0?EX[slots[n].id].n:'Cool-down'}); }
       }
       save(); render(); window.scrollTo(0,0); return true; }
     case 'fready': fClearTimer(); delete d.pathCurrent;d.step.ph='ex'; delete d.step.tEnd; delete d.step.i; save(); render(); window.scrollTo(0,0); return true;
