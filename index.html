@@ -1087,7 +1087,8 @@ const APP_RELEASES = [
       "Warm-up and cool-down moves show their demo on the screen, with How to in the corner. Cardio and the walk don't have demos.",
       "Every timer has −15 s and +15 s, including before it starts, so you can lengthen or shorten any timed move, walk or rest.",
       "Rhythmic warm-ups such as arm circles, hip circles, leg swings, cat-cow and marching can be done by Timer or Reps; the app remembers your choice for each move.",
-      "Fixed: lateral band walks were treated as a 10-second timer."
+      "Fixed: lateral band walks were treated as a 10-second timer.",
+      "Fixed: Swap did nothing for exercises added to your plan or during a workout. The workout list now has More on the exercise you're doing, so you can swap it there too."
     ]
   },
   {
@@ -5778,6 +5779,8 @@ function flistSheet(){
   gs.forEach(g=>{ const pks=g.map(i=>slots[i].pk), locked=pks.some(pk=>doneN(d,pk)>0||pk===curPk);
     const inner=g.map(i=>{ const s=slots[i], tg=target(s), dn=doneN(d,s.pk), n=d.sets[s.pk].length, cur=s.pk===curPk;
       const r=row(s.pk,EX[s.id].n, (d.skipped||{})[s.pk]&&!dn?'Skipped':dn>=n?`${n} sets done`:dn?`${dn} of ${n} sets done`:`${n} × ${usesLoad(tg.ex)?`${tg.lo}–${tg.hi}`:tg.r} ${tg.unit}`, dn>=n?'d':cur?'c':'');
+      const more=`<button class="linkbtn fli-more" data-action="fexmore" data-pk="${s.pk}" aria-label="More options for ${esc(EX[s.id].n)}">More</button>`;
+      if(locked) return dn<n&&!(d.skipped||{})[s.pk]?`<div class="fli-line">${r}${more}</div>`:r;
       return locked?r:`<div class="fli-line">${r}<button class="linkbtn fli-more" data-action="fexmore" data-pk="${s.pk}" aria-label="More options for ${esc(EX[s.id].n)}">More</button></div>`; }).join('');
     h+=locked?`<div class="fx-row fx-locked">${inner}</div>`:`<div class="fx-row" data-drag="f" data-pks="${pks.join('|')}">${gripBtn('f','Move '+EX[slots[g[0]].id].n)}<div class="fx-body">${inner}</div></div>`; });
   const ssN=ssIdeas(slots,s=>doneN(d,s.pk)===0&&s.pk!==curPk);
@@ -5847,8 +5850,14 @@ function fRemoveExercise(pk){
 }
 function fExMoreSheet(pk){
   const d=state.draft, s=d&&dSlots().find(x=>x.pk===pk); if(!s) return; const ex=EX[s.id], tg=target(s), [k]=pk.split('.'); ui.fScope='today'; ui.fScopeQ='Remove it from your plan too?';
+  const dn=doneN(d,pk), st=d.step||{}, started=dn>0||(['ex','rest','exdone'].includes(st.ph)&&st.pk===pk);
+  // An exercise you've started can still be swapped; finished sets stay logged (owner, Nov 28, 2026).
+  if(started){ modal(`<div><div class="eyebrow">Today’s workout</div><h2>${esc(ex.n)}</h2><p class="small muted" style="margin:4px 0 0">${dn} of ${d.sets[pk].length} sets done</p></div>
+    ${swappablePk(pk)?`<button class="btn block" data-action="swap" data-pk="${pk}">Swap for a similar exercise</button>`:''}
+    <p class="tiny muted" style="margin:0">Sets you’ve done stay logged. A swap applies to the sets you have left.</p>
+    <button class="btn ghost block" data-action="flist">Back to the list</button>`); return; }
   modal(`<div><div class="eyebrow">Today’s workout</div><h2>${esc(ex.n)}</h2><p class="small muted" style="margin:4px 0 0">${d.sets[pk].length} × ${usesLoad(tg.ex)?`${tg.lo}–${tg.hi}`:tg.r} ${tg.unit} · not started</p></div>
-    ${TPL[k]?`<button class="btn block" data-action="swap" data-pk="${pk}">Swap for a similar exercise</button>`:''}
+    ${swappablePk(pk)?`<button class="btn block" data-action="swap" data-pk="${pk}">Swap for a similar exercise</button>`:''}
     <button class="btn block" data-action="fexend" data-pk="${pk}">Move to the end</button>
     <button class="btn block danger-text" data-action="fexremove" data-pk="${pk}">Remove from today’s workout</button>
     ${pk.startsWith('w.')?'':fScopeSeg()}
@@ -7729,8 +7738,10 @@ function similarity(a,b){
   const wa=words(a), wb=words(b); let ov=0; wa.forEach(w=>{ if(wb.has(w)) ov++; });
   return ov*2 + (a.pl===b.pl?1:0) + (primeEq(a)===primeEq(b)?0.75:0) + (a.uni===b.uni?0.5:0) + (a.t===b.t?0.5:0) + (a.mode===b.mode?0.5:0);
 }
+// Any exercise can be swapped, including ones added to the plan (x.) or during the workout (w.) and focus moves (fx.) (owner, Nov 28, 2026).
+function swappablePk(pk){ const [k,i]=(pk||'').split('.'); return !!(TPL[k]?.slots[+i]||(k==='x'&&addedSlot(pk))||(k==='w'&&state.draft?.adds?.[pk])||(k==='fx'&&planId(pk))); }
 function swapSheet(pk){
-  const [k,i]=(pk||'').split('.');if(!TPL[k]?.slots[+i])return;
+  if(!swappablePk(pk))return;
   const inW=!!(!coachMode&&ui.tab==='workout'&&state.draft?.sets[pk]);
   const cur=(inW?dSlots():weekKeys().flatMap(sessionSlots)).find(s=>s.pk===pk)?.id||planId(pk);
   if(!EX[cur])return;
@@ -7762,14 +7773,15 @@ function renderSwapPicker(){
 function swapExerciseDetail(id){
   const L=ui.swap,ex=EX[id];if(!L||!ex||id===L.cur)return;
   L.selected=id;const sameMovement=ex.slots.some(s=>EX[L.cur].slots.includes(s));
-  modal(`<button class="linkbtn" data-action="swapback">‹ Back to exercises</button><div><div class="eyebrow">${sameMovement?'Similar movement':(EXM[id]?.p||[]).some(m=>(EXM[L.cur]?.p||[]).includes(m))?'Same muscles':'From the library'}</div><h2>${esc(ex.n)}</h2><p class="small muted">${esc(eqLabelList(ex).join(', ')||'Bodyweight')} · ${esc(ex.m)}</p></div>${painWarningCard(ex)}${!available(ex)?`<p class="small muted">Needs equipment not listed at ${esc(curPlace().n)}.</p>`:!allowed(ex)&&!painConflicts(ex).length?'<p class="small muted">Outside your current plan preferences.</p>':''}${!sameMovement?`<p class="small muted">Different movement from ${esc(EX[L.cur].n)}.</p>`:''}<div class="exercise-guide-mount"></div><details open><summary>How to</summary><ol class="howto">${exHowTo(ex).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>${L.inW?'<label class="toggle" for="swapkeep"><span>Also update my plan</span><input type="checkbox" id="swapkeep"></label><p class="tiny muted">Completed sets stay logged. The swap applies to the remaining sets.</p>':'<p class="tiny muted">This updates your plan until you change it again.</p>'}<button class="btn primary block" data-action="swapapply" data-id="${id}">Use this exercise</button>`,{sheetClass:'swap-picker-sheet'});
+  modal(`<button class="linkbtn" data-action="swapback">‹ Back to exercises</button><div><div class="eyebrow">${sameMovement?'Similar movement':(EXM[id]?.p||[]).some(m=>(EXM[L.cur]?.p||[]).includes(m))?'Same muscles':'From the library'}</div><h2>${esc(ex.n)}</h2><p class="small muted">${esc(eqLabelList(ex).join(', ')||'Bodyweight')} · ${esc(ex.m)}</p></div>${painWarningCard(ex)}${!available(ex)?`<p class="small muted">Needs equipment not listed at ${esc(curPlace().n)}.</p>`:!allowed(ex)&&!painConflicts(ex).length?'<p class="small muted">Outside your current plan preferences.</p>':''}${!sameMovement?`<p class="small muted">Different movement from ${esc(EX[L.cur].n)}.</p>`:''}<div class="exercise-guide-mount"></div><details open><summary>How to</summary><ol class="howto">${exHowTo(ex).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>${L.inW&&!L.pk.startsWith('w.')?'<label class="toggle" for="swapkeep"><span>Also update my plan</span><input type="checkbox" id="swapkeep"></label><p class="tiny muted">Completed sets stay logged. The swap applies to the remaining sets.</p>':'<p class="tiny muted">This updates your plan until you change it again.</p>'}<button class="btn primary block" data-action="swapapply" data-id="${id}">Use this exercise</button>`,{sheetClass:'swap-picker-sheet'});
   window.StrongStartExerciseGuides?.attach({exerciseId:id,mount:$('#modal .exercise-guide-mount'),environment:APP_ENV});
 }
 // Legacy library links enter the same searchable picker without restricting its scope.
 function libPickSheet(pk){if(pk)swapSheet(pk);if(ui.swap){ui.swap.browse=true;renderSwapPicker();}}
 // Retain completed rows under their original exercise while replacing only unfinished work.
 function applyExerciseSwap(pk,id,persistent){
-  if(!EX[id]||!state.block||!TPL[pk.split('.')[0]]?.slots[+pk.split('.')[1]])return;
+  if(!EX[id]||!state.block||!swappablePk(pk))return;
+  if(pk.startsWith('w.'))persistent=false;   // added just for today; there is no plan spot to update
   const d=!coachMode&&state.draft?.sets[pk]?state.draft:null,old=d?dSlots().find(s=>s.pk===pk):null;
   if(old?.id===id){closeModal();return;}
   const rows=old?d.sets[pk]:[],done=rows.filter(r=>r.done),remaining=rows.length-done.length;
