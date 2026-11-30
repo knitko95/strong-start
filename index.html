@@ -1081,7 +1081,8 @@ const APP_RELEASES = [
     "title": "Rest between exercises moves on by itself",
     "notes": [
       "When the rest between exercises runs out, the next exercise (or the cool-down) starts on its own, like rest between sets.",
-      "If the app is still waiting for how a new exercise's weight felt, it stays on the rest screen until you answer or tap Start."
+      "If the app is still waiting for how a new exercise's weight felt, it stays on the rest screen until you answer or tap Start.",
+      "Nothing starts by itself after the jump: timed moves, including foam rolling at the start of the cool-down, wait for you to tap Start."
     ]
   },
   {
@@ -6028,6 +6029,10 @@ function fRest(sec, info){ startRest(sec, info); if(state.draft && state.draft.s
 function fAdvanceFromRest(d){ const slots=dSlots(), idx=slots.findIndex(x=>x.pk===d.step.pk), n=nextGroupStart(d,slots,idx);
   delete d.pathCurrent; d.step = n>=0?{ph:'ex',pk:slots[n].pk}:{ph:'cool'}; return n>=0?EX[slots[n].id].n:'Cool-down'; }
 // When the between-exercises rest runs out, go straight on (owner, Nov 30, 2026), unless a "how did the weight feel" answer that sets next time's weight is still missing.
+// After an automatic jump nothing should start by itself: the cool-down waits for Start (owner, Nov 30, 2026).
+function fAutoAdvanceFromRest(d){ const nm=fAdvanceFromRest(d);
+  if(d.step.ph==='cool'){ gStart('cool'); const G=d.guide; if(G){ G.waitStart=G.i; if(G.mode==='gap'){ G.mode='ready'; G.end=null; G.s=0; delete G.gapLabel; } } }
+  return nm; }
 function fFeelPending(d){ const slots=dSlots(), idx=slots.findIndex(x=>x.pk===d.step.pk); if(idx<0) return false;
   return (fGroups(slots).find(g=>g.includes(idx))||[idx]).map(i=>slots[i]).some(g=>{ const e=EX[g.id]; return (d.sets[g.pk]||[]).some(x=>x.done&&+x.r>0)&&usesLoad(e)&&e.mode!=='P'&&needFeel(g)&&!(d.feel||{})[g.pk]; }); }
 function fClearTimer(){ ui.timer=null; clearInterval(timerInt); if(state.draft){ delete state.draft.rest; if(state.draft.step) delete state.draft.step.tEnd; } }
@@ -6040,7 +6045,7 @@ function fRestoreTimer(){
     delete d.rest;
     if(d.pathCurrent?.ph==='rest'){d.pathCurrent.ph='ex';delete d.pathCurrent.i;delete d.pathCurrent.tEnd;}
   }
-  if(st?.ph==='exdone' && st.tEnd && st.tEnd<=Date.now()){ delete st.tEnd; if(!fFeelPending(d)){ fAdvanceFromRest(d); save(); } return; }
+  if(st?.ph==='exdone' && st.tEnd && st.tEnd<=Date.now()){ delete st.tEnd; if(!fFeelPending(d)){ fAutoAdvanceFromRest(d); save(); } return; }
   if(st?.tEnd>Date.now()){
     ui.timer={end:st.tEnd,total:st.tTot||Math.ceil((st.tEnd-Date.now())/1000),label:st.ph==='rest'?'Rest':'Recover',tip:st.tTip||'',next:''};
     if(st.ph==='rest')d.rest={pk:st.pk,end:ui.timer.end,total:ui.timer.total};
@@ -6420,7 +6425,7 @@ function gPrepareMove(G,items=gItems(G.ph)){
   if(G.mode==='paused'&&G.pmode==='ready'){G.mode='ready';G.end=null;delete G.pmode;delete G.left;}
   if(G.mode==='ready'&&items[G.i]&&!segsFor(items[G.i]).timer){G.mode='reps';G.end=null;}
   // Foam rolling starts on its own after a few seconds to get set (owner, Nov 24, 2026).
-  if(G.mode==='ready'&&rollOf(items[G.i])){G.mode='gap';G.s=0;G.tot=5;G.end=Date.now()+5000;G.gapLabel='Get set';G.lastBeep=null;}
+  if(G.mode==='ready'&&G.waitStart!==G.i&&rollOf(items[G.i])){G.mode='gap';G.s=0;G.tot=5;G.end=Date.now()+5000;G.gapLabel='Get set';G.lastBeep=null;}
 }
 function gStart(ph){
   const d=state.draft, X=d._x||sessionExtras(d,dSlots());
@@ -6530,7 +6535,7 @@ function gCompleteMove(){
   gNextItem(true);
 }
 function gAdvance(){
-  const d=state.draft, G=d.guide; if(!G) return;
+  const d=state.draft, G=d.guide; if(!G) return; delete G.waitStart;
   const items=gItems(G.ph), it=items[G.i]; if(!it){ gFinishPhase(); return; }
   const S=segsFor(it);
   if(G.mode==='ready'){
@@ -7654,7 +7659,7 @@ function tick(){
     const d=state.draft; if(d&&d.step) delete d.step.tEnd;
     if(d?.rest){delete d.rest;if(d.pathCurrent?.ph==='rest'){d.pathCurrent.ph='ex';delete d.pathCurrent.i;delete d.pathCurrent.tEnd;}save();refreshPathPosition();}
     document.querySelectorAll?.('[data-path-countdown]').forEach(el=>{const sec=+el.closest('[data-sec]').dataset.sec||0;el.textContent=mmss(sec);el.removeAttribute('data-path-countdown');});
-    if(d && d.step && ui.tab==='workout' && !$('#modal').innerHTML){ if(d.step.ph==='rest'&&!d.step.restPreview){ d.step.ph='ex'; delete d.step.i; save(); render(); toast('Rest is up. Next set.'); return; } } if(d && d.step?.ph==='exdone' && !fFeelPending(d)){ const nm=fAdvanceFromRest(d); save(); if(ui.tab==='workout' && !$('#modal').innerHTML){ render(); window.scrollTo(0,0); } toast(`Rest is up. ${nm==='Cool-down'?'On to the cool-down.':'Next: '+nm}`); return; }
+    if(d && d.step && ui.tab==='workout' && !$('#modal').innerHTML){ if(d.step.ph==='rest'&&!d.step.restPreview){ d.step.ph='ex'; delete d.step.i; save(); render(); toast('Rest is up. Next set.'); return; } } if(d && d.step?.ph==='exdone' && !fFeelPending(d)){ const nm=fAutoAdvanceFromRest(d); save(); if(ui.tab==='workout' && !$('#modal').innerHTML){ render(); window.scrollTo(0,0); } toast(`Rest is up. ${nm==='Cool-down'?'On to the cool-down.':'Next: '+nm}`); return; }
     if(d && d.step && ui.tab==='workout' && !$('#modal').innerHTML && d.step.ph==='exdone'){ render(); toast(`Ready: ${t.next}`); return; }
     renderTimer(); toast(t.label==='Recover'?`Ready: ${t.next}`:'Rest done. Next set.'); return; }
   countdownChime(ui.timer,left);
