@@ -1082,7 +1082,8 @@ const APP_RELEASES = [
     "notes": [
       "When the rest between exercises runs out, the next exercise (or the cool-down) starts on its own, like rest between sets.",
       "If the app is still waiting for how a new exercise's weight felt, it stays on the rest screen until you answer or tap Start.",
-      "Nothing starts by itself after the jump: timed moves, including foam rolling at the start of the cool-down, wait for you to tap Start."
+      "Nothing starts by itself after the jump: timed moves, including foam rolling at the start of the cool-down, wait for you to tap Start.",
+      "No more yellow pop-ups when rest ends or a superset switches moves; the screen just changes."
     ]
   },
   {
@@ -6153,7 +6154,7 @@ function fAction(a,b){
       // In a pair, the first move goes straight to its partner; if the partner has no sets left, it rests like any other move
       if(nIn>=0){ const rest = tg.ssFirst && slots[nIn].pk!==s.pk ? 0 : s.cfg.rest;
         d.step={ph: rest && state.settings.autoRest!==false ? 'rest':'ex', pk:slots[nIn].pk,...(rest&&state.settings.autoRest!==false?{afterRound:i}:{})};
-        if(d.step.ph==='rest') fRest(rest,{label:'Rest'}); else if(slots[nIn].pk!==s.pk) toast(`Now: ${EX[slots[nIn].id].n}`);
+        if(d.step.ph==='rest') fRest(rest,{label:'Rest'});
       } else {
         d.step={ph:'exdone', pk:s.pk}; fClearTimer();
         const n=nextGroupStart(d,slots,idx);
@@ -7659,8 +7660,8 @@ function tick(){
     const d=state.draft; if(d&&d.step) delete d.step.tEnd;
     if(d?.rest){delete d.rest;if(d.pathCurrent?.ph==='rest'){d.pathCurrent.ph='ex';delete d.pathCurrent.i;delete d.pathCurrent.tEnd;}save();refreshPathPosition();}
     document.querySelectorAll?.('[data-path-countdown]').forEach(el=>{const sec=+el.closest('[data-sec]').dataset.sec||0;el.textContent=mmss(sec);el.removeAttribute('data-path-countdown');});
-    if(d && d.step && ui.tab==='workout' && !$('#modal').innerHTML){ if(d.step.ph==='rest'&&!d.step.restPreview){ d.step.ph='ex'; delete d.step.i; save(); render(); toast('Rest is up. Next set.'); return; } } if(d && d.step?.ph==='exdone' && !fFeelPending(d)){ const nm=fAutoAdvanceFromRest(d); save(); if(ui.tab==='workout' && !$('#modal').innerHTML){ render(); window.scrollTo(0,0); } toast(`Rest is up. ${nm==='Cool-down'?'On to the cool-down.':'Next: '+nm}`); return; }
-    if(d && d.step && ui.tab==='workout' && !$('#modal').innerHTML && d.step.ph==='exdone'){ render(); toast(`Ready: ${t.next}`); return; }
+    if(d && d.step && ui.tab==='workout' && !$('#modal').innerHTML){ if(d.step.ph==='rest'&&!d.step.restPreview){ d.step.ph='ex'; delete d.step.i; save(); render(); return; } } if(d && d.step?.ph==='exdone' && !fFeelPending(d)){ fAutoAdvanceFromRest(d); save(); if(ui.tab==='workout' && !$('#modal').innerHTML){ render(); window.scrollTo(0,0); } return; }
+    if(d && d.step && ui.tab==='workout' && !$('#modal').innerHTML && d.step.ph==='exdone'){ render(); return; }
     renderTimer(); toast(t.label==='Recover'?`Ready: ${t.next}`:'Rest done. Next set.'); return; }
   countdownChime(ui.timer,left);
   document.querySelectorAll?.('[data-path-countdown]').forEach(el=>el.textContent=mmss(Math.max(0,left)));
@@ -8654,7 +8655,7 @@ document.addEventListener('click', async e=>{
         if(s.r==='') s.r=String(usesLoad(tg.ex)?tg.lo:tg.r);
         if(usesLoad(tg.ex) && s.w==='' && tg.w!=null) s.w=String(tg.w);
         const exDone = state.draft.sets[slot.pk].every(x=>x.done);
-        if(tg.ssFirst){ const p=all.find(x=>x.g===slot.g&&x.pk!==slot.pk); toast(`Now do ${p?EX[p.id].n:'the paired exercise'}`); }
+        if(tg.ssFirst){ /* no pop-up when a superset switches moves (owner, Nov 30, 2026) */ }
         else if(exDone && state.settings.betweenTimer!==false){
           const nxt=all.find(x=>x.g>slot.g); const r=recovery(slot);
           startRest(r.sec,{label:'Recover', tip:r.tip, next:nxt?EX[nxt.id].n:'Cool-down'}); }
