@@ -174,8 +174,14 @@ await test('removing the last seconds advances one cardio part and preserves a p
     const p=guidedWorkout(ph);p.run(`guideMoves[0]={g:'${ph}',k:'timer',t:'Cardio',d:'2 min',phases:[{sec:60,label:'Easy'},{sec:60,label:'Steady'}]};`);p.click('gnow');p.click('gpause');p.run('state.draft.guide.left=5000;');p.click('gprev');assert.equal(p.run('state.draft.guide.s'),1);assert.equal(p.run('state.draft.guide.mode'),'paused');assert(p.run('state.draft.guide.left')>59000);
   }
 });
-await test('minus at the end of cardio retains effort feedback and the next move boundary',()=>{
-  for(const ph of ['warm','cool']){
+await test('cardio after lifting goes straight on: no feel question, and a following walk starts itself',()=>{
+  const h=guidedWorkout('cool');h.run(`guideMoves[0]={g:'cool',k:'timer',t:'Cardio',d:'1 min',cardio:'after',ctype:'steady',min:1,phases:[{sec:60,label:'Easy'}]};needCardioFeel=()=>true;`);h.click('gnow');h.run('state.draft.guide.end=Date.now()+5000;');h.click('gprev');
+  assert.equal(h.run('state.draft.cool.timer'),true);assert.equal(h.run('state.draft.guide.i'),1);assert.notEqual(h.run('state.draft.guide.mode'),'cfeel');
+  const w=guidedWorkout('cool');w.run(`guideMoves[0]={g:'cool',k:'timer',t:'Cardio',d:'1 min',cardio:'after',ctype:'steady',min:1,phases:[{sec:60,label:'Easy'}]};guideMoves[1]={g:'cool',k:'w',t:'Easy walk',d:'2 min'};segsFor=(it)=>it.k==='w'?{timer:true,segs:[{sec:120,label:''}],gap:0}:it.phases?{timer:true,segs:it.phases,gap:0}:{timer:false};`);w.click('gnow');w.run('state.draft.guide.end=Date.now()+5000;');w.click('gprev');
+  assert.equal(w.run('state.draft.guide.i'),1);assert.equal(w.run('state.draft.guide.mode'),'run');
+});
+await test('minus at the end of warm-up cardio retains effort feedback and the next move boundary',()=>{
+  for(const ph of ['warm']){
     const h=guidedWorkout(ph);h.run(`guideMoves[0]={g:'${ph}',k:'timer',t:'Cardio',d:'1 min',cardio:'${ph==='warm'?'warm':'after'}',ctype:'steady',min:1,phases:[{sec:60,label:'Easy'}]};needCardioFeel=()=>true;`);h.click('gnow');h.run('state.draft.guide.end=Date.now()+5000;');h.click('gprev');assert.equal(h.run('state.draft.guide.mode'),'cfeel');assert.equal(h.run(`state.draft.${ph}.timer`),true);
     h.click('gcfeelpick',{v:'good'});h.click('gcfeelconfirm');assert.equal(h.run('state.draft.guide.i'),1);assert.equal(h.run('state.draft.guide.mode'),'reps');
   }
@@ -208,12 +214,11 @@ await test('continuous cool-down path keeps cardio checkpoints while navigating 
   const out=h.run('renderFocus()');for(const group of ['Cardio','Walk','Stretches'])assert(out.includes('guide-group-label">'+group));assert.doesNotMatch(out,/guide-parts|Move 1/);assert.match(out,/data-action="gstep"/);
   h.run("coachMode={uid:'preview'}");const saved=h.run('JSON.stringify(state.draft)');h.click('gstep',{i:'2',s:'0'});assert.equal(h.run('JSON.stringify(state.draft)'),saved);
 });
-await test('cardio catches up through every expired part and still waits before the walk',()=>{
-  const h=guidedWorkout('cool');h.run("guideMoves[0]={g:'cool',k:'f',t:'Steady walk',d:'3 min',cardio:'after',ctype:'steady',min:3,phases:[{sec:60,label:'Easy'},{sec:60,label:'Steady'},{sec:60,label:'Cool off'}]};guideMoves[1]={g:'cool',k:'w',t:'Easy walk',d:'2 min'};needCardioFeel=()=>false;");h.click('gnow');h.run('state.draft.guide.end=Date.now()-125000;gTick()');assert.equal(h.run('state.draft.guide.i'),1);assert.equal(h.run('state.draft.guide.mode'),'ready');assert.equal(h.run('state.draft.guide.end'),null);assert.equal(h.run('state.draft.cool.f'),true);
+await test('cardio catches up through every expired part and goes straight into the walk',()=>{
+  const h=guidedWorkout('cool');h.run("guideMoves[0]={g:'cool',k:'f',t:'Steady walk',d:'3 min',cardio:'after',ctype:'steady',min:3,phases:[{sec:60,label:'Easy'},{sec:60,label:'Steady'},{sec:60,label:'Cool off'}]};guideMoves[1]={g:'cool',k:'w',t:'Easy walk',d:'2 min'};needCardioFeel=()=>false;");h.click('gnow');h.run('state.draft.guide.end=Date.now()-125000;gTick()');assert.equal(h.run('state.draft.guide.i'),1);assert.equal(h.run('state.draft.guide.mode'),'run');assert.ok(h.run('state.draft.guide.end')>Date.now());assert.equal(h.run('state.draft.cool.f'),true);
 });
-await test('Done preserves the cardio effort check-in before the next Ready screen',()=>{
-  const h=guidedWorkout();h.run("guideMoves[0]={g:'warm',k:'nav1',t:'Brisk walk',d:'30 s',cardio:'after',ctype:'steady',min:10,mode:'walk'};needCardioFeel=()=>true;");h.click('gnow');h.click('gdone');assert.equal(h.run('state.draft.guide.mode'),'cfeel');assert.equal(h.run('state.draft.warm.nav1'),true);assert.equal(h.run('state.draft.cardioDone.min'),10);h.click('gmove',{i:'2'});assert.equal(h.run('state.draft.guide.mode'),'cfeel');
-  h.click('gcfeelpick',{v:'good'});h.click('gcfeelconfirm');assert.equal(h.run('state.draft.guide.i'),1);assert.equal(h.run('state.draft.guide.mode'),'reps');
+await test('Done on cardio after lifting records it and moves on without a feel question',()=>{
+  const h=guidedWorkout();h.run("guideMoves[0]={g:'warm',k:'nav1',t:'Brisk walk',d:'30 s',cardio:'after',ctype:'steady',min:10,mode:'walk'};needCardioFeel=()=>true;");h.click('gnow');h.click('gdone');assert.notEqual(h.run('state.draft.guide.mode'),'cfeel');assert.equal(h.run('state.draft.warm.nav1'),true);assert.equal(h.run('state.draft.cardioDone.min'),10);assert.equal(h.run('state.draft.guide.i'),1);assert.equal(h.run('state.draft.guide.mode'),'reps');
 });
 await test('workout pause and list navigation preserve the current guide timer',()=>{
   const h=guidedWorkout();h.click('gnow');h.run('state.draft.guide.end=Date.now()+17000;');h.click('fpause');assert.equal(h.run('ui.tab'),'today');assert.equal(h.run('state.draft.guide.mode'),'paused');const left=h.run('state.draft.guide.left');assert(left>16000&&left<=17000);
