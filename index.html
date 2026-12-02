@@ -1076,6 +1076,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.34.0",
+    "date": "2026-12-02",
+    "title": "Steady cardio in Swap",
+    "notes": [
+      "Swap on cardio after lifting now also offers steady versions with no pushes or intervals, still starting with a brisk walk and ending with a cool-off."
+    ]
+  },
+  {
     "version": "0.33.2",
     "date": "2026-12-02",
     "title": "Smoother end of the workout",
@@ -6273,12 +6281,15 @@ function cAfterPhases(mode,type,D){
 function cAfterItem(key,eq,D){
   const mode=cMode(key,eq), type=cAfterType(key,mode);
   const name={steady:'steady',pushes:'with a few pushes',intervals:'intervals'}[type];
-  const mk=(m)=>{ const tp = m===mode?type:cAfterType(key,m); const ph=cAfterPhases(m,tp,D);
+  const mk=(m,force)=>{ const tp = force || (m===mode?type:cAfterType(key,m)); const ph=cAfterPhases(m,tp,D);
     const nm={walk:'walk',jog:'run',bike:'bike',row:'row',ellip:'elliptical',stairs:'stair climber'}[m];
     const t= tp==='walkjog'?'Walk-jog':tp==='steady'?`Steady ${nm}`:tp==='pushes'?`${cap1(nm)} with pushes`:`${cap1(nm)} intervals`;
     return {t, d:`${D} min · ${tp==='intervals'?'30 s hard, 90 s easy':tp==='pushes'?'steady, with a 1-minute push every few minutes':tp==='walkjog'?'2 min easy jog, 1 min walk, repeat':TALK}`, phases:ph, mode:m, min:D, ctype:tp, cardio:'after'}; };
   const item={...mk(mode), k:'f', optional:true};
-  item.alts=cModes(eq).filter(m=>m!==mode).map(mk);
+  item.alts=cModes(eq).filter(m=>m!==mode).map(m=>mk(m));
+  // Steady versions (no pushes or intervals) for anyone who just wants steady cardio; added after the others so earlier swaps keep their place (owner, Dec 2, 2026).
+  const steady=[item,...item.alts].filter(x=>x.ctype!=='steady').map(x=>mk(x.mode,'steady'));
+  item.alts.push(...steady.filter((x,i)=>steady.findIndex(y=>y.t===x.t)===i && !item.alts.some(y=>y.t===x.t) && x.t!==item.t));
   return item;
 }
 function needCardioFeel(){ const c=cSet()||{}; return (c.checks||0)<2 || !!c.ask; }
