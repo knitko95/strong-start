@@ -1076,6 +1076,15 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.33.2",
+    "date": "2026-12-02",
+    "title": "Smoother end of the workout",
+    "notes": [
+      "After cardio, the cool-down walk starts on its own, with no question about how the cardio felt.",
+      "The first foam roll after the walk waits for you to tap Ready instead of counting down."
+    ]
+  },
+  {
     "version": "0.33.1",
     "date": "2026-11-30",
     "title": "Rest between exercises moves on by itself",
@@ -6425,8 +6434,8 @@ function gItems(ph){
 function gPrepareMove(G,items=gItems(G.ph)){
   if(G.mode==='paused'&&G.pmode==='ready'){G.mode='ready';G.end=null;delete G.pmode;delete G.left;}
   if(G.mode==='ready'&&items[G.i]&&!segsFor(items[G.i]).timer){G.mode='reps';G.end=null;}
-  // Foam rolling starts on its own after a few seconds to get set (owner, Nov 24, 2026).
-  if(G.mode==='ready'&&G.waitStart!==G.i&&rollOf(items[G.i])){G.mode='gap';G.s=0;G.tot=5;G.end=Date.now()+5000;G.gapLabel='Get set';G.lastBeep=null;}
+  // Between foam rolls, the next one starts after a few seconds to get set (owner, Nov 24, 2026); the first one waits for Ready (owner, Dec 2, 2026).
+  if(G.mode==='ready'&&G.waitStart!==G.i&&rollOf(items[G.i])&&G.i>0&&rollOf(items[G.i-1])){G.mode='gap';G.s=0;G.tot=5;G.end=Date.now()+5000;G.gapLabel='Get set';G.lastBeep=null;}
 }
 function gStart(ph){
   const d=state.draft, X=d._x||sessionExtras(d,dSlots());
@@ -6532,6 +6541,8 @@ function gFinishPhase(){
 }
 function gCompleteMove(){
   const d=state.draft,G=d?.guide;if(!G)return;const it=gItems(G.ph)[G.i];
+  // Cardio after lifting: no 'how did it feel' question, and the cool-down walk starts on its own (owner, Dec 2, 2026).
+  if(it?.cardio==='after'){gNextItem(true);const N=gItems(G.ph)[G.i];if(G.mode==='ready'&&N?.k==='w'&&segsFor(N).timer)gAdvance();return;}
   if(it?.cardio&&needCardioFeel()){d[it.g]=d[it.g]||{};d[it.g][it.k]=true;if(it.cardio==='after')d.cardioDone={type:it.ctype,min:it.min,mode:it.mode};delete G.positions?.[gMoveKey(it)];G.mode='cfeel';return;}
   gNextItem(true);
 }
