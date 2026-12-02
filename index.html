@@ -662,6 +662,7 @@ body.in-focus #app{flex:1}
 .howbtn svg{width:14px;height:14px}
 .acard{width:100%;border-radius:24px;padding:18px 16px 16px;display:flex;flex-direction:column;gap:14px;text-align:left}
 .acard .ach{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.setup-gear{display:flex;flex-direction:column;margin:6px 0 18px}.setup-gear-row{padding:14px 0;border-bottom:1px solid var(--line);font-size:17px}.setup-gear-row:last-child{border-bottom:0}
 .acard .ach>b{font-family:var(--display);font-weight:600;font-size:var(--title-sm);line-height:1.15}
 .acard .ach>b span{color:var(--muted);font-weight:500}
 .acard .ach .goal{font-size:var(--text-md);font-weight:700;color:var(--accent);text-align:right}
@@ -1075,6 +1076,15 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.34.0",
+    "date": "2026-12-02",
+    "title": "Steady cardio in Swap",
+    "notes": [
+      "Swap on cardio after lifting now also offers steady versions with no pushes or intervals, still starting with a brisk walk and ending with a cool-off.",
+      "After the cool-down walk, a screen lists what you'll need for foam rolling and stretches, with a button to start the first move."
+    ]
+  },
   {
     "version": "0.33.2",
     "date": "2026-12-02",
@@ -5644,7 +5654,7 @@ function fMoreSheet(pk){
   } else if((st.ph==='warm'||st.ph==='cool') && d.guide){
     const G=d.guide,it=gItems(G.ph)[G.i];
     if(it&&it.alts&&it.alts.length) h+=opt('xswap','Swap this move','Pick something similar.',`data-g="${it.g}" data-k="${it.k}"`);
-    if(it&&!['finq','end','cfeel'].includes(G.mode))h+=opt('gskipall','Skip this move','Move on without marking it complete.');
+    if(it&&!['finq','end','cfeel','setup'].includes(G.mode))h+=opt('gskipall','Skip this move','Move on without marking it complete.');
     h+=opt('glist','Show as a list','See every move and tick them off yourself.');
     if(G.mode==='finq') h+=opt('gfin','Skip to the cool-down','', 'data-v="no"');
     if(G.mode==='end') h+=opt('gback','Back to the cool-down','Revisit the last move.');
@@ -6273,12 +6283,15 @@ function cAfterPhases(mode,type,D){
 function cAfterItem(key,eq,D){
   const mode=cMode(key,eq), type=cAfterType(key,mode);
   const name={steady:'steady',pushes:'with a few pushes',intervals:'intervals'}[type];
-  const mk=(m)=>{ const tp = m===mode?type:cAfterType(key,m); const ph=cAfterPhases(m,tp,D);
+  const mk=(m,force)=>{ const tp = force || (m===mode?type:cAfterType(key,m)); const ph=cAfterPhases(m,tp,D);
     const nm={walk:'walk',jog:'run',bike:'bike',row:'row',ellip:'elliptical',stairs:'stair climber'}[m];
     const t= tp==='walkjog'?'Walk-jog':tp==='steady'?`Steady ${nm}`:tp==='pushes'?`${cap1(nm)} with pushes`:`${cap1(nm)} intervals`;
     return {t, d:`${D} min · ${tp==='intervals'?'30 s hard, 90 s easy':tp==='pushes'?'steady, with a 1-minute push every few minutes':tp==='walkjog'?'2 min easy jog, 1 min walk, repeat':TALK}`, phases:ph, mode:m, min:D, ctype:tp, cardio:'after'}; };
   const item={...mk(mode), k:'f', optional:true};
-  item.alts=cModes(eq).filter(m=>m!==mode).map(mk);
+  item.alts=cModes(eq).filter(m=>m!==mode).map(m=>mk(m));
+  // Steady versions (no pushes or intervals) for anyone who just wants steady cardio; added after the others so earlier swaps keep their place (owner, Dec 2, 2026).
+  const steady=[item,...item.alts].filter(x=>x.ctype!=='steady').map(x=>mk(x.mode,'steady'));
+  item.alts.push(...steady.filter((x,i)=>steady.findIndex(y=>y.t===x.t)===i && !item.alts.some(y=>y.t===x.t) && x.t!==item.t));
   return item;
 }
 function needCardioFeel(){ const c=cSet()||{}; return (c.checks||0)<2 || !!c.ask; }
@@ -6533,6 +6546,16 @@ function gNextItem(markDone){
   if(G.i>=items.length){ gFinishPhase(); return; }
   G.mode='ready'; G.end=null; G.lastBeep=null;delete G.pmode;delete G.left;
   const saved=G.positions?.[gMoveKey(items[G.i])];if(saved)Object.assign(G,saved);gPrepareMove(G,items);
+  if(G.ph==='cool'&&it?.k==='w'&&G.mode==='ready'&&(rollOf(items[G.i])||items[G.i].stretch)){G.mode='setup';G.end=null;}
+}
+// After the cool-down walk: one screen with what to gather, then the first foam roll or stretch starts from its button (owner, Dec 2, 2026).
+function guideSetup(items,i){
+  const rest=items.slice(i).filter(it=>rollOf(it)||it.stretch), lib=new Map(buildPrepLibrary().map(m=>[m.t,m])), gear=new Set();
+  rest.forEach(it=>{ const ro=rollOf(it); if(ro){ gear.add(ro.tool==='ball'?'mball':'foam'); if(ro.tool!=='ball')gear.add('mat'); } else (lib.get(it.t)?.gear||[]).forEach(g=>gear.add(g)); if(/lying|seated|kneeling|child|figure-4|butterfly|on the floor/i.test(it.t+' '+it.d))gear.add('mat'); });
+  gear.delete('bw'); const both=gear.has('wall')&&gear.has('rail'); if(both)gear.delete('rail');
+  const rolls=rest.filter(it=>rollOf(it)).length, str=rest.filter(it=>it.stretch).length;
+  return {rolls, gear:PREP_EQ.filter(([k])=>gear.has(k)).map(([k,n])=>both&&k==='wall'?'Wall, doorway or rail':n),
+    count:[rolls?`${rolls} foam roll${rolls>1?'s':''}`:'',str?`${str} stretch${str>1?'es':''}`:''].filter(Boolean).join(' · ')};
 }
 function gFinishPhase(){
   const d=state.draft, G=d.guide;
@@ -6844,6 +6867,13 @@ function renderGuide(){
       ${aFoot('<button class="btn primary fbig" data-action="gfin" data-v="yes">Start cardio</button>','',``)}</div>`;
   }
   if(G.mode==='cfeel') return cardioFeelSheet();
+  if(G.mode==='setup'){ const S=guideSetup(items,G.i), first=items[G.i];
+    return `<div class="focus">${fTop(d,slots,'Cool-down')}
+      <div class="ahead"><h1>${S.rolls?'Foam roll and stretch':'Stretch'}</h1><div class="small muted">${esc(S.count)}</div></div>
+      <section class="card acard"><div class="ach"><b>You’ll need</b></div>
+        <div class="setup-gear">${S.gear.map(n=>`<div class="setup-gear-row">${esc(n)}</div>`).join('')}</div>
+        <div class="ffoot"><div class="afoot"><button class="btn primary fbig" data-action="gsetupgo">Start ${esc(first.t)}</button></div></div></section></div>`;
+  }
   if(G.mode==='end'){
     const completion=workoutCompletion(d);
     return `<div class="focus">${fTop(d,slots,'Cool-down complete')}
@@ -6903,6 +6933,7 @@ function gAction(a,b){
     case 'gcfeel': cardioFeel(b.dataset.v); gNextItem(false); save(); render(); window.scrollTo(0,0); return true;
     case 'gcmin': d.cmin=+b.dataset.v; d._x=null; save(); render(); return true;
     case 'gfin': if(!G||G.mode!=='finq'||!['yes','no'].includes(b.dataset.v))return true;G.fin=b.dataset.v; G.mode='ready'; G.i=0;G.s=0; G.end=null;gPrepareMove(G);if(G.fin==='yes')gAdvance();save(); render(); return true;
+    case 'gsetupgo': if(G?.mode==='setup'){G.mode='ready';G.end=null;G.waitStart=G.i;gAdvance();save();render();window.scrollTo(0,0);}return true;
     case 'gnow': if(!G||!['ready','gap'].includes(G.mode))return true;G.end=Date.now();gAdvance();save();render();return true;
     case 'gdone': { if(!G||!['run','reps'].includes(G.mode))return true; const SS=G.mode==='reps'&&segsFor(gItems(G.ph)[G.i]);
       if(G.mode==='run'){G.end=Date.now();gAdvance();}
