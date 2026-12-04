@@ -146,6 +146,19 @@ async function seed(page,screen,theme='light'){
    assert.equal(await menu.locator('#adj-sets').inputValue(),plannedSets,'Cancel drops unsaved target edits');
    await page.keyboard.press('Escape');
    assert.equal(await adjust.evaluate(el=>document.activeElement===el),true,'Escape returns to the menu');
+   const skipExercise=menu.locator('[data-do="fskipex"]');
+   const skipPrompt=page.getByRole('dialog',{name:/^Skip .+ today\?$/});
+   const beforeSkip=await page.evaluate(()=>JSON.stringify([state.draft.step,state.draft.sets,state.draft.skipped]));
+   for(const action of ['Back to workout menu','Cancel','Escape']){
+    await skipExercise.click();
+    assert.equal(await skipPrompt.count(),1);
+    assert.equal(await menuElement.evaluate(el=>el.isConnected),true,'Skip keeps the same dialog');
+    if(action==='Escape') await page.keyboard.press('Escape');
+    else await skipPrompt.getByRole('button',{name:action,exact:true}).click();
+    assert.equal(await skipExercise.evaluate(el=>document.activeElement===el),true,'Back restores focus to Skip this exercise');
+    assert.equal(await page.evaluate(()=>JSON.stringify([state.draft.step,state.draft.sets,state.draft.skipped])),beforeSkip);
+    assert.equal(await page.evaluate(()=>ui.timer.end),restEnd,'backing out of Skip preserves the active rest');
+   }
    const endWorkout=menu.locator('[data-do="fexit"]');
    await endWorkout.click();
    const leave=page.getByRole('dialog',{name:'Leave this workout?',exact:true});
