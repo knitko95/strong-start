@@ -238,6 +238,38 @@ async function seed(page,screen,theme='light'){
    await endChoice.click();
    await endWithoutSaving.getByRole('button',{name:'End workout',exact:true}).click();
    assert.deepEqual(await page.evaluate(()=>[ui.tab,!!state.draft,logs.length]),['today',false,0]);
+   // Edit the next set through the timer finishing, then log the edited values.
+   await seed(page,'exercise');
+   const singlePk=await page.evaluate(()=>{
+    const d=state.draft,slots=dSlots(),s=slots.find((s,i)=>usesLoad(EX[s.id])&&!fPair(d,slots,s.pk)&&nextGroupStart(d,slots,i)>=0);
+    d.sets[s.pk]=[{w:'20',r:'10',done:false},{w:'20',r:'10',done:false}];
+    d.step={ph:'ex',pk:s.pk};state.settings.autoRest=true;state.settings.betweenTimer=true;render();return s.pk;
+   });
+   await page.locator('[data-action="fdone"]').click();
+   const restStrip=page.locator('[data-running-rest]');
+   const nextWeight=page.getByRole('textbox',{name:'Weight',exact:true});
+   assert.equal(await restStrip.isVisible(),true);
+   assert.equal(await nextWeight.getAttribute('data-i'),'1');
+   await nextWeight.fill('35');
+   await page.getByRole('textbox',{name:'Reps',exact:true}).fill('9');
+   await nextWeight.focus();
+   await page.evaluate(()=>{ui.timer.end=Date.now()-1;tick();});
+   assert.equal(await restStrip.count(),0,'the countdown removes itself at zero');
+   assert.equal(await nextWeight.evaluate(el=>document.activeElement===el),true,'expiry preserves focus while editing');
+   assert.equal(await nextWeight.inputValue(),'35');
+   await page.locator('[data-action="fdone"]').click();
+   assert.deepEqual(await page.evaluate(pk=>state.draft.sets[pk].map(({w,r,done})=>[w,r,done]),singlePk),[['20','10',true],['35','9',true]]);
+
+   // Recovery also exposes the next set. Expiry leaves the editor open if a field is active.
+   const upcoming=page.locator('.recovery-set input[data-f="r"]');
+   await upcoming.fill('16');
+   const upcomingPk=await upcoming.getAttribute('data-pk');
+   await page.evaluate(()=>{ui.timer.end=Date.now()-1;tick();});
+   assert.equal(await restStrip.count(),0);
+   assert.equal(await upcoming.evaluate(el=>document.activeElement===el),true);
+   await page.locator('[data-action="fnext"]').click();
+   assert.equal(await page.locator(`#app input[data-pk="${upcomingPk}"][data-f="r"]`).inputValue(),'16');
+
    // Follow real buttons through the new pair introduction and A -> B -> rest.
    await seed(page,'pair-intro');
    const beforeSets=await page.evaluate(()=>JSON.stringify(Object.values(state.draft.sets).flat().map(row=>row.done)));
@@ -252,7 +284,10 @@ async function seed(page,screen,theme='light'){
    await page.locator('[data-action="fdone"]').click();assert.equal(await page.evaluate(()=>state.draft.step.pk),pair.b);assert.equal(await page.evaluate(()=>state.draft.step.ph),'ex');
    await page.locator('[data-action="fdone"]').click();assert.equal(await page.evaluate(()=>state.draft.step.ph),'rest');
    assert.equal(await page.locator('.path-rest[aria-current="step"]').getAttribute('data-round'),'0','rest after round 1 is current');
+   const pairReps=page.locator(`#app input[data-pk="${pair.a}"][data-i="1"][data-f="r"]`);
+   await pairReps.fill('8');assert.equal(await restStrip.isVisible(),true);
    await page.locator('[data-action="fready"]').click();assert.equal(await page.evaluate(()=>state.draft.step.pk),pair.a);
+   assert.equal(await restStrip.count(),0);assert.equal(await pairReps.inputValue(),'8');
    assert.equal(await page.locator('.path-set[aria-current="step"]').getAttribute('data-path-id'),await page.evaluate(a=>fPathSetId(fPair(state.draft,dSlots(),a).moves,a,1),pair.a),'set 2A is current');
    // Unequal targets after Adjust still retain both moves and logged sets.
    await page.locator('.ftop [data-action="fmore"]').click();await page.locator('[data-action="fmoredo"][data-do="adjust"]').click();

@@ -893,11 +893,11 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 .exercise-hero .hero-how{font-weight:600;box-shadow:none;color:var(--ink);border:0;background:var(--surface)}.exercise-hero.has-demo .hero-how{left:52px;transform:none;bottom:8px}
 .focus .apair>button{background:var(--sunk);border:0;border-radius:14px}.focus .apair>button[aria-pressed="true"]{background:var(--accent-soft)}
 .workout-path[data-paired="true"] .path-stop:not(.rest){margin:0 3px}
-.rest-focus .atimer .fring{width:128px;height:128px}
-.rest-entry-slot{position:relative;display:flex;flex-direction:column;gap:12px}
-.rest-entry-base{display:grid;grid-template-rows:auto 56px;row-gap:6px;visibility:hidden;pointer-events:none}
-.rest-entry-label{font:400 var(--text-md) var(--body)}.rest-entry-hint{visibility:hidden;pointer-events:none;text-align:center}
-.demo-first .rest-entry-slot .atimer{position:absolute;left:0;right:0;bottom:0;height:128px;margin:0}
+.workout-rest{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;padding:4px 6px 4px 10px;background:var(--sunk);border:1px solid var(--line);border-radius:12px}
+.workout-rest-time{display:flex;align-items:baseline;gap:6px;font-size:var(--text-sm);flex-wrap:wrap}
+.workout-rest-actions{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.workout-rest-actions button{min-height:44px;min-width:44px;padding:0 7px;font-size:var(--text-sm)}
+.recovery-set{display:grid;gap:8px;margin-top:8px}
 
 
 .guide-focus{gap:14px}.guide-focus .acard{padding:18px;gap:12px}.guide-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}.guide-meta .howbtn{min-height:44px;border:0;background:var(--surface);font-size:var(--text-sm);color:var(--ink)}
@@ -5692,7 +5692,7 @@ function workoutPath(d,slots,s,wu){
   if(!count)return '';
   const st=d.step,cur=fPathCurrent(d,slots),same=moves.some(m=>m.pk===cur.pk),round=fSetIndex(d,cur),restRound=cur.afterRound??d.rest?.afterRound??Math.max(0,round-1);
   const onWu=wu&&wu.cur!=null;
-  const selected=onWu?'':st.ph==='rest'?`r${st.afterRound??d.rest?.afterRound??Math.max(0,fSetIndex(d,st)-1)}`:fPathSetId(moves,st.pk,fSetIndex(d,st));
+  const selected=onWu?'':st.restPreview?`r${st.afterRound??Math.max(0,fSetIndex(d,st)-1)}`:fPathSetId(moves,st.pk,fSetIndex(d,st));
   const active=onWu?'':same?(cur.ph==='rest'&&!cur.restPreview?`r${restRound}`:cur.ph==='ex'?fPathSetId(moves,cur.pk,round):''):'';
   const nodes=[];
   for(let w=0;w<wn;w++){ const isCur=wu.cur===w, done=w<(wu.done||0); nodes.push(`<div class="path-stop"><button class="path-set ${done&&!isCur?'done':''} ${isCur?'current':''}" data-action="frampview" data-i="${w}" data-path-id="w${w}" aria-pressed="${isCur}" ${isCur?'aria-current="step"':''} aria-label="${done?'Edit':'Go to'} set ${w+1}, warm-up${isCur?', current':done?', done':''}"><span>Set ${w+1}</span></button><span class="path-status">Warm-up</span></div><div class="path-stop rest" aria-hidden="true"></div>`); }
@@ -5869,6 +5869,22 @@ function workoutSetHint(tg){
   const ex=tg.ex,load=usesLoad(ex),w=tg.w??tg.sug;
   return tg.last?.length?'':load?(w!=null?'':'First time: start light.'):startTip(ex);
 }
+function workoutRestStrip(timer,preview=false,planned=0){
+  if(!timer&&!preview) return '';
+  const left=preview?planned:Math.max(0,Math.ceil((timer.end-Date.now())/1000));
+  const recovery=!preview&&timer.label==='Recover', label=recovery?'Recovery':'Rest';
+  return `<div class="workout-rest"${preview?'':' data-running-rest'}><div class="workout-rest-time"><span>${label}</span><b class="num" ${preview?'':'id="fclock" role="timer" aria-label="'+label+' time left"'}>${mmss(left)}</b></div>
+    <div class="workout-rest-actions">
+      <button class="btn ghost" data-action="tadd" data-sec="-15" aria-label="15 seconds less">−15 s</button>
+      <button class="btn ghost" data-action="tadd" data-sec="15" aria-label="15 seconds more">+15 s</button>
+      ${preview?`<button class="btn ghost" data-action="fviewsets">Cancel</button><button class="btn primary" data-action="freststart" ${planned<=0?'disabled':''}>Start rest</button>`:recovery?'':'<button class="btn ghost" data-action="fready">Skip rest</button>'}
+    </div></div>`;
+}
+function workoutSetFields(s,tg,i,row){
+  const ex=tg.ex, load=usesLoad(ex), secs=tg.unit==='sec';
+  const each=load&&(primeEq(ex)==='db'||(primeEq(ex)==='kb'&&!ex.uni&&/Farmer|Double|Gorilla|Rack/.test(ex.n)))?' each':'';
+  return `<div class="asteps">${load?stepper(s.pk,i,'w',row.w,(ex.mode==='B'?'+':'')+state.settings.units+each,'Weight'):''}${stepper(s.pk,i,'r',row.r,secs?'sec':'',secs?'Seconds':row.e!==undefined&&finOf(s,tg)?cap1(finOf(s,tg).main):'Reps')}</div>`;
+}
 function renderFocus(){
   const d=state.draft, slots=dSlots(), X=sessionExtras(d,slots); d._x=X; d.wsub=d.wsub||{}; d.wskip=d.wskip||{};
   const st=fStep(d,slots), t=tplOf(d.key);
@@ -5894,27 +5910,9 @@ function renderFocus(){
   const gs=fGroups(slots), gi=gs.findIndex(g=>g.includes(idx)), grp=gs[gi];
   const pair=fPair(d,slots,s.pk);
   if(st.ph==='ex'&&pair&&!d.pairSeen?.[pair.key]&&pair.moves.every(move=>!doneN(d,move.pk)&&openN(d,move.pk))) return fPairIntro(d,slots,pair);
-  const each = load && (primeEq(ex)==='db'||(primeEq(ex)==='kb'&&!ex.uni&&/Farmer|Double|Gorilla|Rack/.test(ex.n)))?' each':'';
   const per = ex.uni?' per side':'';
   const upNext=(i)=>{ if(i!==(d.sets[s.pk]||[]).length-1)return '';const n=nextGroupStart(d,slots,idx); return n>=0&&grp.length<2?`<div class="anext">Up next: <b>${esc(EX[slots[n].id].n)}</b></div>`:''; };
   const moreBtn=``;
-  if(st.ph==='rest'){
-    const T=st.restPreview?null:ui.timer, preview=!!st.restPreview, planned=st.restSec??fRestSeconds(s,slots), left=T?Math.max(0,Math.ceil((T.end-Date.now())/1000)):preview?planned:0, tot=Math.max(1,T?T.total:planned), R=110, C=2*Math.PI*R;
-    const restHint=workoutSetHint(tg);
-    return `<div class="focus demo-first rest-focus">${fTop(d,slots,pair?`${gi+1} of ${gs.length}`:undefined)}
-      <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc((EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div></div>
-      ${workoutHero(ex,s.pk)}
-      <section class="card acard"><div class="ach"><b>Rest</b></div>
-        <div class="rest-entry-slot"><div class="rest-entry-base" aria-hidden="true"><span class="rest-entry-label">Weight</span></div>${restHint?`<div class="tiny muted rest-entry-hint" aria-hidden="true">${esc(restHint)}</div>`:''}
-        <div class="atimer"><button class="aside" data-action="tadd" data-sec="-15" aria-label="15 seconds less"><b>−</b><span>15 s</span></button>
-          <svg class="fring" viewBox="0 0 260 260" role="timer" aria-label="Rest time left"><circle cx="130" cy="130" r="${R}" fill="none" stroke="var(--line)" stroke-width="16"/>
-            <circle id="fring" cx="130" cy="130" r="${R}" fill="none" stroke="var(--accent)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(C*left/tot).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 130 130)"/>
-            <text id="fclock" x="130" y="154" text-anchor="middle" class="fclock">${mmss(left)}</text></svg>
-          <button class="aside" data-action="tadd" data-sec="15" aria-label="15 seconds more"><b>+</b><span>15 s</span></button></div></div>
-        ${workoutPath(d,slots,s,fWuPath(d,X,s))}
-
-      <div class="ffoot"><div class="afoot">${moreBtn}<button class="btn primary fbig" data-action="${preview?'freststart':'fready'}" ${preview&&planned<=0?'disabled':''}>${preview?'Start rest':'Ready'}</button></div></div></section></div>`;
-  }
   if(st.ph==='exdone'){
     const gSlots=grp.map(i=>slots[i]), nxt=nextGroupStart(d,slots,idx), ns=nxt>=0?slots[nxt]:null, ntg=ns?target(ns):null;
     const T=ui.timer;
@@ -5932,17 +5930,14 @@ function renderFocus(){
       return `<div class="asection"><b>How did ${esc(e1.n)} feel at ${fmtW(w)}?</b><div class="tiny muted" style="margin:2px 0 8px">This is a new exercise, so your answer sets next time’s weight.</div>
         <div class="fpair ffeel">${[['easy','Too easy'],['good','Just right'],['hard','Too heavy']].map(([k,l])=>`<button class="btn ${fl===k?'primary':''}" data-action="ffeel" data-pk="${gs1.pk}" data-f="${k}" aria-pressed="${fl===k}">${l}</button>`).join('')}</div></div>`; }).join('');
     const coolGear=ns?'':[...new Set((X.cool||[]).filter(x=>!x.prepSkipped).flatMap(x=>{ const ro=rollOf(x); if(ro) return [ro.tool==='ball'?'a massage ball':'a foam roller']; const m=PREP_LIB.find(p=>p.t===x.t); return m?[...m.gear].filter(g=>['foam','mball','stick','bd','db','kb','mb'].includes(g)).map(g=>(PREP_EQ.find(([k])=>k===g)||LIB_EQ.find(([k])=>k===g)||[,g])[1].toLowerCase()):[]; }))];
-    const left=T?Math.max(0,Math.ceil((T.end-Date.now())/1000)):0, tot=Math.max(1,T?T.total:1), RR=110, CC=2*Math.PI*RR;
-    return `<div class="focus rest-focus">${fTop(d,slots)}
+    const nextSet=ns?fSetIndex(d,{pk:ns.pk}):null;
+    if(ns) setDefaults(d,ns,ntg,nextSet);
+    return `<div class="focus">${fTop(d,slots)}
       <div class="ahead"><h1>Rest</h1><div class="exercise-muscles">${ns?'Before your next exercise':'Before your cool-down'}</div></div>
-      <section class="card acard"><div class="ach"><b>Time left</b></div>
-        <div class="atimer"><button class="aside" data-action="tadd" data-sec="-15" aria-label="15 seconds less"><b>−</b><span>15 s</span></button>
-          <svg class="fring" viewBox="0 0 260 260" role="timer" aria-label="Rest time left"><circle cx="130" cy="130" r="${RR}" fill="none" stroke="var(--line)" stroke-width="16"/>
-            <circle id="fring" cx="130" cy="130" r="${RR}" fill="none" stroke="var(--accent)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(CC*left/tot).toFixed(1)} ${CC.toFixed(1)}" transform="rotate(-90 130 130)"/>
-            <text id="fclock" x="130" y="154" text-anchor="middle" class="fclock">${mmss(left)}</text></svg>
-          <button class="aside" data-action="tadd" data-sec="15" aria-label="15 seconds more"><b>+</b><span>15 s</span></button></div>
+      <section class="card acard">
+        ${workoutRestStrip(T)}
         ${feelQ}
-        <div class="asection aresult-next"><div class="eyebrow">Up next</div>${ns?`<b>${esc(EX[ns.id].n)}</b><div class="small muted">${ntg.sets} × ${usesLoad(ntg.ex)?`${ntg.lo}–${ntg.hi}`:ntg.r} ${ntg.unit}${EX[ns.id].uni?' per side':''}${usesLoad(ntg.ex)&&(ntg.w??ntg.sug)!=null?' · '+fmtW(ntg.w??ntg.sug):''}</div>`:`<b>Cool-down</b><div class="small muted">${X.coolMin||''}${X.coolMin?' min':''}</div>${coolGear.length?`<div class="small" style="margin-top:6px">Grab ${esc(coolGear.length>1?coolGear.slice(0,-1).join(', ')+' and '+coolGear[coolGear.length-1]:coolGear[0])}.</div>`:''}`}</div></section>
+        <div class="asection aresult-next"><div class="eyebrow">Up next</div>${ns?`<b>${esc(EX[ns.id].n)}</b><div class="small muted">Set ${nextSet+1} of ${d.sets[ns.pk].length} · ${usesLoad(ntg.ex)?`${ntg.lo}–${ntg.hi}`:ntg.r} ${ntg.unit}${EX[ns.id].uni?' per side':''}</div><div class="recovery-set">${workoutSetFields(ns,ntg,nextSet,d.sets[ns.pk][nextSet])}</div>`:`<b>Cool-down</b><div class="small muted">${X.coolMin||''}${X.coolMin?' min':''}</div>${coolGear.length?`<div class="small" style="margin-top:6px">Grab ${esc(coolGear.length>1?coolGear.slice(0,-1).join(', ')+' and '+coolGear[coolGear.length-1]:coolGear[0])}.</div>`:''}`}</div></section>
       ${aFoot(`<button class="btn primary fbig" data-action="fnext">${ns?`Start ${esc(EX[ns.id].n.replace(/\s*\(.*\)$/,''))}`:'Start the cool-down'}</button>`)}</div>`;
   }
   // lighter warm-up sets before the first lift
@@ -5952,12 +5947,13 @@ function renderFocus(){
   const sets=d.sets[s.pk], k=sets.findIndex(x=>!x.done), kk=Number.isInteger(st.i)&&sets[st.i]?st.i:k<0?sets.length-1:k; setDefaults(d,s,tg,kk);
   const cur=sets[kk],lastTxt=workoutSetHint(tg), wuN=X.rampPk===s.pk&&(d.rampDone||0)>0&&d.rampDone<99?X.warm.filter(x=>x.ramp&&!x.prepSkipped).length:0;
   const label = `Exercise ${gi+1} of ${gs.length}`;
-  const secs = tg.unit==='sec', goal = (load?`${tg.lo}–${tg.hi} reps`:`${tg.r} ${tg.unit}`)+per;
+  const goal = (load?`${tg.lo}–${tg.hi} reps`:`${tg.r} ${tg.unit}`)+per;
+  const rest=st.restPreview?workoutRestStrip(null,true,st.restSec??fRestSeconds(s,slots)):workoutRestStrip(ui.timer?.label==='Rest'?ui.timer:null);
   return `<div class="focus demo-first">${fTop(d,slots,label)}
     <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc(bwLabel(s)||(EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div>${s.placeFrom?`<div class="tiny muted">Instead of ${esc(EX[s.placeFrom].n)}, since you’re at ${esc(curPlace().n.toLowerCase())}</div>`:''}</div>
     ${workoutHero(ex,s.pk)}
-    <section class="card acard"><div class="ach"><b>Set ${kk+1+wuN}${pair?String.fromCharCode(65+pair.moves.findIndex(move=>move.pk===s.pk)):''} <span>of ${sets.length+wuN}</span></b><span class="goal">${goal}</span></div>
-      <div class="asteps">${load?stepper(s.pk,kk,'w',cur.w,(ex.mode==='B'?'+':'')+state.settings.units+each,'Weight'):''}${stepper(s.pk,kk,'r',cur.r,secs?'sec':'',secs?'Seconds':cur.e!==undefined&&finOf(s,tg)?cap1(finOf(s,tg).main):'Reps')}</div>
+    <section class="card acard">${rest}<div class="ach"><b>Set ${kk+1+wuN}${pair?String.fromCharCode(65+pair.moves.findIndex(move=>move.pk===s.pk)):''} <span>of ${sets.length+wuN}</span></b><span class="goal">${goal}</span></div>
+      ${workoutSetFields(s,tg,kk,cur)}
       ${lastTxt?`<div class="tiny muted" style="text-align:center">${esc(lastTxt)}</div>`:''}
       ${finBlock(d,s,tg,kk,load)}
       ${workoutPath(d,slots,s,fWuPath(d,X,s))}
@@ -6223,21 +6219,35 @@ function fAutoAdvanceFromRest(d){ const nm=fAdvanceFromRest(d);
 function fFeelPending(d){ const slots=dSlots(), idx=slots.findIndex(x=>x.pk===d.step.pk); if(idx<0) return false;
   return (fGroups(slots).find(g=>g.includes(idx))||[idx]).map(i=>slots[i]).some(g=>{ const e=EX[g.id]; return (d.sets[g.pk]||[]).some(x=>x.done&&+x.r>0)&&usesLoad(e)&&e.mode!=='P'&&needFeel(g)&&!(d.feel||{})[g.pk]; }); }
 function fClearTimer(){ ui.timer=null; clearInterval(timerInt); if(state.draft){ delete state.draft.rest; if(state.draft.step) delete state.draft.step.tEnd; } }
+function fFinishSetRest(d){
+  for(const step of [d.step,d.pathCurrent]){
+    if(step?.ph==='rest'&&!step.restPreview){
+      step.ph='ex'; delete step.tEnd; delete step.afterRound;
+    }
+  }
+  delete d.rest;
+}
+function closeWorkoutRestStrip(){
+  const strip=$('#fclock')?.closest?.('[data-running-rest]');
+  if(!strip) return;
+  const restoreFocus=strip.contains(document.activeElement);
+  strip.remove();
+  if(restoreFocus) $('#app [data-action="fdone"],#app [data-action="fnext"]')?.focus({preventScroll:true});
+}
 function fRestoreTimer(){
   const d=state.draft, st=d?.step; if(!d) return;
   if(d.rest){
     if(d.rest.end>Date.now()&&dSlots().some(s=>s.pk===d.rest.pk)){
       ui.timer={end:d.rest.end,total:d.rest.total,label:'Rest',tip:'',next:''};timerInt=setInterval(tick,500);return;
     }
-    delete d.rest;
-    if(d.pathCurrent?.ph==='rest'){d.pathCurrent.ph='ex';delete d.pathCurrent.i;delete d.pathCurrent.tEnd;}
+    fFinishSetRest(d);
   }
   if(st?.ph==='exdone' && st.tEnd && st.tEnd<=Date.now()){ delete st.tEnd; if(!fFeelPending(d)){ fAutoAdvanceFromRest(d); save(); } return; }
   if(st?.tEnd>Date.now()){
     ui.timer={end:st.tEnd,total:st.tTot||Math.ceil((st.tEnd-Date.now())/1000),label:st.ph==='rest'?'Rest':'Recover',tip:st.tTip||'',next:''};
     if(st.ph==='rest')d.rest={pk:st.pk,end:ui.timer.end,total:ui.timer.total};
     timerInt=setInterval(tick,500);
-  }
+  }else if(st?.ph==='rest'&&!st.restPreview) fFinishSetRest(d);
 }
 function fAction(a,b){
   const d=state.draft;
@@ -6369,7 +6379,7 @@ function fAction(a,b){
         if(state.settings.betweenTimer!==false){ const r=recovery(s); fRest(r.sec,{label:'Recover', tip:'', next:n>=0?EX[slots[n].id].n:'Cool-down'}); }
       }
       save(); render(); window.scrollTo(0,0); return true; }
-    case 'fready': fClearTimer(); delete d.pathCurrent;d.step.ph='ex'; delete d.step.tEnd; delete d.step.i; save(); render(); window.scrollTo(0,0); return true;
+    case 'fready': fClearTimer(); fFinishSetRest(d); save(); closeWorkoutRestStrip(); refreshPathPosition(); return true;
     case 'fnext': fClearTimer(); fAdvanceFromRest(d); save(); render(); window.scrollTo(0,0); return true;
     case 'ffeel': { d.feel=d.feel||{}; const pk=b.dataset.pk, f=b.dataset.f; d.feel[pk]= d.feel[pk]===f?null:f; save(); render(); return true; }
     case 'ffeelopen': ui.feelOpen=ui.feelOpen||{}; ui.feelOpen[b.dataset.pk]=true; render(); return true;
@@ -8289,14 +8299,20 @@ function tick(){
   const left=Math.ceil((ui.timer.end-Date.now())/1000);
   if(left<=0){ const t=ui.timer; ui.timer=null; clearInterval(timerInt); beep(); try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
     const d=state.draft; if(d&&d.step) delete d.step.tEnd;
-    if(d?.rest){delete d.rest;if(d.pathCurrent?.ph==='rest'){d.pathCurrent.ph='ex';delete d.pathCurrent.i;delete d.pathCurrent.tEnd;}save();refreshPathPosition();}
+    if(d&&t.label==='Rest'){fFinishSetRest(d);save();refreshPathPosition();}
     document.querySelectorAll?.('[data-path-countdown]').forEach(el=>{const sec=+el.closest('[data-sec]').dataset.sec||0;el.textContent=mmss(sec);el.removeAttribute('data-path-countdown');});
-    if(d && d.step && ui.tab==='workout' && !$('#modal').innerHTML){ if(d.step.ph==='rest'&&!d.step.restPreview){ d.step.ph='ex'; delete d.step.i; save(); render(); return; } } if(d && d.step?.ph==='exdone' && !fFeelPending(d)){ fAutoAdvanceFromRest(d); save(); if(ui.tab==='workout' && !$('#modal').innerHTML){ render(); window.scrollTo(0,0); } return; }
-    if(d && d.step && ui.tab==='workout' && !$('#modal').innerHTML && d.step.ph==='exdone'){ render(); return; }
+    // Keep the recovery editor in place if zero arrives while someone is using it.
+    const editingNext=document.activeElement?.closest?.('.recovery-set');
+    closeWorkoutRestStrip();
+    if(d?.step?.ph==='exdone' && t.label==='Recover'){
+      if(!editingNext&&!fFeelPending(d)){ fAutoAdvanceFromRest(d); if(ui.tab==='workout' && !$('#modal').innerHTML){ render(); window.scrollTo(0,0); } }
+      save();
+      if(ui.tab==='workout') return;
+    }
     renderTimer(); toast(t.label==='Recover'?`Ready: ${t.next}`:'Rest done. Next set.'); return; }
   countdownChime(ui.timer,left);
   document.querySelectorAll?.('[data-path-countdown]').forEach(el=>el.textContent=mmss(Math.max(0,left)));
-  const fc=document.getElementById('fclock'); if(fc&&!state.draft?.step?.restPreview){ fc.textContent=mmss(left); const fr=document.getElementById('fring'); if(fr){ const C=2*Math.PI*110; fr.setAttribute('stroke-dasharray',`${(C*left/ui.timer.total).toFixed(1)} ${C.toFixed(1)}`); } }
+  const fc=document.getElementById('fclock'); if(fc) fc.textContent=mmss(left);
   const c=document.querySelector('.timer .clock'), b=document.querySelector('.timer .bar i');
   if(c){ c.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`; b.style.width=`${100*left/ui.timer.total}%`; } else renderTimer();
 }
