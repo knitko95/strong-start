@@ -113,7 +113,7 @@ await test('compact progress counts exercise groups and regular Up next appears 
   for(const i of [0,1,2]){h.run(`state.draft.step.i=${i}`);const out=h.run('renderFocus()');assert.equal(out.includes('Up next:'),i===2);assert.doesNotMatch(out,/workout-brand|Strong Start/);assert.match(out,/Exercise \d+ of \d+/);}
   const header=h.run('fTop(state.draft,dSlots())'),segments=header.match(/class="fsegs"[^>]*>(.*?)<\/div>/)[1];assert.equal((segments.match(/<i /g)||[]).length,h.run('fGroups(dSlots()).length'));
   h.run(`state.draft.sets[single.pk]=[{w:'25',r:'10',done:false}];state.draft.step.i=0;`);assert.match(h.run('renderFocus()'),/Up next:/);
-  h.run(`state.draft.step={ph:'rest',pk:single.pk,restPreview:true,restSec:60};`);const preview=h.run('renderFocus()');assert.doesNotMatch(preview,/data-running-rest/);assert.match(preview,/aria-label="Weight"/);
+  h.run(`state.draft.step={ph:'rest',pk:single.pk,restPreview:true,restSec:60};`);assert.doesNotMatch(h.run('renderFocus()'),/Up next:|View \/ edit sets|data-action="fviewsets"|<span class="goal">of /);
 });
 await test('paired sets use Log set and Save changes without repeated next-move text',()=>{
   const h=pairedWorkout();h.run(`startWorkout(K);state.draft.rampDone=99;state.draft.pairSeen={[fPair(state.draft,dSlots(),A).key]:true};for(const pk of [A,B])state.draft.sets[pk]=Array.from({length:3},()=>({w:'20',r:'10',done:false}));`);
@@ -122,7 +122,7 @@ await test('paired sets use Log set and Save changes without repeated next-move 
     const out=h.run('renderFocus()');assert.match(out,/>Log set<\/button>/);assert.doesNotMatch(out,/<div class="anext">/);assert.match(out,/Exercise \d+ of \d+/);
   }
   h.run(`state.draft.step={ph:'ex',pk:A,i:0};`);assert.match(h.run('renderFocus()'),/>Save changes<\/button>/);
-  h.run(`state.draft.step={ph:'rest',pk:B};fRest(60,{label:'Rest'});`);const rest=h.run('renderFocus()');assert.doesNotMatch(rest,/<div class="anext">|Paired exercises|pair-link|apair-pattern|>Superset /);assert.match(rest,/data-running-rest/);assert.match(rest,/data-action="fdone"/);
+  h.run(`state.draft.step={ph:'rest',pk:B,afterRound:0,restPreview:true,restSec:60};`);const rest=h.run('renderFocus()');assert.doesNotMatch(rest,/<div class="anext">/);assert.doesNotMatch(rest,/Paired exercises|pair-link|apair-pattern|View \/ edit sets|data-action="fviewsets"|<span class="goal">of |>Superset /);
 });
 function guidedWorkout(ph='warm'){
   const h=harness();h.run(`startWorkout(weekKeys()[0]);state.draft.step={ph:'${ph}'};state.draft._x=sessionExtras(state.draft,dSlots());state.settings.sound=false;
@@ -293,30 +293,30 @@ await test('six-set path alternates sets and rests, preserves current while brow
   const h=harness();h.run(`startWorkout(weekKeys()[0]);var pathPk=dSlots()[0].pk;state.draft.rampDone=99;
     state.draft.sets[pathPk]=Array.from({length:6},(_,i)=>({w:'40',r:'10',done:i<3}));state.draft.step={ph:'ex',pk:pathPk,i:3};`);
   const pk=h.run('pathPk'),out=h.run('renderFocus()');
-  assert.equal((out.match(/class="path-set /g)||[]).length,6);assert.equal((out.match(/class="path-stop rest path-break" aria-hidden="true"/g)||[]).length,5);
-  assert.deepEqual([...out.matchAll(/data-path-id="(s\d+)"/g)].map(m=>m[1]),['s0','s1','s2','s3','s4','s5']);
+  assert.equal((out.match(/class="path-set /g)||[]).length,6);assert.equal((out.match(/class="path-rest /g)||[]).length,5);
+  assert.deepEqual([...out.matchAll(/data-path-id="([sr]\d+)"/g)].map(m=>m[1]),['s0','r0','s1','r1','s2','r2','s3','r3','s4','r4','s5']);
   assert.match(out,/Show earlier sets/);assert.match(out,/Show later sets/);assert.doesNotMatch(out,/arest-link|Back to current/);
-  const path=h.run('workoutPath(state.draft,dSlots(),dSlots().find(s=>s.pk===pathPk))');assert.doesNotMatch(path,/path-clock|data-action="frest"/);assert.match(path,/, completed/);assert.match(path,/, current/);assert.match(path,/, remaining/);
+  const path=h.run('workoutPath(state.draft,dSlots(),dSlots().find(s=>s.pk===pathPk))');assert.doesNotMatch(path,/<small|data-path-countdown|◷/);assert.equal((path.match(/class="path-clock"/g)||[]).length,5);assert.match(path,/, completed/);assert.match(path,/, current/);assert.match(path,/, remaining/);
   h.click('fset',{pk,i:'0'});assert.equal(h.run('state.draft.pathCurrent.i'),3);
   const edit=h.run('renderFocus()');assert.match(edit,/data-path-id="s3"[^>]*aria-current="step"/);assert.match(edit,/data-path-id="s0"[^>]*aria-pressed="true"/);
   h.click('fbump',{pk,i:'0',f:'r',dir:'1'});h.run(`state=JSON.parse(localStorage.getItem(LS)).state;`);h.click('fdone',{pk,i:'0'});
   assert.equal(h.run('state.draft.step.i'),3);assert.equal(h.run('state.draft.pathCurrent'),undefined);assert.equal(h.run('state.draft.sets[pathPk][0].r'),'11');
 });
-await test('legacy rest preview restores the current set and running rest',()=>{
+await test('path rest selection distinguishes a preview from another running rest',()=>{
   const h=harness();h.run(`startWorkout(weekKeys()[0]);var pathPk=dSlots()[0].pk;state.settings.sound=false;state.draft.rampDone=99;
     state.draft.sets[pathPk]=Array.from({length:6},(_,i)=>({w:'40',r:'10',done:i<3}));state.draft.step={ph:'rest',pk:pathPk,afterRound:2};fRest(90,{label:'Rest'});`);
-  const pk=h.run('pathPk'),end=h.run('ui.timer.end');
-  h.run(`state.draft.pathCurrent={...state.draft.step};state.draft.step={ph:'rest',pk:pathPk,restPreview:true,restSec:60};`);
-  assert.match(h.run('renderFocus()'),/data-running-rest/);
-  assert.equal(h.run('state.draft.step.restPreview'),undefined);assert.equal(h.run('ui.timer.end'),end);
-  h.click('fset',{pk,i:'0'});h.click('fdone',{pk,i:'0'});assert.equal(h.run('state.draft.step.ph'),'rest');assert.equal(h.run('ui.timer.end'),end);
+  const pk=h.run('pathPk'),end=h.run('ui.timer.end');h.click('frest',{pk,round:'0',sec:'60'});
+  assert.equal(h.run('state.draft.step.restPreview'),true);assert.match(h.run('renderFocus()'),/Start rest/);
+  h.click('tadd',{sec:'15'});assert.equal(h.run('state.draft.step.restSec'),75);assert.equal(h.run('ui.timer.end'),end);
+  h.click('frest',{pk,round:'2',sec:'90'});assert.equal(h.run('state.draft.step.restPreview'),undefined);assert.equal(h.run('ui.timer.end'),end);
+  h.click('fset',{pk,i:'0'});h.click('fdone',{pk,i:'0'});assert.equal(h.run('state.draft.step.ph'),'rest');assert.equal(h.run('state.draft.step.afterRound'),2);
   h.click('fset',{pk,i:'0'});h.run(`ui.timer.end=Date.now()-1;state.draft.rest.end=ui.timer.end;tick();`);h.click('fdone',{pk,i:'0'});
   assert.equal(h.run('state.draft.step.ph'),'ex');assert.equal(h.run('fSetIndex(state.draft,state.draft.step)'),3);
 });
 await test('paired set paths retain every A/B stop and unequal set counts',()=>{
   const h=pairedWorkout();h.run(`startWorkout(K);state.draft.rampDone=99;state.draft.pairSeen={[fPair(state.draft,dSlots(),A).key]:true};
     state.draft.sets[A]=Array.from({length:4},(_,i)=>({w:'20',r:'10',done:i<2}));state.draft.sets[B]=Array.from({length:2},()=>({w:'20',r:'10',done:true}));state.draft.step={ph:'ex',pk:A,i:2};`);
-  const out=h.run('renderFocus()');assert.equal((out.match(/class="path-set /g)||[]).length,6);assert.equal((out.match(/class="path-stop rest path-break"/g)||[]).length,3);
+  const out=h.run('renderFocus()');assert.equal((out.match(/class="path-set /g)||[]).length,6);assert.equal((out.match(/class="path-rest /g)||[]).length,3);
   const path=out.slice(out.indexOf('class="workout-path"'));assert.doesNotMatch(path,/✓/);assert.match(path,/Set 4A/);assert.doesNotMatch(path,/Set 3B|Set 4B|Round/);
   assert.match(out,/data-path-id="s2a"[^>]*aria-current="step"/);
   h.click('fset',{pk:h.run('B'),i:'0'});h.click('fdone',{pk:h.run('B'),i:'0'});
@@ -325,11 +325,11 @@ await test('paired set paths retain every A/B stop and unequal set counts',()=>{
 });
 await test('paired A/B timeline tracks completion independently and preserves rest while editing either move',()=>{
   const h=pairedWorkout();h.run(`startWorkout(K);state.draft.rampDone=99;state.draft.pairSeen={[fPair(state.draft,dSlots(),A).key]:true};for(const pk of [A,B])state.draft.sets[pk]=Array.from({length:3},()=>({w:'20',r:'10',done:false}));state.draft.step={ph:'ex',pk:A,i:0};`);
-  const out=h.run('renderFocus()');assert.deepEqual([...out.matchAll(/data-path-id="(s\d+[ab])"/g)].map(m=>m[1]),['s0a','s0b','s1a','s1b','s2a','s2b']);assert.match(out,/<b>Set 1A <span>of 3/);assert.doesNotMatch(out,/pair-link|Paired exercises|<span>Round/);
+  const out=h.run('renderFocus()');assert.deepEqual([...out.matchAll(/data-path-id="([sr]\d+[ab]?)"/g)].map(m=>m[1]),['s0a','s0b','r0','s1a','s1b','r1','s2a','s2b']);assert.match(out,/<b>Set 1A <span>of 3/);assert.doesNotMatch(out,/pair-link|Paired exercises|<span>Round/);
   h.click('fdone',{pk:h.run('A'),i:'0'});assert.equal(h.run('state.draft.step.pk'),h.run('B'));const b=h.run('renderFocus()');assert.match(b,/<b>Set 1B <span>of 3/);assert.match(b,/class="path-set done [^"]*"[^>]*data-path-id="s0a"/);assert.match(b,/data-path-id="s0b"[^>]*aria-current="step"/);assert.equal(h.run('state.draft.sets[B][0].done'),false);
   h.click('fdone',{pk:h.run('B'),i:'0'});assert.equal(h.run('state.draft.step.ph'),'rest');const end=h.run('ui.timer.end');
   for(const move of ['A','B']){h.click('fset',{pk:h.run(move),i:'0'});h.click('fbump',{pk:h.run(move),i:'0',f:'r',dir:'1'});h.click('fdone',{pk:h.run(move),i:'0'});assert.equal(h.run('state.draft.step.ph'),'rest');assert.equal(h.run('ui.timer.end'),end);}
-  h.run(`state=JSON.parse(localStorage.getItem(LS)).state;ui.timer=null;fRestoreTimer();`);assert.equal(h.run('ui.timer.end'),end);assert.match(h.run('renderFocus()'),/data-path-id="s1a"[^>]*aria-current="step"/);
+  h.run(`state=JSON.parse(localStorage.getItem(LS)).state;ui.timer=null;fRestoreTimer();`);assert.equal(h.run('ui.timer.end'),end);assert.match(h.run('renderFocus()'),/data-path-id="r0"[^>]*aria-current="step"/);
   h.click('fset',{pk:h.run('B'),i:'0'});h.run(`ui.timer.end=Date.now()-1;state.draft.rest.end=ui.timer.end;tick();`);h.click('fdone',{pk:h.run('B'),i:'0'});const resumed=h.run('renderFocus()');assert.match(resumed,/data-path-id="s1a"[^>]*aria-current="step"/);assert.equal((resumed.match(/aria-current="step"/g)||[]).length,1);
 });
 await test('path scroll controls center selection and disable arrows at the boundaries',()=>{
@@ -387,24 +387,28 @@ await test('set navigation from rest and paired edit saving preserve completed r
   assert.equal(h.run('state.draft.sets[A][0].done'),true);assert.equal(h.run('state.draft.sets[B][0].done'),false);
 });
 
-await test('legacy rest preview without a running timer opens the selected set',()=>{
-  const h=harness();h.run(`startWorkout(weekKeys()[0]);var restPk=dSlots()[0].pk;state.draft.rampDone=99;state.draft.step={ph:'rest',pk:restPk,i:0,restPreview:true,restSec:60};`);
-  const out=h.run('renderFocus()');
-  assert.doesNotMatch(out,/data-running-rest/);assert.match(out,/data-action="fdone"/);
-  assert.equal(h.run('ui.timer'),null);assert.equal(h.run('state.draft.step.ph'),'ex');assert.equal(h.run('state.draft.step.i'),0);
+await test('rest link previews the planned duration without logging or starting a timer',()=>{
+  const h=harness();h.run(`startWorkout(weekKeys()[0]);var restPk=dSlots()[0].pk;state.draft.rampDone=99;state.draft.step={ph:'ex',pk:restPk};`);
+  const pk=h.run('restPk');
+  const out=h.run('renderFocus()'),sets=h.run('JSON.stringify(state.draft.sets)');assert.match(out,/class="workout-path"/);assert(out.indexOf('class="workout-path"')>out.indexOf('class="asteps"'));
+  const planned=h.run('fRestSeconds(dSlots()[0],dSlots())');h.click('frest',{pk});
+  assert.equal(h.run('ui.timer'),null);assert.equal(h.run('state.draft.step.restPreview'),true);
+  assert.match(h.run('renderFocus()'),/Start rest/);assert.match(h.run('renderFocus()'),new RegExp(h.run('mmss('+planned+')')));
+  h.click('tadd',{sec:'15'});assert.equal(h.run('state.draft.step.restSec'),planned+15);
+  assert.equal(h.run('JSON.stringify(state.draft.sets)'),sets);h.click('fviewsets');assert.equal(h.run('state.draft.step.ph'),'ex');assert.equal(h.run('ui.timer'),null);
 });
-await test('running rest survives editing, time adjustment and reload without resetting its deadline',()=>{
-  const h=harness();h.run(`startWorkout(weekKeys()[0]);var restPk=dSlots()[0].pk;state.settings.sound=false;state.draft.rampDone=99;
-    state.draft.sets[restPk][0]={w:'20',r:'8',done:true};state.draft.step={ph:'rest',pk:restPk};fRest(60,{label:'Rest'});`);
-  const pk=h.run('restPk'),end=h.run('ui.timer.end');
+await test('manual rest continues through editing, return, adjustment and reload without resetting its deadline',()=>{
+  const h=harness();h.run(`startWorkout(weekKeys()[0]);var restPk=dSlots()[0].pk;state.settings.sound=false;state.settings.autoRest=false;state.draft.rampDone=99;
+    state.draft.sets[restPk][0]={w:'20',r:'8',done:true};state.draft.step={ph:'ex',pk:restPk};`);
+  const pk=h.run('restPk');h.click('frest',{pk});h.click('freststart');const end=h.run('ui.timer.end');
   assert(end>0);assert.equal(h.run('state.draft.rest.pk'),pk);
-  h.click('fset',{pk,i:'0'});h.click('fbump',{pk,i:'0',f:'r',dir:'1'});h.click('fdone',{pk,i:'0'});
+  h.click('fviewsets');h.click('fset',{pk,i:'0'});h.click('fbump',{pk,i:'0',f:'r',dir:'1'});h.click('fdone',{pk,i:'0'});
   assert.equal(h.run('ui.timer.end'),end);assert.equal(h.run('state.draft.sets[restPk][0].done'),true);
-  assert.equal(h.run('state.draft.step.ph'),'rest');
+  h.click('frest',{pk});assert.equal(h.run('state.draft.step.ph'),'rest');assert.equal(h.run('ui.timer.end'),end);
   h.click('tadd',{sec:'15'});assert.equal(h.run('state.draft.rest.end'),end+15000);
-  h.run(`state=JSON.parse(localStorage.getItem(LS)).state;ui.timer=null;fRestoreTimer();`);
+  h.click('fviewsets');h.run(`state=JSON.parse(localStorage.getItem(LS)).state;ui.timer=null;fRestoreTimer();`);
   assert.equal(h.run('ui.timer.end'),end+15000);assert.equal(h.run('ui.timer.label'),'Rest');
-  h.click('fready');assert.equal(h.run('ui.timer'),null);assert.equal(h.run('state.draft.rest'),undefined);
+  h.click('frest',{pk});h.click('fready');assert.equal(h.run('ui.timer'),null);assert.equal(h.run('state.draft.rest'),undefined);
 });
 await test('rest expires while editing without changing the selected set and legacy timers restore',()=>{
   const h=harness();h.run(`startWorkout(weekKeys()[0]);var restPk=dSlots()[0].pk;state.settings.sound=false;state.draft.rampDone=99;state.draft.step={ph:'rest',pk:restPk};fRest(60,{label:'Rest'});`);
@@ -413,13 +417,15 @@ await test('rest expires while editing without changing the selected set and leg
   assert.equal(h.run('state.draft.step.ph'),'ex');assert.equal(h.run('state.draft.step.i'),0);assert.equal(h.run('state.draft.rest'),undefined);
   h.run(`state.draft.step={ph:'rest',pk:restPk,tEnd:Date.now()+60000,tTot:60};ui.timer=null;fRestoreTimer();`);
   assert.equal(h.run('ui.timer.label'),'Rest');assert.equal(h.run('state.draft.rest.pk'),pk);
-  const before=h.run('JSON.stringify(state.draft)');h.run(`coachMode={uid:'read-only'};`);h.click('fready');
+  const before=h.run('JSON.stringify(state.draft)');h.run(`coachMode={uid:'read-only'};`);h.click('frest',{pk});h.click('freststart');h.click('fviewsets');
   assert.equal(h.run('JSON.stringify(state.draft)'),before);
 });
-await test('superset timer uses the after-pair duration while A to B stays immediate',()=>{
+await test('superset rest preview uses the after-pair duration while automatic A to B stays immediate',()=>{
   const h=pairedWorkout();h.run(`startWorkout(K);state.settings.sound=false;state.draft.rampDone=99;state.draft.pairSeen={[fPair(state.draft,dSlots(),A).key]:true};state.draft.step={ph:'ex',pk:A};`);
-  h.click('fdone',{pk:h.run('A'),i:'0'});assert.equal(h.run('state.draft.step.pk'),h.run('B'));assert.equal(h.run('ui.timer'),null);
-  h.click('fdone',{pk:h.run('B'),i:'0'});assert.equal(h.run('ui.timer.label'),'Rest');assert.equal(h.run('ui.timer.total'),h.run('dSlots().find(s=>s.pk===B).cfg.rest'));assert.equal(h.run('state.draft.rest.pk'),h.run('state.draft.step.pk'));
+  const pk=h.run('A');h.click('frest',{pk});assert.equal(h.run('ui.timer'),null);
+  assert.equal(h.run('fRestSeconds(dSlots().find(s=>s.pk===A),dSlots())'),h.run('dSlots().find(s=>s.pk===B).cfg.rest'));
+  h.click('fviewsets');h.click('fdone',{pk,i:'0'});assert.equal(h.run('state.draft.step.pk'),h.run('B'));assert.equal(h.run('ui.timer'),null);
+  h.click('fdone',{pk:h.run('B'),i:'0'});assert.equal(h.run('ui.timer.label'),'Rest');assert.equal(h.run('state.draft.rest.pk'),h.run('state.draft.step.pk'));
 });
 
 await test('unit conversion preserves physical weights across all persisted fields',()=>{
@@ -701,7 +707,7 @@ await test('paired Log set follows A then B then rest, with unmatched sets and a
     const h=pairedWorkout();h.run(`startWorkout(K);state.settings.autoRest=${autoRest};state.settings.betweenTimer=false;state.draft.rampDone=99;state.draft.pairSeen={[fPair(state.draft,dSlots(),A).key]:true};state.draft.sets[A]=Array.from({length:3},()=>({w:'20',r:'10',done:false}));state.draft.sets[B]=Array.from({length:4},()=>({w:'20',r:'10',done:false}));state.draft.step={ph:'ex',pk:A};`);
     const trace=[];let iterations=0;
     while(h.run("state.draft.step.ph!=='exdone'")&&iterations++<30){
-      if(h.run("state.draft.step.ph==='rest'")){trace.push('rest');assert.match(h.run('renderFocus()'),/data-action="fready">Ready<\/button>/);h.click('fready');}
+      if(h.run("state.draft.step.ph==='rest'")){trace.push('rest');assert.match(h.run('renderFocus()'),/>Ready<\/button>/);h.click('fready');}
       h.run(`var currentPk=state.draft.step.pk,k=state.draft.sets[currentPk].findIndex(x=>!x.done);`);
       trace.push((h.run('currentPk===A')?'A':'B')+(h.run('k')+1));assert.match(h.run('renderFocus()'),/>Log set<\/button>/);h.click('fdone',{pk:h.run('currentPk'),i:String(h.run('k'))});
     }

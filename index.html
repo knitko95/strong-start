@@ -688,12 +688,14 @@ body.in-focus #app{flex:1}
 .path-set.done{background:color-mix(in srgb,var(--accent) 15%,var(--surface));color:var(--muted)}.path-set.current{background:var(--accent);color:var(--on-accent)}
 .path-status,.workout-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .path-set[aria-pressed="true"]:not(.current){position:relative;z-index:1;outline:1.5px solid var(--accent);outline-offset:2px}
-.path-break::before{content:'';width:16px;height:2px;border-radius:2px;background:color-mix(in srgb,var(--muted) 45%,var(--line))}
+.path-rest{width:36px;min-height:44px;display:grid;place-items:center;padding:0;border:0;background:var(--surface)}
+.path-clock{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--surface);color:var(--muted)}.path-clock svg{width:21px;height:21px}
+.path-rest.current .path-clock{background:var(--accent);color:var(--on-accent)}.path-rest[aria-pressed="true"]:not(.current) .path-clock{outline:1.5px solid var(--accent);outline-offset:2px}
 @keyframes path-arrive{from{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 35%,transparent)}to{box-shadow:0 0 0 0 transparent}}
-.path-set.path-arrive{animation:path-arrive .5s ease-out}
-@media(prefers-reduced-motion:reduce){.path-arrive{animation:none!important}}
+.path-set.path-arrive,.path-rest.path-arrive .path-clock{animation:path-arrive .5s ease-out}
+@media(prefers-reduced-motion:reduce){.path-arrive,.path-arrive .path-clock{animation:none!important}}
 .path-arrow{width:16px;min-height:44px;padding:0;border:0;background:transparent;color:var(--ink);font:400 var(--title-md) var(--body);cursor:pointer}.path-arrow:disabled{visibility:hidden}
-@media(max-width:359px){.path-stop{width:56px}.path-stop.rest{width:24px}.path-stop button{font-size:var(--text-xs)}}
+@media(max-width:359px){.path-stop{width:56px}.path-stop.rest,.path-rest{width:28px}.path-stop button{font-size:var(--text-xs)}.path-clock{width:26px;height:26px}}
 .apair>button{min-width:0;min-height:62px;text-align:left;font:inherit;cursor:pointer}.apair>button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
 .atile{flex:1 1 64px;min-width:0;min-height:48px;border-radius:14px;border:1.5px dashed color-mix(in srgb,var(--muted) 45%,var(--line));background:transparent;color:var(--muted);font:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 6px;box-sizing:border-box;text-align:center}
 .atile .tl{font-size:var(--text-2xs);font-weight:800;letter-spacing:var(--label-track);text-transform:uppercase}
@@ -892,28 +894,11 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 .exercise-hero .hero-how{font-weight:600;box-shadow:none;color:var(--ink);border:0;background:var(--surface)}.exercise-hero.has-demo .hero-how{left:52px;transform:none;bottom:8px}
 .focus .apair>button{background:var(--sunk);border:0;border-radius:14px}.focus .apair>button[aria-pressed="true"]{background:var(--accent-soft)}
 .workout-path[data-paired="true"] .path-stop:not(.rest){margin:0 3px}
-.workout-rest-popover{position:relative;display:grid;gap:4px;padding:4px 10px 10px;background:var(--sunk);border:1px solid var(--line);border-radius:17px;box-shadow:0 4px 12px color-mix(in srgb,var(--ink) 8%,transparent)}
-.workout-rest-popover::after{content:'';position:absolute;bottom:-6px;left:22px;width:10px;height:10px;transform:rotate(45deg);background:var(--sunk);border:solid var(--line);border-width:0 1px 1px 0;pointer-events:none}
-.workout-rest-head{display:flex;align-items:center;justify-content:space-between;padding-left:4px}
-.workout-rest-head .ficon{min-height:44px;min-width:44px}
-.workout-rest-popover .atimer{justify-content:center;gap:clamp(8px,4vw,20px)}
-.workout-rest-popover .atimer .fring{width:112px;height:112px}
-.workout-rest-popover .aside{background:var(--surface)}
-.workout-rest-popover .workout-rest-ready{min-height:44px;margin-top:2px}
-.workout-rest .workout-rest-mini{display:inline-flex;align-items:center;gap:8px;min-height:44px}
-.workout-rest [hidden]{display:none}
-.exercise-hero>.workout-rest{position:absolute;z-index:2;inset:auto 0 0;display:grid;justify-items:center;pointer-events:none}
-.exercise-hero>.workout-rest>*{pointer-events:auto}
-.exercise-hero .workout-rest-popover{width:min(100%,270px);padding-block:2px 6px;gap:2px;background:var(--surface)}
-.exercise-hero .workout-rest-popover::after{display:none}
-.exercise-hero .workout-rest-popover .aside,.exercise-hero .workout-rest-mini{background:var(--sunk)}
-.exercise-hero .workout-rest-mini{justify-self:end}
-.exercise-hero:not(.has-demo) .workout-rest-popover{grid-template-columns:minmax(0,1fr) auto;padding-bottom:6px}
-.exercise-hero:not(.has-demo) .workout-rest-head{grid-column:1;grid-row:1}
-.exercise-hero:not(.has-demo) .workout-rest-ready{grid-column:2;grid-row:1;margin:0}
-.exercise-hero:not(.has-demo) .workout-rest-popover .atimer{grid-column:1/-1;grid-row:2}
-.exercise-hero:not(.has-demo) .workout-rest-popover .fring{width:80px;height:80px}
-.recovery-set{display:grid;gap:8px;margin-top:8px}
+.rest-focus .atimer .fring{width:128px;height:128px}
+.rest-entry-slot{position:relative;display:flex;flex-direction:column;gap:12px}
+.rest-entry-base{display:grid;grid-template-rows:auto 56px;row-gap:6px;visibility:hidden;pointer-events:none}
+.rest-entry-label{font:400 var(--text-md) var(--body)}.rest-entry-hint{visibility:hidden;pointer-events:none;text-align:center}
+.demo-first .rest-entry-slot .atimer{position:absolute;left:0;right:0;bottom:0;height:128px;margin:0}
 
 
 .guide-focus{gap:14px}.guide-focus .acard{padding:18px;gap:12px}.guide-meta{display:flex;align-items:center;justify-content:space-between;gap:12px}.guide-meta .howbtn{min-height:44px;border:0;background:var(--surface);font-size:var(--text-sm);color:var(--ink)}
@@ -5689,11 +5674,6 @@ function nextGroupStart(d,slots,afterIdx){
 function fStep(d,slots){
   if(!d.step){ const any=Object.values(d.sets).flat().some(x=>x.done);
     if(!any) d.step={ph:'warm'}; else { const i=nextGroupStart(d,slots,-1); d.step = i>=0?{ph:'ex',pk:slots[i].pk}:{ph:'cool'}; } }
-  if(d.step.restPreview){
-    const {pk,i}=d.step;
-    d.step=d.pathCurrent||{ph:'ex',pk,...(Number.isInteger(i)?{i}:{})};
-    delete d.pathCurrent;
-  }
   if(['ex','rest','exdone'].includes(d.step.ph) && !slots.some(s=>s.pk===d.step.pk)){ const i=nextGroupStart(d,slots,-1); d.step=i>=0?{ph:'ex',pk:slots[i].pk}:{ph:'cool'}; }
   return d.step;
 }
@@ -5728,7 +5708,7 @@ function fPair(d,slots,pk){
 }
 function fSetIndex(d,step){const rows=d.sets[step.pk]||[],n=rows.findIndex(x=>!x.done);return Number.isInteger(step.i)&&rows[step.i]?step.i:n<0?Math.max(0,rows.length-1):n;}
 function fKeepPosition(d){
-  if(d.pathCurrent||!['ex','rest','exdone'].includes(d.step.ph))return;
+  if(d.pathCurrent||!['ex','rest','exdone'].includes(d.step.ph)||d.step.restPreview)return;
   d.pathCurrent={...d.step,...(d.step.ph==='ex'?{i:fSetIndex(d,d.step)}:{})};
   const slots=dSlots(),moves=fPair(d,slots,d.step.pk)?.moves||slots.filter(s=>s.pk===d.step.pk);
   if(d.step.ph==='ex'&&moves.length&&moves.every(s=>!openN(d,s.pk))){d.pathCurrent.ph='exdone';delete d.pathCurrent.i;}
@@ -5745,10 +5725,10 @@ function workoutPath(d,slots,s,wu){
   const wn=wu?wu.n:0;   // warm-up set(s) shown first and counted in the numbering
   const pair=fPair(d,slots,s.pk),moves=pair?.moves||[s],count=Math.max(...moves.map(m=>(d.sets[m.pk]||[]).length));
   if(!count)return '';
-  const st=d.step,cur=fPathCurrent(d,slots),same=moves.some(m=>m.pk===cur.pk),round=fSetIndex(d,cur);
+  const st=d.step,cur=fPathCurrent(d,slots),same=moves.some(m=>m.pk===cur.pk),round=fSetIndex(d,cur),restRound=cur.afterRound??d.rest?.afterRound??Math.max(0,round-1);
   const onWu=wu&&wu.cur!=null;
-  const selected=onWu?'':fPathSetId(moves,st.pk,fSetIndex(d,st));
-  const active=!onWu&&same&&['ex','rest'].includes(cur.ph)?fPathSetId(moves,cur.pk,round):'';
+  const selected=onWu?'':st.ph==='rest'?`r${st.afterRound??d.rest?.afterRound??Math.max(0,fSetIndex(d,st)-1)}`:fPathSetId(moves,st.pk,fSetIndex(d,st));
+  const active=onWu?'':same?(cur.ph==='rest'&&!cur.restPreview?`r${restRound}`:cur.ph==='ex'?fPathSetId(moves,cur.pk,round):''):'';
   const nodes=[];
   for(let w=0;w<wn;w++){ const isCur=wu.cur===w, done=w<(wu.done||0); nodes.push(`<div class="path-stop"><button class="path-set ${done&&!isCur?'done':''} ${isCur?'current':''}" data-action="frampview" data-i="${w}" data-path-id="w${w}" aria-pressed="${isCur}" ${isCur?'aria-current="step"':''} aria-label="${done?'Edit':'Go to'} set ${w+1}, warm-up${isCur?', current':done?', done':''}"><span>Set ${w+1}</span></button><span class="path-status">Warm-up</span></div><div class="path-stop rest" aria-hidden="true"></div>`); }
   for(let i=0;i<count;i++){
@@ -5757,7 +5737,9 @@ function workoutPath(d,slots,s,wu){
       const row=d.sets[move.pk][i],id=fPathSetId(moves,move.pk,i),letter=pair?String.fromCharCode(65+moves.indexOf(move)):'';
       nodes.push(`<div class="path-stop"><button class="path-set ${row.done?'done':''} ${active===id?'current':''}" data-action="fset" data-pk="${move.pk}" data-i="${i}" data-path-id="${id}" aria-pressed="${selected===id}" ${active===id?'aria-current="step"':''} aria-label="${row.done?'Edit':'Go to'} set ${i+1+wn}${letter}${pair?', '+esc(EX[move.id].n):''}${row.done?', completed':active===id?', current':', remaining'}"><span>Set ${i+1+wn}${letter}</span></button><span class="path-status">${active===id?'Current':''}</span></div>`);
     }
-    if(i<count-1) nodes.push('<div class="path-stop rest path-break" aria-hidden="true"></div>');
+    if(i<count-1){const rid=`r${i}`,last=available[available.length-1],sec=Number(last.cfg.rest)||0,letter=pair?String.fromCharCode(65+moves.indexOf(last)):'';
+      nodes.push(`<div class="path-stop rest"><button class="path-rest ${active===rid?'current':''}" data-action="frest" data-pk="${s.pk}" data-round="${i}" data-sec="${sec}" data-path-id="${rid}" aria-pressed="${selected===rid}" ${active===rid?'aria-current="step"':''} aria-label="Rest after set ${i+1}${letter}, ${sec} seconds"><span class="path-clock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2h4M12 2v3m6 1 1.5-1.5"/><circle cx="12" cy="14" r="8"/><path d="M12 9v5"/></svg></span></button><span class="path-status">${active===rid?'Current':''}</span></div>`);
+    }
   }
   return `<div class="workout-path" data-workout="${esc(d.startedAt)}" data-paired="${!!pair}" data-pks="${esc(moves.map(m=>m.pk).join('|'))}"><button class="path-arrow" data-action="fpathscroll" data-dir="-1" aria-label="Show earlier sets">‹</button><div class="path-scroll"><div class="path-track" role="group" aria-label="${pair?'Paired set sequence':'Set and rest sequence'}">${nodes.join('')}</div></div><button class="path-arrow" data-action="fpathscroll" data-dir="1" aria-label="Show later sets">›</button></div>`;
 }
@@ -5782,6 +5764,12 @@ function setupWorkoutPath(previousView){
   const center=()=>{const selected=rail.querySelector('[aria-pressed="true"]');if(selected){const a=rail.getBoundingClientRect(),b=selected.getBoundingClientRect();const left=rail.scrollLeft+b.left-a.left-(a.width-b.width)/2;if(animate&&rail.scrollTo)rail.scrollTo({left,behavior:'smooth'});else rail.scrollLeft=left;}update();};
   requestAnimationFrame(center);
   if(typeof ResizeObserver!=='undefined'){workoutPathObserver=new ResizeObserver(update);workoutPathObserver.observe(rail);}
+}
+function refreshPathPosition(){
+  const host=document.querySelector('.workout-path'),d=state.draft;if(!host?.querySelectorAll||!d)return;
+  const cur=fPathCurrent(d,dSlots()),moves=(host.dataset.pks||'').split('|').map(pk=>({pk})),same=moves.some(m=>m.pk===cur.pk),id=same&&cur.ph==='ex'?fPathSetId(moves,cur.pk,fSetIndex(d,cur)):'';
+  host.querySelectorAll('[data-path-id]').forEach(b=>{const active=b.dataset.pathId===id;b.classList.toggle('current',active);if(active)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.parentElement.querySelector('.path-status').textContent=active?'Current':'';});
+  markWorkoutPathArrival(host);
 }
 function fPairIntro(d,slots,pair){
   return `<div class="focus">${fTop(d,slots,'Meet your superset')}
@@ -5886,8 +5874,8 @@ function finBlock(d,s,tg,kk,load){
     <div class="small muted fin-how">${F.how?esc(F.how)+' ':''}Only the ${esc(F.main)} count toward ${mvStep?'moving up':'your next target'}. The ${esc(F.easy)} are still saved.</div>
     <div class="fin-off"><button class="linkbtn" data-action="ffinoff" data-pk="${s.pk}" data-i="${kk}">Remove</button></div>`;
 }
-function workoutHero(ex,pk,rest=''){
-  return `<div class="exercise-hero"><div class="workout-demo" data-exercise-id="${esc(ex.id)}"></div><button class="howbtn hero-how" data-action="exinfo" data-id="${esc(ex.id)}" data-pk="${esc(pk)}" aria-haspopup="dialog">${ICON.play}How to</button>${rest}</div>`;
+function workoutHero(ex,pk){
+  return `<div class="exercise-hero"><div class="workout-demo" data-exercise-id="${esc(ex.id)}"></div><button class="howbtn hero-how" data-action="exinfo" data-id="${esc(ex.id)}" data-pk="${esc(pk)}" aria-haspopup="dialog">${ICON.play}How to</button></div>`;
 }
 function setupWorkoutDemo(previous){
   const mount=document.querySelector('#app .workout-demo'),guides=window.StrongStartExerciseGuides;
@@ -5916,33 +5904,6 @@ function workoutSetHint(tg){
   const ex=tg.ex,load=usesLoad(ex),w=tg.w??tg.sug;
   return tg.last?.length?'':load?(w!=null?'':'First time: start light.'):startTip(ex);
 }
-function workoutRestArc(timer,left){ return `${Math.min(100,100*left/Math.max(1,timer.total)).toFixed(2)} 100`; }
-function workoutRestPopover(timer){
-  if(!timer) return '';
-  const left=Math.max(0,Math.ceil((timer.end-Date.now())/1000));
-  const recovery=timer.label==='Recover', label=recovery?'Recovery':'Rest';
-  return `<div class="workout-rest" data-running-rest>
-    <section class="workout-rest-popover" aria-label="${label} timer" ${timer.minimized?'hidden':''}>
-      <div class="workout-rest-head"><b>${label}</b><button type="button" class="ficon" data-action="frestmin" aria-label="Minimize ${label.toLowerCase()} timer">−</button></div>
-      <div class="atimer">
-        <button type="button" class="aside" data-action="tadd" data-sec="-15" aria-label="15 seconds less"><b>−</b><span>15 s</span></button>
-        <svg class="fring" viewBox="0 0 260 260" role="timer" aria-label="${label} time left">
-          <circle cx="130" cy="130" r="110" fill="none" stroke="var(--line)" stroke-width="16"/>
-          <circle id="fring" cx="130" cy="130" r="110" pathLength="100" fill="none" stroke="var(--accent)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${workoutRestArc(timer,left)}" transform="rotate(-90 130 130)"/>
-          <text id="fclock" x="130" y="154" text-anchor="middle" class="fclock">${mmss(left)}</text>
-        </svg>
-        <button type="button" class="aside" data-action="tadd" data-sec="15" aria-label="15 seconds more"><b>+</b><span>15 s</span></button>
-      </div>
-      ${recovery?'':'<button type="button" class="btn ghost workout-rest-ready" data-action="fready">Ready</button>'}
-    </section>
-    <button type="button" class="btn ghost workout-rest-mini" data-action="frestopen" aria-label="Expand ${label.toLowerCase()} timer" aria-describedby="fclock-mini" ${timer.minimized?'':'hidden'}>${label} <b class="num" id="fclock-mini">${mmss(left)}</b> <span aria-hidden="true">⌄</span></button>
-  </div>`;
-}
-function workoutSetFields(s,tg,i,row){
-  const ex=tg.ex, load=usesLoad(ex), secs=tg.unit==='sec';
-  const each=load&&(primeEq(ex)==='db'||(primeEq(ex)==='kb'&&!ex.uni&&/Farmer|Double|Gorilla|Rack/.test(ex.n)))?' each':'';
-  return `<div class="asteps">${load?stepper(s.pk,i,'w',row.w,(ex.mode==='B'?'+':'')+state.settings.units+each,'Weight'):''}${stepper(s.pk,i,'r',row.r,secs?'sec':'',secs?'Seconds':row.e!==undefined&&finOf(s,tg)?cap1(finOf(s,tg).main):'Reps')}</div>`;
-}
 function renderFocus(){
   const d=state.draft, slots=dSlots(), X=sessionExtras(d,slots); d._x=X; d.wsub=d.wsub||{}; d.wskip=d.wskip||{};
   const st=fStep(d,slots), t=tplOf(d.key);
@@ -5968,9 +5929,27 @@ function renderFocus(){
   const gs=fGroups(slots), gi=gs.findIndex(g=>g.includes(idx)), grp=gs[gi];
   const pair=fPair(d,slots,s.pk);
   if(st.ph==='ex'&&pair&&!d.pairSeen?.[pair.key]&&pair.moves.every(move=>!doneN(d,move.pk)&&openN(d,move.pk))) return fPairIntro(d,slots,pair);
+  const each = load && (primeEq(ex)==='db'||(primeEq(ex)==='kb'&&!ex.uni&&/Farmer|Double|Gorilla|Rack/.test(ex.n)))?' each':'';
   const per = ex.uni?' per side':'';
   const upNext=(i)=>{ if(i!==(d.sets[s.pk]||[]).length-1)return '';const n=nextGroupStart(d,slots,idx); return n>=0&&grp.length<2?`<div class="anext">Up next: <b>${esc(EX[slots[n].id].n)}</b></div>`:''; };
   const moreBtn=``;
+  if(st.ph==='rest'){
+    const T=st.restPreview?null:ui.timer, preview=!!st.restPreview, planned=st.restSec??fRestSeconds(s,slots), left=T?Math.max(0,Math.ceil((T.end-Date.now())/1000)):preview?planned:0, tot=Math.max(1,T?T.total:planned), R=110, C=2*Math.PI*R;
+    const restHint=workoutSetHint(tg);
+    return `<div class="focus demo-first rest-focus">${fTop(d,slots,pair?`${gi+1} of ${gs.length}`:undefined)}
+      <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc((EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div></div>
+      ${workoutHero(ex,s.pk)}
+      <section class="card acard"><div class="ach"><b>Rest</b></div>
+        <div class="rest-entry-slot"><div class="rest-entry-base" aria-hidden="true"><span class="rest-entry-label">Weight</span></div>${restHint?`<div class="tiny muted rest-entry-hint" aria-hidden="true">${esc(restHint)}</div>`:''}
+        <div class="atimer"><button class="aside" data-action="tadd" data-sec="-15" aria-label="15 seconds less"><b>−</b><span>15 s</span></button>
+          <svg class="fring" viewBox="0 0 260 260" role="timer" aria-label="Rest time left"><circle cx="130" cy="130" r="${R}" fill="none" stroke="var(--line)" stroke-width="16"/>
+            <circle id="fring" cx="130" cy="130" r="${R}" fill="none" stroke="var(--accent)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(C*left/tot).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 130 130)"/>
+            <text id="fclock" x="130" y="154" text-anchor="middle" class="fclock">${mmss(left)}</text></svg>
+          <button class="aside" data-action="tadd" data-sec="15" aria-label="15 seconds more"><b>+</b><span>15 s</span></button></div></div>
+        ${workoutPath(d,slots,s,fWuPath(d,X,s))}
+
+      <div class="ffoot"><div class="afoot">${moreBtn}<button class="btn primary fbig" data-action="${preview?'freststart':'fready'}" ${preview&&planned<=0?'disabled':''}>${preview?'Start rest':'Ready'}</button></div></div></section></div>`;
+  }
   if(st.ph==='exdone'){
     const gSlots=grp.map(i=>slots[i]), nxt=nextGroupStart(d,slots,idx), ns=nxt>=0?slots[nxt]:null, ntg=ns?target(ns):null;
     const T=ui.timer;
@@ -5988,13 +5967,17 @@ function renderFocus(){
       return `<div class="asection"><b>How did ${esc(e1.n)} feel at ${fmtW(w)}?</b><div class="tiny muted" style="margin:2px 0 8px">This is a new exercise, so your answer sets next time’s weight.</div>
         <div class="fpair ffeel">${[['easy','Too easy'],['good','Just right'],['hard','Too heavy']].map(([k,l])=>`<button class="btn ${fl===k?'primary':''}" data-action="ffeel" data-pk="${gs1.pk}" data-f="${k}" aria-pressed="${fl===k}">${l}</button>`).join('')}</div></div>`; }).join('');
     const coolGear=ns?'':[...new Set((X.cool||[]).filter(x=>!x.prepSkipped).flatMap(x=>{ const ro=rollOf(x); if(ro) return [ro.tool==='ball'?'a massage ball':'a foam roller']; const m=PREP_LIB.find(p=>p.t===x.t); return m?[...m.gear].filter(g=>['foam','mball','stick','bd','db','kb','mb'].includes(g)).map(g=>(PREP_EQ.find(([k])=>k===g)||LIB_EQ.find(([k])=>k===g)||[,g])[1].toLowerCase()):[]; }))];
-    const nextSet=ns?fSetIndex(d,{pk:ns.pk}):null;
-    if(ns) setDefaults(d,ns,ntg,nextSet);
-    return `<div class="focus">${fTop(d,slots)}
+    const left=T?Math.max(0,Math.ceil((T.end-Date.now())/1000)):0, tot=Math.max(1,T?T.total:1), RR=110, CC=2*Math.PI*RR;
+    return `<div class="focus rest-focus">${fTop(d,slots)}
       <div class="ahead"><h1>Rest</h1><div class="exercise-muscles">${ns?'Before your next exercise':'Before your cool-down'}</div></div>
-      <section class="card acard">
+      <section class="card acard"><div class="ach"><b>Time left</b></div>
+        <div class="atimer"><button class="aside" data-action="tadd" data-sec="-15" aria-label="15 seconds less"><b>−</b><span>15 s</span></button>
+          <svg class="fring" viewBox="0 0 260 260" role="timer" aria-label="Rest time left"><circle cx="130" cy="130" r="${RR}" fill="none" stroke="var(--line)" stroke-width="16"/>
+            <circle id="fring" cx="130" cy="130" r="${RR}" fill="none" stroke="var(--accent)" stroke-width="16" stroke-linecap="round" stroke-dasharray="${(CC*left/tot).toFixed(1)} ${CC.toFixed(1)}" transform="rotate(-90 130 130)"/>
+            <text id="fclock" x="130" y="154" text-anchor="middle" class="fclock">${mmss(left)}</text></svg>
+          <button class="aside" data-action="tadd" data-sec="15" aria-label="15 seconds more"><b>+</b><span>15 s</span></button></div>
         ${feelQ}
-        <div class="asection aresult-next"><div class="eyebrow">Up next</div>${ns?`<b>${esc(EX[ns.id].n)}</b><div class="small muted">Set ${nextSet+1} of ${d.sets[ns.pk].length} · ${usesLoad(ntg.ex)?`${ntg.lo}–${ntg.hi}`:ntg.r} ${ntg.unit}${EX[ns.id].uni?' per side':''}</div>${workoutRestPopover(T)}<div class="recovery-set">${workoutSetFields(ns,ntg,nextSet,d.sets[ns.pk][nextSet])}</div>`:`<b>Cool-down</b>${workoutRestPopover(T)}<div class="small muted">${X.coolMin||''}${X.coolMin?' min':''}</div>${coolGear.length?`<div class="small" style="margin-top:6px">Grab ${esc(coolGear.length>1?coolGear.slice(0,-1).join(', ')+' and '+coolGear[coolGear.length-1]:coolGear[0])}.</div>`:''}`}</div></section>
+        <div class="asection aresult-next"><div class="eyebrow">Up next</div>${ns?`<b>${esc(EX[ns.id].n)}</b><div class="small muted">${ntg.sets} × ${usesLoad(ntg.ex)?`${ntg.lo}–${ntg.hi}`:ntg.r} ${ntg.unit}${EX[ns.id].uni?' per side':''}${usesLoad(ntg.ex)&&(ntg.w??ntg.sug)!=null?' · '+fmtW(ntg.w??ntg.sug):''}</div>`:`<b>Cool-down</b><div class="small muted">${X.coolMin||''}${X.coolMin?' min':''}</div>${coolGear.length?`<div class="small" style="margin-top:6px">Grab ${esc(coolGear.length>1?coolGear.slice(0,-1).join(', ')+' and '+coolGear[coolGear.length-1]:coolGear[0])}.</div>`:''}`}</div></section>
       ${aFoot(`<button class="btn primary fbig" data-action="fnext">${ns?`Start ${esc(EX[ns.id].n.replace(/\s*\(.*\)$/,''))}`:'Start the cool-down'}</button>`)}</div>`;
   }
   // lighter warm-up sets before the first lift
@@ -6004,13 +5987,12 @@ function renderFocus(){
   const sets=d.sets[s.pk], k=sets.findIndex(x=>!x.done), kk=Number.isInteger(st.i)&&sets[st.i]?st.i:k<0?sets.length-1:k; setDefaults(d,s,tg,kk);
   const cur=sets[kk],lastTxt=workoutSetHint(tg), wuN=X.rampPk===s.pk&&(d.rampDone||0)>0&&d.rampDone<99?X.warm.filter(x=>x.ramp&&!x.prepSkipped).length:0;
   const label = `Exercise ${gi+1} of ${gs.length}`;
-  const goal = (load?`${tg.lo}–${tg.hi} reps`:`${tg.r} ${tg.unit}`)+per;
-  const rest=workoutRestPopover(ui.timer?.label==='Rest'?ui.timer:null);
+  const secs = tg.unit==='sec', goal = (load?`${tg.lo}–${tg.hi} reps`:`${tg.r} ${tg.unit}`)+per;
   return `<div class="focus demo-first">${fTop(d,slots,label)}
     <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc(bwLabel(s)||(EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div>${s.placeFrom?`<div class="tiny muted">Instead of ${esc(EX[s.placeFrom].n)}, since you’re at ${esc(curPlace().n.toLowerCase())}</div>`:''}</div>
-    ${workoutHero(ex,s.pk,rest)}
+    ${workoutHero(ex,s.pk)}
     <section class="card acard"><div class="ach"><b>Set ${kk+1+wuN}${pair?String.fromCharCode(65+pair.moves.findIndex(move=>move.pk===s.pk)):''} <span>of ${sets.length+wuN}</span></b><span class="goal">${goal}</span></div>
-      ${workoutSetFields(s,tg,kk,cur)}
+      <div class="asteps">${load?stepper(s.pk,kk,'w',cur.w,(ex.mode==='B'?'+':'')+state.settings.units+each,'Weight'):''}${stepper(s.pk,kk,'r',cur.r,secs?'sec':'',secs?'Seconds':cur.e!==undefined&&finOf(s,tg)?cap1(finOf(s,tg).main):'Reps')}</div>
       ${lastTxt?`<div class="tiny muted" style="text-align:center">${esc(lastTxt)}</div>`:''}
       ${finBlock(d,s,tg,kk,load)}
       ${workoutPath(d,slots,s,fWuPath(d,X,s))}
@@ -6257,9 +6239,13 @@ function syncWake(){
   }catch(e){ wakeLock=null; }
 }
 document.addEventListener('visibilitychange', syncWake);
+function fRestSeconds(s,slots){
+  const pair=fPair(state.draft,slots,s.pk), moves=pair?.moves.filter(move=>openN(state.draft,move.pk))||[];
+  return Math.max(0,Number((moves.length>1?moves[moves.length-1]:s).cfg.rest)||0);
+}
 function fRest(sec, info){ startRest(sec, info); if(state.draft && state.draft.step){
   const d=state.draft; d.step.tEnd=ui.timer?ui.timer.end:null; d.step.tTot=sec; d.step.tTip=info.tip||'';
-  if(info.label==='Rest'&&ui.timer) d.rest={pk:d.step.pk,end:ui.timer.end,total:sec};
+  if(info.label==='Rest'&&ui.timer) d.rest={pk:d.step.pk,end:ui.timer.end,total:sec,...(Number.isInteger(d.step.afterRound)?{afterRound:d.step.afterRound}:{})};
 } }
 // Move from the between-exercises rest to the next exercise (or the cool-down).
 function fAdvanceFromRest(d){ const slots=dSlots(), idx=slots.findIndex(x=>x.pk===d.step.pk), n=nextGroupStart(d,slots,idx);
@@ -6272,35 +6258,21 @@ function fAutoAdvanceFromRest(d){ const nm=fAdvanceFromRest(d);
 function fFeelPending(d){ const slots=dSlots(), idx=slots.findIndex(x=>x.pk===d.step.pk); if(idx<0) return false;
   return (fGroups(slots).find(g=>g.includes(idx))||[idx]).map(i=>slots[i]).some(g=>{ const e=EX[g.id]; return (d.sets[g.pk]||[]).some(x=>x.done&&+x.r>0)&&usesLoad(e)&&e.mode!=='P'&&needFeel(g)&&!(d.feel||{})[g.pk]; }); }
 function fClearTimer(){ ui.timer=null; clearInterval(timerInt); if(state.draft){ delete state.draft.rest; if(state.draft.step) delete state.draft.step.tEnd; } }
-function fFinishSetRest(d){
-  for(const step of [d.step,d.pathCurrent]){
-    if(step?.ph==='rest'&&!step.restPreview){
-      step.ph='ex'; delete step.tEnd; delete step.afterRound;
-    }
-  }
-  delete d.rest;
-}
-function closeWorkoutRestPopover(){
-  const host=$('#app [data-running-rest]');
-  if(!host?.contains) return;
-  const restoreFocus=host.contains(document.activeElement);
-  host.remove();
-  if(restoreFocus) $('#app [data-action="fdone"],#app [data-action="fnext"]')?.focus({preventScroll:true});
-}
 function fRestoreTimer(){
   const d=state.draft, st=d?.step; if(!d) return;
   if(d.rest){
     if(d.rest.end>Date.now()&&dSlots().some(s=>s.pk===d.rest.pk)){
       ui.timer={end:d.rest.end,total:d.rest.total,label:'Rest',tip:'',next:''};timerInt=setInterval(tick,500);return;
     }
-    fFinishSetRest(d);
+    delete d.rest;
+    if(d.pathCurrent?.ph==='rest'){d.pathCurrent.ph='ex';delete d.pathCurrent.i;delete d.pathCurrent.tEnd;}
   }
   if(st?.ph==='exdone' && st.tEnd && st.tEnd<=Date.now()){ delete st.tEnd; if(!fFeelPending(d)){ fAutoAdvanceFromRest(d); save(); } return; }
   if(st?.tEnd>Date.now()){
     ui.timer={end:st.tEnd,total:st.tTot||Math.ceil((st.tEnd-Date.now())/1000),label:st.ph==='rest'?'Rest':'Recover',tip:st.tTip||'',next:''};
     if(st.ph==='rest')d.rest={pk:st.pk,end:ui.timer.end,total:ui.timer.total};
     timerInt=setInterval(tick,500);
-  }else if(st?.ph==='rest'&&!st.restPreview) fFinishSetRest(d);
+  }
 }
 function fAction(a,b){
   const d=state.draft;
@@ -6390,16 +6362,22 @@ function fAction(a,b){
       { const X=d._x; if(X&&X.rampPk===pk&&doneN(d,pk)===0){ const n=X.warm.filter(x=>x.ramp&&!x.prepSkipped).length; if((d.rampDone||0)<n) d.rampDone=n; } }
       if(!d.rest||ui.timer?.label!=='Rest') fClearTimer();
       d.step={ph:'ex',pk,i}; save(); render(); return true; }
-    case 'frestmin': case 'frestopen': {
-      const host=b.closest?.('[data-running-rest]');
-      if(!ui.timer||!host) return true;
-      const minimized=a==='frestmin';
-      ui.timer.minimized=minimized;
-      const expanded=host.querySelector('.workout-rest-popover'), mini=host.querySelector('.workout-rest-mini');
-      expanded.hidden=minimized; mini.hidden=!minimized;
-      (minimized?mini:expanded.querySelector('[data-action="frestmin"]')).focus({preventScroll:true});
-      return true;
-    }
+    case 'frest': { const slots=dSlots(), explicit=b.dataset.round!=null, r=+b.dataset.round, running=d.rest&&ui.timer?.label==='Rest';
+      if(explicit&&(!Number.isInteger(r)||r<0))return true;
+      const group=fPair(d,slots,b.dataset.pk)?.moves||slots.filter(s=>s.pk===b.dataset.pk),count=Math.max(0,...group.map(s=>(d.sets[s.pk]||[]).length));
+      if(explicit&&r>=count-1)return true;
+      const active=running&&(!explicit||(group.some(s=>s.pk===d.rest.pk)&&(d.rest.afterRound??Math.max(0,fSetIndex(d,{pk:d.rest.pk})-1))===r)),pk=active?d.rest.pk:b.dataset.pk;
+      if(!slots.some(s=>s.pk===pk)) return true;
+      fKeepPosition(d);
+      const i=d.step.pk===pk?d.step.i:undefined;
+      if(!running)fClearTimer();
+      d.step={ph:'rest',pk,...(Number.isInteger(i)?{i}:{}),...(explicit?{afterRound:r}:d.rest?.afterRound!=null?{afterRound:d.rest.afterRound}:{}),...(!active?{restPreview:true,...(explicit?{restSec:Math.max(0,+b.dataset.sec||0)}:{})}:{})};
+      save();render();return true; }
+    case 'freststart': { const slots=dSlots(), s=slots.find(s=>s.pk===d.step.pk);
+      if(!s||!d.step.restPreview) return true;
+      const sec=d.step.restSec??fRestSeconds(s,slots);if(!(sec>0))return true;
+      delete d.pathCurrent;delete d.step.restPreview;fRest(sec,{label:'Rest'});save();render();return true; }
+    case 'fviewsets': { fKeepPosition(d);const {pk,i}=d.step;d.step={ph:'ex',pk,...(Number.isInteger(i)?{i}:{})};save();render();return true; }
     case 'fdone': { const slots=dSlots(), idx=slots.findIndex(x=>x.pk===b.dataset.pk), s=slots[idx], tg=target(s), arr=d.sets[s.pk], i=+b.dataset.i;
       if(arr[i]?.done){
         if(!setHas(arr[i])){ toast('Enter how many reps you did'); return true; }
@@ -6418,17 +6396,15 @@ function fAction(a,b){
       const grp=fGroups(slots).find(g=>g.includes(idx)), nIn=pickInGroup(d,slots,grp);
       // In a pair, the first move goes straight to its partner; if the partner has no sets left, it rests like any other move
       if(nIn>=0){ const rest = tg.ssFirst && slots[nIn].pk!==s.pk ? 0 : s.cfg.rest;
-        d.step={ph: rest && state.settings.autoRest!==false ? 'rest':'ex', pk:slots[nIn].pk};
+        d.step={ph: rest && state.settings.autoRest!==false ? 'rest':'ex', pk:slots[nIn].pk,...(rest&&state.settings.autoRest!==false?{afterRound:i}:{})};
         if(d.step.ph==='rest') fRest(rest,{label:'Rest'});
       } else {
         d.step={ph:'exdone', pk:s.pk}; fClearTimer();
         const n=nextGroupStart(d,slots,idx);
         if(state.settings.betweenTimer!==false){ const r=recovery(s); fRest(r.sec,{label:'Recover', tip:'', next:n>=0?EX[slots[n].id].n:'Cool-down'}); }
       }
-      const scroll=d.step.ph==='rest'&&d.step.pk===s.pk?window.scrollY:0;
-      save(); render(); window.scrollTo(0,scroll);
-      return true; }
-    case 'fready': fClearTimer(); fFinishSetRest(d); save(); closeWorkoutRestPopover(); return true;
+      save(); render(); window.scrollTo(0,0); return true; }
+    case 'fready': fClearTimer(); delete d.pathCurrent;d.step.ph='ex'; delete d.step.tEnd; delete d.step.i; save(); render(); window.scrollTo(0,0); return true;
     case 'fnext': fClearTimer(); fAdvanceFromRest(d); save(); render(); window.scrollTo(0,0); return true;
     case 'ffeel': { d.feel=d.feel||{}; const pk=b.dataset.pk, f=b.dataset.f; d.feel[pk]= d.feel[pk]===f?null:f; save(); render(); return true; }
     case 'ffeelopen': ui.feelOpen=ui.feelOpen||{}; ui.feelOpen[b.dataset.pk]=true; render(); return true;
@@ -8351,20 +8327,14 @@ function tick(){
   const left=Math.ceil((ui.timer.end-Date.now())/1000);
   if(left<=0){ const t=ui.timer; ui.timer=null; clearInterval(timerInt); beep(); try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
     const d=state.draft; if(d&&d.step) delete d.step.tEnd;
-    if(d&&t.label==='Rest'){fFinishSetRest(d);save();}
-    // Keep the recovery editor in place if zero arrives while someone is using it.
-    const editingNext=document.activeElement?.closest?.('.recovery-set');
-    closeWorkoutRestPopover();
-    if(d?.step?.ph==='exdone' && t.label==='Recover'){
-      if(!editingNext&&!fFeelPending(d)){ fAutoAdvanceFromRest(d); if(ui.tab==='workout' && !$('#modal').innerHTML){ render(); window.scrollTo(0,0); } }
-      save();
-      if(ui.tab==='workout') return;
-    }
+    if(d?.rest){delete d.rest;if(d.pathCurrent?.ph==='rest'){d.pathCurrent.ph='ex';delete d.pathCurrent.i;delete d.pathCurrent.tEnd;}save();refreshPathPosition();}
+    document.querySelectorAll?.('[data-path-countdown]').forEach(el=>{const sec=+el.closest('[data-sec]').dataset.sec||0;el.textContent=mmss(sec);el.removeAttribute('data-path-countdown');});
+    if(d && d.step && ui.tab==='workout' && !$('#modal').innerHTML){ if(d.step.ph==='rest'&&!d.step.restPreview){ d.step.ph='ex'; delete d.step.i; save(); render(); return; } } if(d && d.step?.ph==='exdone' && !fFeelPending(d)){ fAutoAdvanceFromRest(d); save(); if(ui.tab==='workout' && !$('#modal').innerHTML){ render(); window.scrollTo(0,0); } return; }
+    if(d && d.step && ui.tab==='workout' && !$('#modal').innerHTML && d.step.ph==='exdone'){ render(); return; }
     renderTimer(); toast(t.label==='Recover'?`Ready: ${t.next}`:'Rest done. Next set.'); return; }
   countdownChime(ui.timer,left);
-  const fc=document.getElementById('fclock'); if(fc) fc.textContent=mmss(left);
-  const mini=document.getElementById('fclock-mini'); if(mini) mini.textContent=mmss(left);
-  const ring=document.getElementById('fring'); if(ring) ring.setAttribute('stroke-dasharray',workoutRestArc(ui.timer,left));
+  document.querySelectorAll?.('[data-path-countdown]').forEach(el=>el.textContent=mmss(Math.max(0,left)));
+  const fc=document.getElementById('fclock'); if(fc&&!state.draft?.step?.restPreview){ fc.textContent=mmss(left); const fr=document.getElementById('fring'); if(fr){ const C=2*Math.PI*110; fr.setAttribute('stroke-dasharray',`${(C*left/ui.timer.total).toFixed(1)} ${C.toFixed(1)}`); } }
   const c=document.querySelector('.timer .clock'), b=document.querySelector('.timer .bar i');
   if(c){ c.textContent=`${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`; b.style.width=`${100*left/ui.timer.total}%`; } else renderTimer();
 }
@@ -9410,15 +9380,8 @@ document.addEventListener('click', async e=>{
     case 'addset': { const arr=state.draft.sets[b.dataset.pk]; const last=arr[arr.length-1]||{w:''}; arr.push({w:last.w,r:'',done:false}); updateDraftSetCount(b.dataset.pk); save(); render(); break; }
     case 'rmset': { const arr=state.draft.sets[b.dataset.pk]; if(arr.length>1 && !arr[arr.length-1].done){ arr.pop(); updateDraftSetCount(b.dataset.pk); } save(); render(); break; }
     case 'rest': startRest(+b.dataset.sec,{label:'Rest'}); break;
-    case 'tadd': if(ui.timer){
-      ui.timer.end+= +b.dataset.sec*1000;
-      ui.timer.total=Math.max(ui.timer.total,Math.ceil((ui.timer.end-Date.now())/1000));
-      const d=state.draft;
-      if(d?.step?.tEnd){d.step.tEnd=ui.timer.end; d.step.tTot=ui.timer.total;}
-      if(d?.rest){d.rest.end=ui.timer.end; d.rest.total=ui.timer.total;}
-      if(d?.rest||d?.step?.tEnd) save();
-      tick();
-    } break;
+    case 'tadd': if(state.draft?.step?.restPreview){const d=state.draft,slots=dSlots(),s=slots.find(s=>s.pk===d.step.pk);if(s){d.step.restSec=Math.max(0,(d.step.restSec??fRestSeconds(s,slots))+(+b.dataset.sec||0));save();render();}}
+      else if(ui.timer){ ui.timer.end+= +b.dataset.sec*1000; if(state.draft&&state.draft.step&&state.draft.step.tEnd) state.draft.step.tEnd=ui.timer.end; ui.timer.total=Math.max(ui.timer.total,Math.ceil((ui.timer.end-Date.now())/1000)); if(state.draft?.rest){state.draft.rest.end=ui.timer.end;state.draft.rest.total=ui.timer.total;save();} tick(); } break;
     case 'tskip': ui.timer=null; clearInterval(timerInt); renderTimer(); break;
     case 'finish': { const d=state.draft, all=Object.values(d.sets).flat(), open=all.filter(s=>!s.done).length;
       if(open) confirmBox('Finish workout?',`${open} set${open>1?'s are':' is'} not checked off. Unchecked sets aren't counted toward progression.`,'Finish',finishWorkout); else finishWorkout(); break; }

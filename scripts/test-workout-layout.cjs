@@ -52,12 +52,6 @@ async function seed(page,screen,theme='light'){
   window.scrollTo(0,0);
  },{screen,theme});
 }
-async function waitForWorkoutMedia(page){
- await page.waitForFunction(()=>{
-  const mount=document.querySelector('#app .workout-demo');
-  return !mount||mount.hidden||mount.querySelector('[data-guide-status="ready"],[data-guide-status="error"]');
- });
-}
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const url=process.argv[2]||`http://127.0.0.1:${server.address().port}`;
@@ -74,7 +68,6 @@ async function waitForWorkoutMedia(page){
     await page.evaluate(safe=>{document.documentElement.style.setProperty('--safe-bottom',safe+'px');document.body.style.paddingTop=safe?'47px':'0px';},safe);
     for(const screen of ['exercise','rest','ramp','ready','warm','reps','cool','end','exdone','finq','cfeel','warm-list','cool-list','preview','pair-intro','pair-a','pair-b','pair-rest','pair-done']){
      await seed(page,screen,theme);
-     await waitForWorkoutMedia(page);
      assert.equal(await page.evaluate(()=>navigator.onLine),true);
      assert.equal(await page.locator('#offline-notice').isVisible(),false,'online notice stays hidden on '+screen);
      assert.equal(await page.locator(screen==='preview'?'#app>.focus>section.workout-preview-card':'#app>.focus>section.card.acard').count(),1,'one main card on '+screen);
@@ -93,11 +86,8 @@ async function waitForWorkoutMedia(page){
       assert(measure.scroll<=height+1,`fitting screen must not need scrolling: ${screen}/${width}/${safe}`);
      }
      if(measure.needed>measure.available){
-      const b=await page.evaluate(()=>{
-       window.scrollTo(0,document.documentElement.scrollHeight);
-       return document.querySelector('.focus .ffoot')?.getBoundingClientRect().bottom;
-      });
-      if(!process.env.WORKOUT_LAYOUT_AUDIT&&measure.footerBottom) assert(b<=height-safe-24+1,`long-screen footer stays reachable on ${screen}/${width}/${safe}`);
+      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
+      if(!process.env.WORKOUT_LAYOUT_AUDIT&&measure.footerBottom){const b=await page.locator('.ffoot').evaluate(el=>el.getBoundingClientRect().bottom);assert(b<=height-safe-24+1,'long-screen footer stays reachable above bottom inset');}
      }
      if(process.env.WORKOUT_LAYOUT_SCREENSHOTS&&width===390&&safe===34&&theme==='light'){fs.mkdirSync(process.env.WORKOUT_LAYOUT_SCREENSHOTS,{recursive:true});await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:path.join(process.env.WORKOUT_LAYOUT_SCREENSHOTS,screen+'.png'),fullPage:true});}
     }
@@ -248,75 +238,6 @@ async function waitForWorkoutMedia(page){
    await endChoice.click();
    await endWithoutSaving.getByRole('button',{name:'End workout',exact:true}).click();
    assert.deepEqual(await page.evaluate(()=>[ui.tab,!!state.draft,logs.length]),['today',false,0]);
-   // Edit the next set through the timer finishing, then log the edited values.
-   await seed(page,'exercise');
-   const singlePk=await page.evaluate(()=>{
-    const d=state.draft,slots=dSlots(),s=slots.find((s,i)=>usesLoad(EX[s.id])&&!fPair(d,slots,s.pk)&&nextGroupStart(d,slots,i)>=0);
-    d.sets[s.pk]=[{w:'20',r:'10',done:false},{w:'20',r:'10',done:false}];
-    d.step={ph:'ex',pk:s.pk};state.settings.autoRest=true;state.settings.betweenTimer=true;render();return s.pk;
-   });
-   await waitForWorkoutMedia(page);
-   const logSet=page.locator('[data-action="fdone"]');
-   await logSet.scrollIntoViewIfNeeded();
-   const setLayout=()=>page.evaluate(()=>{
-    const selectors=['.focus .acard','.focus input[data-f="w"]','.focus input[data-f="r"]','.focus [data-action="fdone"]'];
-    return selectors.map(selector=>{
-     const {x,y,width}=document.querySelector(selector).getBoundingClientRect();
-     return [x,y+scrollY,width];
-    });
-   });
-   const beforeRest=await setLayout(), scrollBeforeRest=await page.evaluate(()=>scrollY);
-   await logSet.click();
-   const runningRest=page.locator('[data-running-rest]');
-   const restPopover=runningRest.locator('.workout-rest-popover');
-   const expandRest=runningRest.getByRole('button',{name:'Expand rest timer'});
-   const minimizeRest=restPopover.getByRole('button',{name:'Minimize rest timer'});
-   const nextWeight=page.getByRole('textbox',{name:'Weight',exact:true});
-   assert.equal(await restPopover.isVisible(),true);
-   assert.deepEqual(await setLayout(),beforeRest,'starting rest preserves the set controls and button positions');
-   assert.equal(await page.evaluate(()=>scrollY),scrollBeforeRest,'starting rest preserves the current scroll position');
-   assert.equal(await page.locator('.exercise-hero > [data-running-rest]').count(),1,'the pop-up overlays the diagram');
-   assert.equal(await restPopover.locator('#fring').count(),1,'the original circular progress is shown');
-   const popoverBox=await restPopover.boundingBox(), fieldsBox=await nextWeight.boundingBox();
-   assert(popoverBox.y+popoverBox.height<=fieldsBox.y,'the timer sits above the editable fields');
-   assert.equal(await page.locator('.path-break').count(),1);
-   assert.equal(await page.locator('.workout-path [data-action="frest"]').count(),0);
-   assert.equal(await nextWeight.getAttribute('data-i'),'1');
-   await restPopover.getByRole('button',{name:'15 seconds more'}).click();
-   const deadline=await page.evaluate(()=>ui.timer.end);
-   await minimizeRest.click();
-   assert.equal(await restPopover.isVisible(),false);
-   assert.equal(await expandRest.isVisible(),true);
-   assert.deepEqual(await setLayout(),beforeRest,'minimizing rest preserves the set layout');
-   await page.evaluate(()=>{ui.timer.end-=5000;tick();});
-   assert.equal(await page.evaluate(()=>ui.timer.end),deadline-5000);
-   assert.equal(await runningRest.evaluate(el=>el.querySelector('#fclock-mini').textContent===el.querySelector('#fclock').textContent),true);
-   await expandRest.click();
-   assert.equal(await restPopover.isVisible(),true);
-   assert.deepEqual(await setLayout(),beforeRest,'reopening rest preserves the set layout');
-   assert.equal(await page.evaluate(()=>ui.timer.end),deadline-5000,'reopening preserves the running deadline');
-   await minimizeRest.click();
-   await nextWeight.fill('35');
-   await page.getByRole('textbox',{name:'Reps',exact:true}).fill('9');
-   await nextWeight.focus();
-   await page.evaluate(()=>{ui.timer.end=Date.now()-1;tick();});
-   assert.equal(await runningRest.count(),0,'even the minimized countdown removes itself at zero');
-   assert.deepEqual(await setLayout(),beforeRest,'rest expiry preserves the set layout');
-   assert.equal(await nextWeight.evaluate(el=>document.activeElement===el),true,'expiry preserves focus while editing');
-   assert.equal(await nextWeight.inputValue(),'35');
-   await page.locator('[data-action="fdone"]').click();
-   assert.deepEqual(await page.evaluate(pk=>state.draft.sets[pk].map(({w,r,done})=>[w,r,done]),singlePk),[['20','10',true],['35','9',true]]);
-
-   // Recovery also exposes the next set. Expiry leaves the editor open if a field is active.
-   const upcoming=page.locator('.recovery-set input[data-f="r"]');
-   await upcoming.fill('16');
-   const upcomingPk=await upcoming.getAttribute('data-pk');
-   await page.evaluate(()=>{ui.timer.end=Date.now()-1;tick();});
-   assert.equal(await runningRest.count(),0);
-   assert.equal(await upcoming.evaluate(el=>document.activeElement===el),true);
-   await page.locator('[data-action="fnext"]').click();
-   assert.equal(await page.locator(`#app input[data-pk="${upcomingPk}"][data-f="r"]`).inputValue(),'16');
-
    // Follow real buttons through the new pair introduction and A -> B -> rest.
    await seed(page,'pair-intro');
    const beforeSets=await page.evaluate(()=>JSON.stringify(Object.values(state.draft.sets).flat().map(row=>row.done)));
@@ -330,12 +251,8 @@ async function waitForWorkoutMedia(page){
    const pair=await page.evaluate(()=>{const p=fPair(state.draft,dSlots(),state.draft.step.pk);return {a:p.moves[0].pk,b:p.moves[1].pk};});
    await page.locator('[data-action="fdone"]').click();assert.equal(await page.evaluate(()=>state.draft.step.pk),pair.b);assert.equal(await page.evaluate(()=>state.draft.step.ph),'ex');
    await page.locator('[data-action="fdone"]').click();assert.equal(await page.evaluate(()=>state.draft.step.ph),'rest');
-   assert.equal(await page.locator('.path-break').first().evaluate(el=>el.previousElementSibling.querySelector('button').dataset.pathId),'s0b','the break follows both sets');
-   assert.equal(await page.locator('.path-set[aria-current="step"]').getAttribute('data-path-id'),'s1a','set 2A is current during rest');
-   const pairReps=page.locator(`#app input[data-pk="${pair.a}"][data-i="1"][data-f="r"]`);
-   await pairReps.fill('8');assert.equal(await runningRest.isVisible(),true);
+   assert.equal(await page.locator('.path-rest[aria-current="step"]').getAttribute('data-round'),'0','rest after round 1 is current');
    await page.locator('[data-action="fready"]').click();assert.equal(await page.evaluate(()=>state.draft.step.pk),pair.a);
-   assert.equal(await runningRest.count(),0);assert.equal(await pairReps.inputValue(),'8');
    assert.equal(await page.locator('.path-set[aria-current="step"]').getAttribute('data-path-id'),await page.evaluate(a=>fPathSetId(fPair(state.draft,dSlots(),a).moves,a,1),pair.a),'set 2A is current');
    // Unequal targets after Adjust still retain both moves and logged sets.
    await page.locator('.ftop [data-action="fmore"]').click();await page.locator('[data-action="fmoredo"][data-do="adjust"]').click();
