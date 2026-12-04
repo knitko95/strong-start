@@ -866,9 +866,11 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 
 /* Refined workout presentation, scoped to the workout flow and its sheets. */
 .focus{gap:18px}.focus h1{font-size:var(--title-xl);font-weight:600;font-style:normal;line-height:1.15}
-.workout-top{display:grid;grid-template-columns:max-content minmax(24px,1fr) 44px;gap:12px;align-items:center;padding:0 2px;min-height:44px}
+.workout-top{display:grid;grid-template-columns:minmax(0,1fr) max-content 44px;gap:12px;align-items:center;padding:0 2px;min-height:44px}
 .workout-top .flabel{max-width:min(44vw,180px);font-size:var(--text-sm);font-weight:400;text-transform:none;letter-spacing:0;color:var(--muted);text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .workout-top .ficon{background:transparent;border-radius:12px;box-shadow:none}.workout-top .ficon svg{width:21px;height:21px}
+.workout-list-link{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:var(--text-sm);font-weight:600;white-space:nowrap;cursor:pointer}
+.workout-list-link svg{width:16px;height:16px;flex:none}
 .workout-top .fsegs{min-width:0;gap:4px}.workout-top .fsegs i{height:4px;border-radius:4px;background:var(--line)}
 .workout-top .fsegs i.d{background:color-mix(in srgb,var(--accent) 45%,var(--line))}.workout-top .fsegs i.c{background:var(--accent)}.workout-top .fsegs i.p{background:var(--accent-soft)}
 .focus .ahead{gap:6px}.exercise-muscles{font-size:var(--text-sm);color:var(--muted)}.exercise-muscles:empty{display:none}
@@ -5551,8 +5553,9 @@ function fTop(d,slots,label,progress){
       if(gi>=0) label = `Exercise ${gi+1} of ${gs.length}`; }
   }
   return `<div class="ftop workout-top">
-    <div class="flabel" title="${esc(label)}">${esc(label)}</div><div class="fsegs" aria-hidden="true">${segs.map(c=>`<i class="${c}"></i>`).join('')}</div>
-    <button class="ficon" data-action="fmore" ${st.pk?`data-pk="${esc(st.pk)}"`:''} aria-label="Workout menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button></div>`;
+    <div class="fprog"><div class="flabel" title="${esc(label)}">${esc(label)}</div><div class="fsegs" aria-hidden="true">${segs.map(c=>`<i class="${c}"></i>`).join('')}</div></div>
+    <button type="button" class="workout-list-link" data-action="flist" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>Workout list</button>
+    <button type="button" class="ficon" data-action="fmore" ${st.pk?`data-pk="${esc(st.pk)}"`:''} aria-label="Workout menu" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button></div>`;
 }
 function aTop(label,backAction='tab',backAttrs='data-tab="today"'){
   return `<div class="ftop"><button class="ficon" data-action="${backAction}" ${backAttrs} aria-label="Back">‹</button><div class="fprog"><div class="flabel">${esc(label)}</div></div><span style="width:44px" aria-hidden="true"></span></div>`;
