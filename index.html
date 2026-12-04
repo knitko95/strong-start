@@ -913,6 +913,8 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 .workout-menu-sheet.sheet{align-self:flex-start;margin-top:max(60px,env(safe-area-inset-top,0px)) ;max-height:calc(100dvh - 88px - env(safe-area-inset-top,0px))}
 .workout-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.workout-sheet-head h2{font-size:var(--title-lg);font-weight:600;line-height:1.15;margin:0}.workout-sheet-head .ficon{background:none;box-shadow:none;width:44px;height:44px;font-size:var(--title-md);font-weight:400}
 .workout-menu-sheet .workout-sheet-head{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:0}
+.workout-menu-sheet .workout-menu-subhead{grid-template-columns:auto minmax(0,1fr) auto}
+.workout-menu-subhead .workout-menu-context{grid-column:2 / -1}
 .workout-menu-group+.workout-menu-group{margin-top:12px}.endsheet .menu-row{display:flex;flex-direction:row;align-items:center;gap:12px;padding:9px 6px;min-height:48px;background:transparent;border:0;border-radius:10px;color:var(--ink);font:inherit;cursor:pointer}.endsheet .menu-row:hover{background:var(--sunk)}.endsheet .menu-row b{font-size:var(--text-base);font-weight:600}.menu-row svg{width:20px;height:20px;flex:none}.menu-value{margin-left:auto;font-size:var(--text-sm);color:var(--muted)}
 .endsheet .menu-end{margin-top:18px;padding-top:18px;border-top:1px solid var(--line);border-radius:0;color:var(--accent)}.menu-save{display:flex;justify-content:center}.menu-save .sync{font-size:var(--text-xs);font-weight:400}
 .workout-disclosure{border-top:1px solid var(--line);padding-top:4px}.workout-disclosure summary{padding:12px 0;min-height:44px;cursor:pointer;font-size:var(--text-md);font-weight:700}.workout-disclosure .howto{margin:0;padding-left:20px;font-size:var(--text-md);color:var(--muted)}.workout-info-sheet .btn{min-height:56px;border-radius:16px;box-shadow:none}
@@ -5651,10 +5653,20 @@ function fPairIntro(d,slots,pair){
 }
 // Describe the existing scheduler's destination without changing any logged sets.
 // More sheet: the less-used actions for the current workout screen
-function fMoreSheet(pk){
+function workoutMenuPage(title,context,body,backPk='',returnAction=''){
+  const back=returnAction?`<button type="button" class="ficon" data-action="fmore" data-pk="${esc(backPk)}" data-menu-return="${returnAction}" aria-label="Back to workout menu">‹</button>`:'';
+  const html=`<div class="workout-sheet-head ${back?'workout-menu-subhead':''}">${back}<h2>${title}</h2><button type="button" class="ficon" data-action="closemodal" aria-label="Close workout menu">×</button>${context?`<div class="small muted workout-menu-context">${esc(context)}</div>`:''}</div>${body}`;
+  const sheet=$('#modal').querySelector('.workout-menu-sheet');
+  if(sheet){
+    sheet.innerHTML=html;
+    sheet.scrollTop=0;
+    focusModalContent(sheet);
+  }else modal(html,{sheetClass:'workout-menu-sheet',scrimClass:'workout-overlay'});
+}
+function fMoreSheet(pk,returnAction=''){
   const d=state.draft; if(!d) return; const st=d.step||{};
   const icons={flast:'M12 8v4l3 2M3 12a9 9 0 1 0 3-6M3 3v6h6',xswap:'M4 7h14m-3-3 3 3-3 3M20 17H6m3-3-3 3 3 3',adjust:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6',fskipex:'m5 5 11 7-11 7V5Zm14 0v14',gmute:'M4 9h4l4-4v14l-4-4H4V9Zm12-2a7 7 0 0 1 0 10m2-13a11 11 0 0 1 0 16',fpause:'M8 5v14m8-14v14',fexit:'M5 5h14v14H5z',msgopen:'M4 4h16v13H9l-5 4V4Z'};
-  const opt=(act,title,sub,extra='')=>`<button class="opt2 menu-row ${act==='fexit'?'menu-end':''}" data-action="fmoredo" data-do="${act}" ${extra}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[act]||'M5 12h14m-6-6 6 6-6 6'}"/></svg><b>${title}</b>${act==='gmute'?`<span class="menu-value">${state.settings.sound===false?'Off':'On'}</span>`:['flast','adjust','xswap'].includes(act)?'<span class="menu-value" aria-hidden="true">›</span>':''}<span class="workout-sr">${sub}</span></button>`;
+  const opt=(act,title,sub,extra='')=>`<button class="opt2 menu-row ${act==='fexit'?'menu-end':''}" data-action="fmoredo" data-do="${act}" ${act===returnAction?'data-modal-initial':''} ${extra}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[act]||'M5 12h14m-6-6 6 6-6 6'}"/></svg><b>${title}</b>${act==='gmute'?`<span class="menu-value">${state.settings.sound===false?'Off':'On'}</span>`:['flast','adjust','xswap'].includes(act)?'<span class="menu-value" aria-hidden="true">›</span>':''}<span class="workout-sr">${sub}</span></button>`;
   const sound=opt('gmute', 'Timer sound', state.settings.sound===false?'Timers are silent right now.':'Timers beep when they change.');
   let h='', context='';
   if((st.ph==='warm'||st.ph==='cool') && d.listView){
@@ -5683,7 +5695,7 @@ function fMoreSheet(pk){
   }
   h=(h?`<div class="workout-menu-group">${h}</div>`:'')+
     `<div class="workout-menu-group">${opt('fpause','Pause workout','Resume from Today when you’re ready.')}${sound}${AUTH.user?opt('msgopen','Feedback','', 'data-side="app"'):''}</div>`;
-  modal(`<div class="workout-sheet-head"><h2>Workout menu</h2><button class="ficon" data-action="closemodal" aria-label="Close workout menu">×</button>${context?`<div class="small muted">${esc(context)}</div>`:''}</div><div class="endsheet">${h}${opt('fexit','End workout','Save completed work or discard this session.')}</div>`,{sheetClass:'workout-menu-sheet',scrimClass:'workout-overlay'});
+  workoutMenuPage('Workout menu',context,`<div class="endsheet">${h}${opt('fexit','End workout','Save completed work or discard this session.')}</div>`);
 }
 function stepper(pk,i,f,val,unit,label,ramp=false){
   const scope=ramp?' data-ramp="true"':'';
@@ -5723,9 +5735,7 @@ function fLastSheet(pk){
   const s=dSlots().find(x=>x.pk===pk); if(!s) return;
   const tg=target(s),ex=tg.ex,load=usesLoad(ex),last=tg.last||[];
   const each=load&&(primeEq(ex)==='db'||(primeEq(ex)==='kb'&&!ex.uni&&/Farmer|Double|Gorilla|Rack/.test(ex.n)))?' each':'';
-  modal(`<div class="workout-sheet-head"><h2>Last time</h2><button class="ficon" data-action="closemodal" aria-label="Close Last time">×</button></div>
-    <section class="card acard"><h3>${esc(ex.n)}</h3>${last.length?last.map((set,i)=>`<div class="row between hist"><b>Set ${i+1}</b><span>${load&&set.w!=null&&set.w!==''?esc((ex.mode==='B'?'+':'')+fmtW(set.w)+each)+' · ':''}${esc(set.r)} ${tg.unit}${ex.uni?' per side':''}</span></div>`).join(''):'<p class="small muted">No previous sets recorded for this exercise yet.</p>'}</section>
-    <button class="btn primary block" data-action="closemodal">Back to workout</button>`,{sheetClass:'workout-menu-sheet',scrimClass:'workout-overlay'});
+  workoutMenuPage('Last time',ex.n,`<section class="card acard">${last.length?last.map((set,i)=>`<div class="row between hist"><b>Set ${i+1}</b><span>${load&&set.w!=null&&set.w!==''?esc((ex.mode==='B'?'+':'')+fmtW(set.w)+each)+' · ':''}${esc(set.r)} ${tg.unit}${ex.uni?' per side':''}</span></div>`).join(''):'<p class="small muted">No previous sets recorded for this exercise yet.</p>'}</section>`,pk,'flast');
 }
 // Match rest layout to the same exercise's entry fields and optional first-time hint.
 function workoutSetHint(tg){
@@ -6118,7 +6128,7 @@ function fAction(a,b){
     case 'faddchip': if(ui.fAdd){ ui.fAdd.chip=b.dataset.v; ui.fAdd.q=''; const q=$('#faddq'); if(q) q.value=''; document.querySelectorAll('.fadd-chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===b.dataset.v)); const r=$('#faddres'); if(r) r.innerHTML=fAddResults(); } return true;
     case 'faddpick': { const id=b.dataset.id, wk=ui.fScope==='week'&&fCanPlan(); fAddExercise(id); render(); flistSheet(); toast(`Added ${EX[id].n}${wk?' to your plan':' for today'}`); return true; }
     case 'fscope': ui.fScope=b.dataset.v; document.querySelectorAll('[data-action=fscope]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===ui.fScope)); return true;
-    case 'fmore': fMoreSheet(b.dataset.pk); return true;
+    case 'fmore': fMoreSheet(b.dataset.pk,b.dataset.menuReturn); return true;
     case 'flast': fLastSheet(b.dataset.pk); return true;
     case 'fexit': endSheet(); return true;
     case 'fend': { closeModal(); fClearTimer(); const done=Object.values(d.sets).flat().some(x=>x.done&&+x.r>0);
@@ -7768,6 +7778,15 @@ function prepareSheetHeader(sheet){
   }
   close.setAttribute('aria-label',close.getAttribute('aria-label')||'Close');close.title='Close';close.className='sheet-close';close.textContent='×';
 }
+function focusModalContent(sheet,keep=null,beforeFocus=null){
+  prepareSheetHeader(sheet);
+  const title=sheet.querySelector('h1,h2,h3');
+  if(beforeFocus)beforeFocus();
+  if(title){ title.id=title.id||'modal-title'; title.tabIndex=-1; sheet.setAttribute('aria-labelledby',title.id); }
+  else sheet.setAttribute('aria-label','Strong Start dialog');
+  const retained=keep&&sheet.querySelector(keep);
+  (retained || sheet.querySelector('[data-modal-initial]') || title || sheet).focus({preventScroll:true});
+}
 function modal(html,layout={}){
   window.StrongStartExerciseGuides?.dispose('modal');
   window.StrongStartExerciseGuides?.suspendWorkout(true);
@@ -7782,13 +7801,7 @@ function modal(html,layout={}){
   const sheet=host.querySelector('.sheet');
   if(layout.sheetClass)sheet.classList.add(layout.sheetClass);
   if(layout.scrimClass)host.querySelector('.scrim').classList.add(layout.scrimClass);
-  prepareSheetHeader(sheet);
-  const title=sheet.querySelector('h1,h2,h3');
-  if(layout.beforeFocus)layout.beforeFocus();
-  if(title){ title.id=title.id||'modal-title'; title.tabIndex=-1; sheet.setAttribute('aria-labelledby',title.id); }
-  else sheet.setAttribute('aria-label','Strong Start dialog');
-  const retained=keep&&sheet.querySelector(keep);
-  (retained || sheet.querySelector('[data-modal-initial]') || title || sheet).focus({preventScroll:true});
+  focusModalContent(sheet,keep,layout.beforeFocus);
 }
 function closeModal(){
   window.StrongStartExerciseGuides?.dispose('modal');
@@ -7808,7 +7821,12 @@ function closeModal(){
 }
 document.addEventListener('keydown',e=>{
   const sheet=$('#modal .sheet'); if(!sheet) return;
-  if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeModal();return;}
+  if(e.key==='Escape'){
+    e.preventDefault();e.stopPropagation();
+    const back=sheet.querySelector('.workout-menu-subhead [data-menu-return]');
+    if(back) back.click(); else closeModal();
+    return;
+  }
   if(e.key!=='Tab') return;
   const items=modalFocusables(sheet), first=items[0], last=items[items.length-1], active=document.activeElement;
   if(!first){e.preventDefault();sheet.focus();return;}
@@ -7902,14 +7920,15 @@ function resetRows(pk){
   updateDraftSetCount(pk);
   d.planned=d.planned||{}; d.planned[pk]=usesLoad(tg.ex)?(tg.w ?? tg.sug ?? null):null; if(d.feel) d.feel[pk]=null;
 }
-function adjustSheet(pk){
+function adjustSheet(pk,inMenu=false){
   const inWorkout = ui.tab==='workout' && state.draft;
   const slot=(inWorkout?dSlots():Object.values(SPLITS).flatMap(o=>o.keys).flatMap(sessionSlots)).find(x=>x.pk===pk);
   const tg=target(slot), ex=tg.ex, r=recovery(slot), unit=tg.unit==='sec'?'seconds':'reps';
   const workingSets=inWorkout?state.draft.sets[pk]:null;
   const f=(id,label,val,hint='')=>`<label class="adj" for="${id}"><span>${label}${hint?`<br><span class="tiny muted">${hint}</span>`:''}</span><input id="${id}" inputmode="decimal" value="${val??''}"></label>`;
-  modal(`<div><div class="eyebrow">Adjust</div><h2>${esc(ex.n)}</h2><p class="tiny muted" style="margin:4px 0 0">${coachMode?'Set the targets to include in this plan update.':'Adjustments stay until you reset them.'} Reset adjustments restores the app’s default sets, rep range, rest, and recovery for this exercise; it does not restore an earlier coach version or change your working weight.</p></div>
-    <div class="stack" style="gap:8px">
+  const guidance=`<p class="tiny muted" style="margin:4px 0 0">${coachMode?'Set the targets to include in this plan update.':'Adjustments stay until you reset them.'} Reset adjustments restores the app’s default sets, rep range, rest, and recovery for this exercise; it does not restore an earlier coach version or change your working weight.</p>`;
+  const cancel=inMenu?`data-action="fmore" data-pk="${esc(pk)}" data-menu-return="adjust"`:'data-action="closemodal"';
+  const controls=`<div class="stack" style="gap:8px">
       ${workingSets?`<div><b class="small">This workout only</b><div class="row"><button type="button" class="btn" data-action="fmoredo" data-do="addset" data-pk="${esc(pk)}">Add a set</button>${workingSets.length>1&&!workingSets[workingSets.length-1].done?`<button type="button" class="btn" data-action="fmoredo" data-do="rmset" data-pk="${esc(pk)}">Remove a set</button>`:''}</div></div>`:''}
       ${f('adj-sets',workingSets?'Planned sets':'Sets',tg.sets)}
       ${f('adj-lo',`Low end (${unit})`,tg.lo)}
@@ -7918,7 +7937,9 @@ function adjustSheet(pk){
       ${f('adj-after','Recovery after exercise (sec)',r.sec,'Starts when every set is checked off')}
       ${usesLoad(ex)?(coachMode?`<div class="small muted">Working weight: ${fmtW(tg.w)} · view only. The member controls their working weights.</div>${f('adj-sugg',`Suggest a weight (${state.settings.units})`,suggOf(slot.id)?suggOf(slot.id).w:'','They see “Coach: try …” and still choose their own weight. Leave empty for none.')}`:f('adj-w',`Working weight (${state.settings.units})`,weightNumber(tg.w),'Next targets build from this')):''}
     </div>
-    <div class="row"><button class="btn primary" data-action="adjsave" data-pk="${pk}" data-id="${slot.id}">Save</button><button class="btn" data-action="adjreset" data-pk="${pk}">Reset adjustments</button><button class="btn ghost" data-action="closemodal">Cancel</button></div>`);
+    <div class="row"><button class="btn primary" data-action="adjsave" data-pk="${pk}" data-id="${slot.id}">Save</button><button class="btn" data-action="adjreset" data-pk="${pk}">Reset adjustments</button><button class="btn ghost" ${cancel}>Cancel</button></div>`;
+  if(inMenu) workoutMenuPage('Adjust',ex.n,guidance+controls,pk,'adjust');
+  else modal(`<div><div class="eyebrow">Adjust</div><h2>${esc(ex.n)}</h2>${guidance}</div>${controls}`);
 }
 
 /* ---------------- Actions ---------------- */
@@ -8623,7 +8644,8 @@ document.addEventListener('click', async e=>{
   if(a==='analyticsyes'||a==='analyticsno'){USAGE.choose(a==='analyticsyes'?'yes':'no');render();return;}
   USAGE.press(a==='fmoredo'?b.dataset.do:a);
   if(AUTH.deleting) return;
-  if(a==='fmoredo'){ closeModal(); a=b.dataset.do; }  // More sheet: close it, then run the chosen action
+  const workoutSubmenu=a==='fmoredo' && ['flast','adjust'].includes(b.dataset.do);
+  if(a==='fmoredo'){ if(!workoutSubmenu) closeModal(); a=b.dataset.do; }
   if(coachMode && !coachActionAllowed(a,b)){ toast('This control is only available in the member’s own app.'); return; }
   if(PAGE.active&&!coachMode&&['fbegin','open','resume','newblock','prevblock','sunext','supickdone','supause'].includes(a)){
     if(PAGE.actionBusy)return;PAGE.actionBusy=true;const scope=PAGE.scope;let ready=false;
@@ -8791,7 +8813,7 @@ document.addEventListener('click', async e=>{
       if(d.wskip[k]) d[b.dataset.g][b.dataset.k]=false; save(); render(); break; }
     case 'subtoday': applyExerciseSwap(b.dataset.pk,b.dataset.id,false); break;
     case 'unsub': applyExerciseSwap(b.dataset.pk,planId(b.dataset.pk),false); break;
-    case 'adjust': adjustSheet(b.dataset.pk); break;
+    case 'adjust': adjustSheet(b.dataset.pk,workoutSubmenu); break;
     case 'adjsave': { const pk=b.dataset.pk, v=id=>{ const el=$('#'+id); if(!el) return null; const n=parseFloat(el.value); return isFinite(n)&&n>=0?n:null; };
       const a={...(state.adj[pk]||{})};
       const sets=v('adj-sets'), lo=v('adj-lo'), hi=v('adj-hi'), rest=v('adj-rest'), after=v('adj-after'), w=v('adj-w');
