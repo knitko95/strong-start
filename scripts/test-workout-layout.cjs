@@ -171,6 +171,25 @@ async function seed(page,screen,theme='light'){
    await leave.getByRole('button',{name:'Keep going',exact:true}).click();
    assert.equal(await page.getByRole('dialog').count(),0);
    assert.equal(await page.evaluate(()=>ui.timer.end),restEnd,'submenu navigation preserves the active rest');
+   await seed(page,'warm');
+   const warmEnd=await page.evaluate(()=>state.draft.guide.end);
+   await page.locator('.ftop [data-action="fmore"]').click();
+   const warmMenu=await menu.elementHandle();
+   await endWorkout.click();
+   const endWithoutSaving=page.getByRole('dialog',{name:'End without saving?',exact:true});
+   const endChoice=leave.locator('[data-action="fend"]');
+   for(const action of ['Back to leave prompt','Cancel','Escape']){
+    await endChoice.click();
+    assert.equal(await endWithoutSaving.count(),1);
+    assert.equal(await warmMenu.evaluate(el=>el.isConnected),true,'empty-workout confirmation keeps the same dialog');
+    if(action==='Escape') await page.keyboard.press('Escape');
+    else await endWithoutSaving.getByRole('button',{name:action,exact:true}).click();
+    assert.equal(await endChoice.evaluate(el=>document.activeElement===el),true,'Back restores focus to End workout in the leave prompt');
+    assert.equal(await page.evaluate(()=>state.draft.guide.end),warmEnd,'backing out preserves the warm-up timer');
+   }
+   await endChoice.click();
+   await endWithoutSaving.getByRole('button',{name:'End workout',exact:true}).click();
+   assert.deepEqual(await page.evaluate(()=>[ui.tab,!!state.draft,logs.length]),['today',false,0]);
    // Follow real buttons through the new pair introduction and A -> B -> rest.
    await seed(page,'pair-intro');
    const beforeSets=await page.evaluate(()=>JSON.stringify(Object.values(state.draft.sets).flat().map(row=>row.done)));
