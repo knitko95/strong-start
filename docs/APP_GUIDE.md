@@ -154,7 +154,13 @@ Each move is a ladder of steps (for pull-ups: dead hang, scapular pull-ups, flex
 
 The move goes first in the workouts that already train that pattern (up to two a week). Early steps (hangs and holds) are added without removing anything; later steps take the place of a move for the same muscles only when the workout would run over time. Moves that need a pull-up bar or dip bars are greyed out when no place has them, and dips (shoulders) and single-leg squats (knees) show a warning when that limitation is picked.
 
-**Plan › Body-weight moves** and **Settings › Goals** open each move's page: the steps, **Go back a step**, **Move up now** and **Remove from my plan** (the step is kept if it's added back). In a workout, Swap lists the easier and harder step first, for that workout only. The library lists every step; "Only moves that fit your level" shows steps up to one past the current step. New step exercises have no demonstration yet. Coaches see the moves read-only in a member's app; coach controls and the coach check-in come later.
+**Plan › Body-weight moves** and **Settings › Goals** open each move's page: the steps, **Go back a step**, **Move up now** and **Remove from my plan** (the step is kept if it's added back). In a workout, Swap lists the easier and harder step first, for that workout only. The library lists every step; "Only moves that fit your level" shows steps up to one past the current step. New step exercises have no demonstration yet. In a member's app, a coach can use Go back a step and Move up now and turn **Move them up automatically** off or on; these go out with the coach's other plan changes (plan update field `moves`).
+
+## Coach check-in
+
+Each person in **Your people** has a **Check-in** button ("Check-in · N new" when there is something new). It lists, from the last 30 days of workouts: **New records** (an exercise's best set beats every earlier session), **Moved up** (body-weight steps), **Going well** (every planned workout this week, weight up since last time) and **Needs a look** (same weight and reps 3 workouts in a row, a move skipped in 2 or more workouts, missed workouts last week). The pop-up has **Mark all as seen** and **Open full check-in**.
+
+The full check-in opens in the member's app (also from **Check-in** in the coach banner): each new item has **Seen**, **Save for later** and **Add note**; **Mark the rest as seen** handles the rest. Saved items keep their note until **Done**; seen items show under **Earlier** and are dropped after 30 days. Marks are stored with the coach's private notes for that member (`coach_private` action `checkin`), so only that coach sees them. Coach messages such as "Something hurt" are not part of the check-in yet; they stay in Messages.
 
 ## Setup
 

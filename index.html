@@ -1092,6 +1092,16 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.36.0",
+    "date": "2026-12-04",
+    "title": "Coach check-in",
+    "notes": [
+      "Coaches: each person in Your people has a Check-in button that shows what's new from the last 30 days: new records, body-weight moves that moved up, what's going well and what needs a look.",
+      "Mark everything as seen from the pop-up, or open the full check-in in their app to mark items one at a time, save them for later or add a private note. Saved items stay until you tap Done; seen ones clear after 30 days.",
+      "Coaches can move a person's body-weight move up or back a step, or turn off automatic move-ups, from the move's page in their app. It goes out with your other plan changes."
+    ]
+  },
+  {
     "version": "0.35.0",
     "date": "2026-12-04",
     "title": "Body-weight moves",
@@ -3957,6 +3967,7 @@ async function loadPeople(){
   if(AUTH.user?.id!==uid||ORG.owner!==uid||ORG.peopleRequest!==request)return;
   ui.coachless=Object.fromEntries(((free&&free.data)||[]).map(r=>[r.id,r.removed_at]));
   ui.people={loading:false,err:people.error?authFriendly(people.error):'',list:people.data||[]};if(ui.tab==='people')render();
+  if(!people.error) ciLoadAll().catch(()=>{});
 }
 /* Organization roles and reporting lines are authorized by guarded database RPCs. */
 const ORG={owner:null,data:null,err:'',loading:false,generation:0,flight:null,peopleRequest:0,tab:'members',coach:null,invites:false,dialog:null,busy:false};
@@ -4083,7 +4094,7 @@ function renderPeople(){
     <div class="tiny muted">Primary coach: ${esc(orgCoachName(orgMemberCoach(p.id)))}</div>
     <div class="small">${esc(agoText(p.last_workout))}</div>
     <div class="tiny muted">${p.workouts_7d} this week · ${p.workouts_28d} in 4 weeks · ${p.workouts_total} total</div>
-    <div class="row" style="gap:8px"><button class="btn sm primary" data-action="personopen" data-id="${esc(p.id)}" data-n="${esc(p.name||p.email||'their')}">Open their app</button><button class="btn sm" data-action="cmopen" data-id="${esc(p.id)}" data-n="${esc(p.name||p.email||'Member')}">Messages</button>${orgAdmin()&&!p.staff?`<button class="btn sm ghost" data-action="orgtransfer" data-id="${esc(p.id)}">Change coach</button><button class="btn sm ghost" data-action="acctmanage" data-id="${esc(p.id)}">Manage account</button>`:''}</div>
+    <div class="row" style="gap:8px"><button class="btn sm primary" data-action="personopen" data-id="${esc(p.id)}" data-n="${esc(p.name||p.email||'their')}">Open their app</button><button class="btn sm" data-action="cmopen" data-id="${esc(p.id)}" data-n="${esc(p.name||p.email||'Member')}">Messages</button>${ciButton(p)}${orgAdmin()&&!p.staff?`<button class="btn sm ghost" data-action="orgtransfer" data-id="${esc(p.id)}">Change coach</button><button class="btn sm ghost" data-action="acctmanage" data-id="${esc(p.id)}">Manage account</button>`:''}</div>
   </section>`;
   const heading=selected?selected.name:orgHeading(),ready=ORG.owner===AUTH.user?.id&&!!ORG.data;
   const header=`<section><div class="eyebrow">${esc(ORG.data?.organization?.name||'Coaching')}</div><h1>${esc(heading)}</h1></section><div class="row"><button class="btn sm" data-action="${selected?'orgall':'settingsback'}">‹ ${selected?'All members':'Profile &amp; settings'}</button><button class="btn sm ghost" data-action="peoplereload">${P.loading||ORG.loading?'Loading…':'Refresh'}</button></div>${P.err||ORG.err?`<p class="small" role="alert">${esc(P.err||ORG.err)}</p>`:''}`;
@@ -4227,6 +4238,7 @@ function coachChanges(){
   if(JSON.stringify(o.focus||[])!==JSON.stringify(s.focus||[])) out.push('Focus: '+focusLabel());
   if(cardioCoachKey(o)!==cardioCoachKey(s)) out.push(cAfterOf(s)?`Cardio after lifting: ${cAfterOf(s)} min (${cStyleLabel(s.cardio&&s.cardio.style)})`:'Cardio after lifting: off');
   if(!!o.planOpen!==!!s.planOpen) out.push(s.planOpen?'Plan editing turned on':'Plan editing turned off');
+  out.push(...mvCoachChanges(b));
   out.push(...workoutEditChanges(b));
   const sg=new Set([...Object.keys(b.sugg||{}),...Object.keys(state.sugg||{})]);
   sg.forEach(id=>{ if(!EX[id]) return; const was=(b.sugg||{})[id], now=suggOf(id); if(cur(was||null)===cur((state.sugg||{})[id]||null)) return;
@@ -4725,13 +4737,13 @@ function renderApp(){
   settingsShortcut.querySelector('.tbadge')?.remove();
   if(nUnread)settingsShortcut.insertAdjacentHTML('beforeend',`<span class="tbadge" aria-hidden="true">${nUnread>99?'99+':nUnread}</span>`);
   $('#tabs').innerHTML = TABS.map(([k,l])=>`<button data-action="tab" data-tab="${k}" ${ui.tab===k||((ui.tab==='workout'||ui.tab==='preview'||(ui.tab==='weigh'&&ui.weighFrom!=='settings'))&&k==='today')||(ui.tab==='move'&&ui.mvFrom!=='settings'&&k==='plan')?'aria-current="page"':''}><span class="ticon">${ICONS[k]}</span><span>${l}</span></button>`).join('');
-  const v = ({today:renderToday, workout:renderFocus, preview:renderPreview, plan:renderPlan, library:renderLibrary, history:renderHistory, settings:renderSettings, people:renderPeople, inbox:renderInbox, weigh:renderWeigh, equip:renderEquipEdit, move:renderMove}[ui.tab]||renderToday)();
+  const v = ({today:renderToday, workout:renderFocus, preview:renderPreview, plan:renderPlan, library:renderLibrary, history:renderHistory, settings:renderSettings, people:renderPeople, inbox:renderInbox, weigh:renderWeigh, equip:renderEquipEdit, move:renderMove, checkin:renderCheckin}[ui.tab]||renderToday)();
   $('#app').innerHTML = (coachMode && ui.tab!=='workout' && ui.tab!=='preview' ? coachBanner()+(coachMode.edit&&coachMode.edit.on?coachEditBar():'') : selfEditOn()&&ui.tab==='plan'?coachEditBar():'') + v;
   renderTimer(); setSync(); syncWake(); warmClock(); setupWorkoutPath(previousPathView); setupWorkoutDemo(previousDemo);
   if(document.getElementById('gclock')&&['run','gap'].includes(state.draft?.guide?.mode)){if(!gInt)gInt=setInterval(gTick,250);}else{clearInterval(gInt);gInt=null;}
 }
 function coachBanner(){ const adm=ui.coachless&&ui.coachless[coachMode.uid]; return `<section class="card coachbar" role="status"><div><b>${adm?'Admin view · ':''}Viewing ${esc(coachMode.name)}’s app</b><div class="tiny">${adm?`${esc(coachMode.name)} is coaching themselves. `:''}Changes you send apply the next time ${esc(coachMode.name)} opens the app.</div></div>
-  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn sm primary" data-action="coachexit">Back to my app</button></div></section>`; }
+  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn sm primary" data-action="coachexit">Back to my app</button><button class="btn sm" data-action="ciopen">Check-in</button></div></section>`; }
 // Coach edit mode (owner design Nov 19): one Edit plan button, a pinned bar with Undo/Redo and Done, Done sends.
 const COACH_KEYS=['plan','orig','adj','settings','names'];
 function coachSnap(){ return JSON.stringify({plan:state.block&&state.block.plan, orig:state.block&&state.block.orig, adj:state.adj||{}, names:state.names||{}, order:state.order||{}, custom:state.custom||{}, sugg:state.sugg||{},
@@ -4764,6 +4776,7 @@ function coachEditBar(){
 }
 function coachDiscard(){ const B=coachMode.base; if(B){ coachRestore(JSON.stringify({plan:B.block.plan,orig:B.block.orig,adj:B.adj||{},names:B.names||{},order:B.order||{},custom:B.custom||{},sugg:B.sugg||{},
   settings:(({split,days,flex,nDays,mins,order,level,focus,focusBy,cardio,cardioBy,planOpen})=>({split,days,flex,nDays,mins,order,level,focus,focusBy,cardio:cardio?{after:cardio.after,style:cardio.style}:cardio,cardioBy,planOpen:!!planOpen}))(B.settings)})); }
+  if(B) state.moves=JSON.parse(JSON.stringify(B.moves||{}));
   coachMode.edit={undo:[],redo:[],last:null,on:false}; }
 
 function ringStats(w, keys, wl, o){
@@ -6546,7 +6559,7 @@ function mvPlanCard(){ const ks=mvKeys(); if(!ks.length) return '';
 // One move's page: the steps and controls
 function renderMove(){
   const k=ui.mvKey; if(!mvOn(k)){ ui.tab='plan'; return renderPlan(); }
-  const m=BW_MOVES[k], n=bwCur(k), N=m.steps.length, last=n>=N, st=state.moves[k], ro=!!coachMode;
+  const m=BW_MOVES[k], n=bwCur(k), N=m.steps.length, last=n>=N, st=state.moves[k], ro=false, coach=!!coachMode;
   const rows=m.steps.map((x,i)=>{ const j=i+1, mk=j<n?'d':j===n?'c':'', id=bwStepId(k,j)||x.ids[0];
     return `<button class="row" data-action="exinfo" data-id="${id}" style="width:100%;flex-wrap:nowrap;gap:12px;padding:10px 0;background:none;border:0;${i?'border-top:1px solid var(--line);':''}color:inherit;font:inherit;text-align:left"><span class="fmark ${mk}">${mk==='d'?'✓':j}</span><span style="flex:1;min-width:0"><b${j===n?' style="color:var(--accent)"':''}>${esc(x.label)}</b><br><span class="tiny muted">${j===N?'Then: adding reps, then weight':'Move up at '+esc(mvGoalTxt(k,j))}</span></span>${j===n?'<span class="small" style="color:var(--accent);font-weight:700">Now</span>':''}<span style="color:var(--accent);font-size:var(--text-xl)" aria-hidden="true">›</span></button>`; }).join('');
   const now=last?`<section class="card stack"><div class="row between"><b>Now</b><span class="small muted">Regular exercise</span></div><p class="small muted" style="margin:0">Like your other exercises: add reps each week, then weight.</p>${ro?'':`<div class="row" style="gap:8px"><button class="btn sm" data-action="mvdown" data-k="${k}">Go back a step</button></div>`}</section>`
@@ -6555,7 +6568,7 @@ function renderMove(){
   const warn=!mvEquipOk(k)?`<p class="small muted" style="margin:0">${esc(m.needTxt)} None in your equipment, so it’s not in your workouts. <button class="linkbtn" data-action="settingspage" data-v="places">Add equipment</button></p>`:'';
   return `<section class="stack settings-heading" style="gap:8px"><button class="btn ghost sm settings-back" data-action="mvback">‹ ${ui.mvFrom==='settings'?'Goals':'Plan'}</button><h1 tabindex="-1">${esc(m.n)}</h1><p class="small muted">${last?'In your plan · '+esc(mvStepName(k,n)):`Step ${n} of ${N} · ${esc(mvStepName(k,n))}`}</p>${warn}</section>
     ${now}<section class="card stack" style="gap:0">${rows}</section>
-    ${ro?'':`<button class="btn ghost block" data-action="mvremove" data-k="${k}">Remove ${esc(m.one)} from my plan</button>`}`;
+    ${coach?`<section class="card stack plan-access"><button class="plan-switch" data-action="mvauto" data-k="${k}" role="switch" aria-checked="${st.auto!==false}"><span class="ps-text"><b>Move ${esc(coachMode.name)} up automatically</b><span class="tiny muted">${st.auto!==false?`On: ${esc(coachMode.name)} moves to the next step after hitting the target ${MV_HITS} workouts in a row.`:`Off: ${esc(coachMode.name)} stays on this step until you move them.`}</span></span><span class="ps-track" aria-hidden="true"><i></i></span></button></section><p class="tiny muted" style="margin:0">Changes here go out with your other plan changes.</p>`:`<button class="btn ghost block" data-action="mvremove" data-k="${k}">Remove ${esc(m.one)} from my plan</button>`}`;
 }
 // Settings › Goals
 function mvSettings(){ const eq=new Set((state.places||[]).flatMap(p=>p.eq));
@@ -6603,9 +6616,10 @@ function mvAction(a,b){
   switch(a){
     case 'mvopen': ui.mvKey=k; ui.mvFrom=ui.tab==='settings'?'settings':'plan'; closeModal(); ui.tab='move'; render(); window.scrollTo(0,0); return true;
     case 'mvback': ui.tab=ui.mvFrom==='settings'?'settings':'plan'; render(); window.scrollTo(0,0); return true;
-    case 'mvup': if(coachMode||!mvOn(k)) return true; { const st=state.moves[k]; if(bwCur(k)<BW_MOVES[k].steps.length){ st.prev=bwCur(k); st.step=bwCur(k)+1; st.hits=0; st.movedAt=new Date().toISOString(); } save(); render(); toast(`Moved up to ${mvStepName(k,bwCur(k))}`); } return true;
-    case 'mvdown': if(coachMode||!mvOn(k)) return true; { const st=state.moves[k]; if(bwCur(k)>1){ st.step=bwCur(k)-1; st.hits=0; } save(); render(); toast(`Back to ${mvStepName(k,bwCur(k))}`); } return true;
+    case 'mvup': if(!mvOn(k)) return true; { const st=state.moves[k]; if(bwCur(k)<BW_MOVES[k].steps.length){ st.prev=bwCur(k); st.step=bwCur(k)+1; st.hits=0; st.movedAt=new Date().toISOString(); } save(); render(); toast(`Moved up to ${mvStepName(k,bwCur(k))}`); } return true;
+    case 'mvdown': if(!mvOn(k)) return true; { const st=state.moves[k]; if(bwCur(k)>1){ st.step=bwCur(k)-1; st.hits=0; } save(); render(); toast(`Back to ${mvStepName(k,bwCur(k))}`); } return true;
     case 'mvstay': if(coachMode||!mvOn(k)) return true; { const st=state.moves[k]; if(st.prev){ st.step=st.prev; st.hits=0; delete st.prev; } save(); closeModal(); render(); toast(`Staying on ${mvStepName(k,bwCur(k))}`); } return true;
+    case 'mvauto': if(!coachMode||!mvOn(k)) return true; state.moves[k].auto=state.moves[k].auto===false; render(); return true;
     case 'mvremove': if(coachMode) return true; mvRemoveSheet(k); return true;
     case 'mvremoveok': if(coachMode) return true; state.movesPast=state.movesPast||{}; state.movesPast[k]=state.moves[k]; delete state.moves[k]; save(); closeModal(); ui.tab=ui.mvFrom==='settings'?'settings':'plan'; render(); toast(`${BW_MOVES[k].n} removed`); return true;
     case 'mvchip': if(coachMode) return true;
@@ -6620,6 +6634,132 @@ function mvAction(a,b){
   }
   return false;
 }
+
+
+/* ---------------- Coach check-in (Dec 2026) ----------------
+   What's new with each person from the last 30 days of workouts: new records, moves up, what's going well and
+   what needs a look. The coach marks items Seen or Saved for later (with a note), item by item or all at once.
+   Marks live with the coach's private notes (coach_private 'checkin'); only that coach sees them.
+   Seen items stay under Earlier for 30 days; saved ones stay until the coach taps Done. */
+const CI_DAYS=30;
+const CI_GROUPS=[['rec','New records'],['mv','Moved up'],['well','Going well'],['look','Needs a look']];
+function ciWeekStart(d){ const x=dayStart(new Date(d)); x.setDate(x.getDate()-((x.getDay()+6)%7)); return x; }
+function ciBest(e){ let b=null; for(const s of e.sets||[]){ const w=+s.w||0, r=+s.r||0; if(!b||w>b.w||(w===b.w&&r>b.r)) b={w,r}; } return b; }
+function ciSetTxt(b,ex,units){ const timed=ex&&ex.mode==='T'; if(b.w>0) return `${weightNumber(b.w)} ${units} × ${b.r}`; return `${b.r}${timed?' sec':' reps'}`; }
+// Build the items from a member's saved state and workouts (newest first or any order).
+function ciItems(st,lg){
+  const units=(st.settings&&st.settings.units)||'lb', now=Date.now(), since=now-CI_DAYS*864e5, out=[];
+  const L=(lg||[]).filter(l=>l&&l.date&&Array.isArray(l.entries)).slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
+  const recent=L.filter(l=>+new Date(l.date)>=since);
+  // New records: the best set of an exercise beats every earlier session of it
+  const best={}; let recN=0;
+  for(const l of L){ const isNew=+new Date(l.date)>=since;
+    for(const e of l.entries){ const b=ciBest(e); if(!b||!e.ex) continue; const p=best[e.ex];
+      if(p&&isNew&&(b.w>p.w||(b.w===p.w&&b.r>p.r))&&recN<12){ for(let i=out.length-1;i>=0;i--) if(out[i].g==='rec'&&out[i].ex===e.ex){ out.splice(i,1); recN--; } recN++; out.push({ex:e.ex,g:'rec',key:`rec:${l.id}:${e.ex}`,at:l.date,t:e.name||(EX[e.ex]||{}).n||e.ex,d:`${ciSetTxt(b,EX[e.ex],units)}, best yet`}); }
+      if(!p||b.w>p.w||(b.w===p.w&&b.r>p.r)) best[e.ex]=b; } }
+  // Moved up a body-weight step
+  for(const [k,m] of Object.entries(st.moves||{})){ const M=BW_MOVES[k]; if(!M||!m||!m.movedAt||+new Date(m.movedAt)<since) continue; const n=Math.max(1,Math.min(M.steps.length,+m.step||1));
+    out.push({g:'mv',key:`mv:${k}:${m.movedAt}`,at:m.movedAt,t:M.n,d:`Moved up to step ${n}: ${M.steps[n-1].label}`}); }
+  // Going well: every planned workout this week, and weight going up since the last session
+  const planned=st.settings&&st.settings.flex?Math.max(2,Math.min(5,+st.settings.nDays||3)):((st.settings&&st.settings.days)||[1,3,5]).length;
+  const wk=ciWeekStart(now), thisWeek=recent.filter(l=>new Date(l.date)>=wk&&l.status!=='partial');
+  if(thisWeek.length>=planned) out.push({g:'well',key:`wk:${wk.toISOString().slice(0,10)}`,at:thisWeek[thisWeek.length-1].date,t:`${thisWeek.length} of ${planned} workouts this week`,d:thisWeek.every(l=>!l.planned||l.completed>=l.planned)?'Every set finished':'Showing up every planned day'});
+  const lastBy={}; let upN=0;
+  for(const l of L){ for(const e of l.entries){ const b=ciBest(e); if(!b||!e.ex) continue; const p=lastBy[e.ex];
+    if(p&&+new Date(l.date)>=since&&b.w>p.w&&p.w>0){ for(let i=out.length-1;i>=0;i--) if(out[i].g==='well'&&out[i].ex===e.ex){ out.splice(i,1); upN--; } if(upN<6&&!out.some(x=>x.g==="rec"&&x.ex===e.ex)){ upN++; out.push({ex:e.ex,g:'well',key:`up:${l.id}:${e.ex}`,at:l.date,t:e.name||(EX[e.ex]||{}).n||e.ex,d:`Up ${weightNumber(b.w-p.w)} ${units} since last time`}); } }
+    lastBy[e.ex]=b; } }
+  // Needs a look: the same weight and reps 3 sessions in a row, a move skipped twice, missed workouts last week
+  const hist={}; for(const l of L) for(const e of l.entries){ const b=ciBest(e); if(b&&e.ex)(hist[e.ex]=hist[e.ex]||[]).push({b,l,e}); }
+  for(const [ex,h] of Object.entries(hist)){ if(h.length<3) continue; const t=h.slice(-3), last=t[2]; if(+new Date(last.l.date)<since) continue;
+    if(t.every(x=>x.b.w===t[0].b.w&&x.b.r===t[0].b.r)&&!out.some(x=>x.g==='rec'&&x.ex===ex)&&!(st.moves&&Object.keys(st.moves).some(k=>BW_MOVES[k]&&BW_MOVES[k].steps.some(s=>s.ids.includes(ex)))))
+      out.push({g:'look',key:`stall:${last.l.id}:${ex}`,at:last.l.date,t:last.e.name||(EX[ex]||{}).n||ex,d:'Same weight and reps for 3 workouts'}); }
+  const skipped={}; for(const l of recent) for(const n of (Array.isArray(l.removed)?l.removed:[])){ const nm=typeof n==='string'?n:(n&&n.name)||''; if(!nm) continue; (skipped[nm]=skipped[nm]||[]).push(l); }
+  for(const [nm,ls] of Object.entries(skipped)) if(ls.length>=2){ const last=ls[ls.length-1]; out.push({g:'look',key:`skip:${last.id}:${slugify(nm)}`,at:last.date,t:nm,d:`Skipped in ${ls.length} workouts`}); }
+  const lastWk=new Date(wk); lastWk.setDate(lastWk.getDate()-7);
+  const prevDone=recent.filter(l=>new Date(l.date)>=lastWk&&new Date(l.date)<wk&&l.status!=='partial').length;
+  if(L.length&&new Date(L[0].date)<lastWk&&prevDone<planned) out.push({g:'look',key:`miss:${lastWk.toISOString().slice(0,10)}`,at:wk.toISOString(),t:`Missed ${planned-prevDone} workout${planned-prevDone>1?'s':''} last week`,d:`${prevDone} of ${planned} done`});
+  return out.sort((a,b)=>CI_GROUPS.findIndex(g=>g[0]===a.g)-CI_GROUPS.findIndex(g=>g[0]===b.g)||new Date(b.at)-new Date(a.at));
+}
+function ciMarks(id){ return ((ui.ci||{})[id]||{}).marks||{}; }
+function ciNew(id,items){ const mk=ciMarks(id); return (items||[]).filter(x=>!mk[x.key]); }
+// Load one person's check-in (their saved state, last 35 days of workouts and this coach's marks)
+async function ciLoad(id){
+  if(!sb) return;
+  const from=new Date(Date.now()-35*864e5).toISOString();
+  const [st,lg,pv]=await Promise.all([sb.from('app_state').select('state').eq('user_id',id).maybeSingle(),
+    sb.from('workout_logs').select('data').eq('user_id',id).gte('date',new Date(Date.now()-120*864e5).toISOString()).order('date',{ascending:false}).limit(150),
+    sb.rpc('coach_private',{p_action:'get',p_member:id,p_body:{}})]);
+  if(st.error||lg.error||pv.error||!st.data||!st.data.state) { ui.ci=ui.ci||{}; ui.ci[id]={err:true}; return; }
+  const s=st.data.state, logsOf=normalizeLogs((lg.data||[]).map(r=>r.data),(s.settings&&s.settings.units)||'lb');
+  ui.ci=ui.ci||{}; ui.ci[id]={items:ciItems(s,logsOf),marks:(pv.data&&pv.data.checkin&&pv.data.checkin.marks)||{},loaded:Date.now(),from};
+}
+async function ciLoadAll(){
+  const list=((ui.people&&ui.people.list)||[]).filter(p=>!p.disabled_at); if(!list.length) return;
+  await Promise.all(list.map(p=>ciLoad(p.id).catch(()=>{ ui.ci=ui.ci||{}; ui.ci[p.id]={err:true}; })));
+  if(ui.tab==='people') render();
+}
+// Save marks (old seen marks are pruned after 60 days; saved ones stay)
+async function ciSave(id){
+  const c=(ui.ci||{})[id]; if(!c||!sb) return false; const cut=Date.now()-60*864e5;
+  const marks=Object.fromEntries(Object.entries(c.marks||{}).filter(([k,v])=>v&&(v.s==='saved'||+new Date(v.at)>=cut)));
+  c.marks=marks;
+  const {error}=await sb.rpc('coach_private',{p_action:'checkin',p_member:id,p_body:{checkin:{marks}}});
+  if(error){ toast('Couldn’t save the check-in. Check your connection and try again.'); return false; } return true;
+}
+function ciButton(p){ const c=(ui.ci||{})[p.id]; const n=c&&c.items?ciNew(p.id,c.items).length:0;
+  return `<button class="btn sm" data-action="ciquick" data-id="${esc(p.id)}" data-n="${esc(p.name||p.email||'Member')}">${c&&c.items?(n?`Check-in · ${n} new`:'Check-in'):'Check-in'}</button>`; }
+function ciRow(x,id,actions){ const mk=ciMarks(id)[x.key];
+  return `<div style="margin-top:10px"><div class="small"><b>${esc(x.t)}</b></div><div class="small muted">${esc(x.d)}</div>${mk&&mk.note?`<div class="small" style="margin-top:4px;padding:8px 10px;background:var(--sunk);border-radius:10px">Your note: ${esc(mk.note)}</div>`:''}
+    ${actions?`<div class="row" style="gap:6px;margin-top:6px">${actions}</div>`:''}</div>`; }
+function ciGroups(items,id,actions){ return CI_GROUPS.map(([g,t])=>{ const xs=items.filter(x=>x.g===g); if(!xs.length) return ''; return `<div class="asection"><b class="small">${t}</b>${xs.map(x=>ciRow(x,id,actions&&actions(x))).join('')}</div>`; }).join(''); }
+function ciQuick(id,name){
+  const c=(ui.ci||{})[id]; ui.ciOpen={id,name};
+  if(!c||!c.items){ modal(`<div><div class="eyebrow">Check-in</div><h2>${esc(name)}</h2></div><p class="small muted">${c&&c.err?'Couldn’t load the check-in. Check your connection and try again.':'Loading…'}</p><button class="btn block" data-action="closemodal">Close</button>`);
+    if(!c||c.err) ciLoad(id).then(()=>{ if(ui.ciOpen&&ui.ciOpen.id===id&&$('#modal .sheet')) ciQuick(id,name); }); return; }
+  const items=ciNew(id,c.items);
+  modal(`<div><div class="eyebrow">Check-in</div><h2>${esc(name)}</h2><p class="small muted" style="margin:0">${items.length?'New in the last 30 days':'Nothing new right now.'}</p></div>
+    ${ciGroups(items,id,null)}
+    <div class="stack" style="gap:8px">${items.length?`<button class="btn primary block" data-action="ciallseen" data-id="${esc(id)}">Mark all as seen</button>`:''}<button class="btn block" data-action="cifull" data-id="${esc(id)}" data-n="${esc(name)}">Open full check-in</button></div>`);
+}
+// Full check-in, inside the member's app (coach view)
+function renderCheckin(){
+  if(!coachMode){ ui.tab='today'; return renderToday(); }
+  const id=coachMode.uid; ui.ci=ui.ci||{};
+  ui.ci[id]=ui.ci[id]||{}; ui.ci[id].items=ciItems(state,logs); ui.ci[id].marks=ui.ci[id].marks||{};
+  const c=ui.ci[id], mk=c.marks||{}, items=c.items, fresh=items.filter(x=>!mk[x.key]), saved=items.filter(x=>mk[x.key]&&mk[x.key].s==='saved'), seen=items.filter(x=>mk[x.key]&&mk[x.key].s==='seen');
+  const done=logs.filter(l=>+new Date(l.date)>=Date.now()-28*864e5&&l.status!=='partial').length;
+  const act=x=>`<button class="btn sm ghost" data-action="ciseen" data-k="${esc(x.key)}">Seen</button><button class="btn sm ghost" data-action="cisave" data-k="${esc(x.key)}">Save for later</button><button class="btn sm ghost" data-action="cinote" data-k="${esc(x.key)}">Add note</button>`;
+  const actSaved=x=>`<button class="btn sm ghost" data-action="cinote" data-k="${esc(x.key)}">${mk[x.key]&&mk[x.key].note?'Edit note':'Add note'}</button><button class="btn sm ghost" data-action="ciseen" data-k="${esc(x.key)}">Done</button>`;
+  return `<section class="stack settings-heading" style="gap:8px"><button class="btn ghost sm settings-back" data-action="tab" data-tab="today">‹ Today</button><h1 tabindex="-1">Check-in</h1><p class="small muted">Last 4 weeks · ${done} workout${done===1?'':'s'}</p></section>
+    <section class="card stack"><div class="row between"><b>New</b><span class="small muted">${fresh.length?`${fresh.length} to look at`:'All caught up'}</span></div>${fresh.length?ciGroups(fresh,id,act):'<p class="small muted" style="margin:0">Nothing new right now.</p>'}${fresh.length?`<button class="btn primary block" data-action="ciallseen" data-id="${esc(id)}">Mark the rest as seen</button>`:''}</section>
+    ${saved.length?`<section class="card stack"><div class="row between"><b>Saved for later</b><span class="small muted">Stays until you tap Done</span></div>${ciGroups(saved,id,actSaved)}</section>`:''}
+    ${mvPlanCard()}
+    ${seen.length?`<section class="card stack"><div class="row between"><b>Earlier</b><span class="small muted">Seen · clears after 30 days</span></div>${ciGroups(seen,id,null)}</section>`:''}`;
+}
+function ciNoteSheet(key){ const id=ui.ciOpen&&ui.ciOpen.id||coachMode&&coachMode.uid, m=ciMarks(id)[key]||{};
+  modal(`<div><h2 style="margin:0 0 6px">Note</h2><p class="small muted" style="margin:0">Only you can see it. The item moves to Saved for later.</p></div>
+    <label class="sr-only" for="cinote">Note</label><textarea id="cinote" maxlength="500" style="font-family:var(--body);font-size:var(--text-md);min-height:90px">${esc(m.note||'')}</textarea>
+    <div class="stack" style="gap:8px"><button class="btn primary block" data-action="cinotesave" data-k="${esc(key)}">Save note</button><button class="btn ghost block" data-action="closemodal">Cancel</button></div>`); }
+async function ciAction(a,b){
+  const id=b.dataset.id||(coachMode&&coachMode.uid)||(ui.ciOpen&&ui.ciOpen.id), k=b.dataset.k;
+  const c=(ui.ci||{})[id]; const mark=(key,v)=>{ c.marks=c.marks||{}; c.marks[key]={...(c.marks[key]||{}),...v,at:new Date().toISOString()}; };
+  switch(a){
+    case 'ciquick': ciQuick(b.dataset.id,b.dataset.n); return true;
+    case 'ciallseen': if(!c) return true; ciNew(id,c.items).forEach(x=>mark(x.key,{s:'seen'})); closeModal(); render(); if(await ciSave(id)) toast('Marked as seen'); return true;
+    case 'cifull': { const p=((ui.people&&ui.people.list)||[]).find(x=>x.id===b.dataset.id); closeModal(); await openPerson(b.dataset.id,b.dataset.n||(p&&p.name)||'Member'); if(coachMode&&coachMode.uid===b.dataset.id){ ui.tab='checkin'; render(); window.scrollTo(0,0); } return true; }
+    case 'ciseen': if(!c) return true; mark(k,{s:'seen'}); render(); ciSave(id); return true;
+    case 'cisave': if(!c) return true; mark(k,{s:'saved'}); render(); ciSave(id); return true;
+    case 'cinote': ciNoteSheet(k); return true;
+    case 'cinotesave': { if(!c) return true; const v=(($('#cinote')||{}).value||'').trim().slice(0,500); mark(k,{s:'saved',note:v}); closeModal(); render(); if(await ciSave(id)) toast('Note saved'); return true; }
+    case 'ciopen': ui.tab='checkin'; render(); window.scrollTo(0,0); return true;
+  }
+  return false;
+}
+// Coach changes to body-weight moves travel in plan updates only when changed.
+function mvCoachKey(st){ return Object.fromEntries(Object.entries((st&&st.moves)||{}).filter(([k])=>BW_MOVES[k]).map(([k,v])=>[k,{step:Math.max(1,Math.min(BW_MOVES[k].steps.length,+(v&&v.step)||1)),auto:!(v&&v.auto===false)}])); }
+function mvCoachChanges(b){ const was=mvCoachKey(b), now=mvCoachKey(state), out=[];
+  Object.keys(now).forEach(k=>{ const a=was[k], c=now[k]; if(!a) return; if(a.step!==c.step) out.push(`${BW_MOVES[k].n}: step ${a.step} → ${c.step} (${BW_MOVES[k].steps[c.step-1].label})`); if(a.auto!==c.auto) out.push(`${BW_MOVES[k].n}: ${c.auto?'moves up automatically':'moves up only when you move them'}`); });
+  return out; }
 
 // Questions used in setup, the one-time pop-up and Settings
 function cardioQs(cur, act1, act2){
@@ -7916,7 +8056,9 @@ function planCode(){ const s=state.settings;
     // Cardio after lifting travels only when the coach changed it (Nov 23 2026).
     ...(coachMode&&coachMode.base&&cardioCoachKey(coachMode.base.settings)!==cardioCoachKey(s)?{cardio:{after:cAfterOf(s),style:(s.cardio&&s.cardio.style)||'walk'}}:{}),
     // Plan editing switch (Nov 24 2026): sent only when the coach changed it.
-    ...(coachMode&&coachMode.base&&!!coachMode.base.settings.planOpen!==!!s.planOpen?{open:!!s.planOpen}:{})}); }
+    ...(coachMode&&coachMode.base&&!!coachMode.base.settings.planOpen!==!!s.planOpen?{open:!!s.planOpen}:{}),
+    // Body-weight moves (Dec 4 2026): step and automatic move-ups, sent only when the coach changed them.
+    ...(coachMode&&coachMode.base&&JSON.stringify(mvCoachKey(coachMode.base))!==JSON.stringify(mvCoachKey(state))?{moves:mvCoachKey(state)}:{})}); }
   function cardioCoachKey(st){ const c=st.cardio||{}; return JSON.stringify([c.after==null?null:+c.after, c.style||'walk']); }
 // Bring older saved data up to date
 function migrate(st){
@@ -8295,6 +8437,7 @@ function finishWorkout(){
 function coachActionAllowed(a,b){
   if(a==='tab') return b.dataset.tab==='settings'||TABS.some(([k])=>k===b.dataset.tab);
   if(a==='sectoggle') return (b.dataset.v||'').startsWith('plan-');
+  if(['mvopen','mvback','mvup','mvdown','mvauto','ciopen','ciseen','cisave','cinote','cinotesave','ciallseen'].includes(a)) return true;
   return ['syncdetails','closemodal','coachexit','coachsendopen','coachsend','open','todayexercises','previewplan','openmap','muscle','choosemuscle','pickmuscle','musinfo','workoutmuscles','workoutmusclepick','exinfo','preplibinfo','libshowall','libopen','histrefresh','histmore','histfirst','histopen','histview','histarea','histfilter','histexopen','histreveal','swap','swapmore','swapbrowse','swapsuggest','swapload','swapclear','swapselect','swapback','swapapply','libpick','doswap','adjust','adjsave','adjreset','pickLevel','setlevel','setplace','coachsched','setflex','setday','setndays','setmins','plcafter','plcstyle','planopen','setsplit','coachrename','coachrenamesave','coachrenamereset','coachedit','coachdone','coachundo','coachredo','coachdiscard','exmore','exadd','exaddpick','exremove','expair','exunpair','baladd','warnkeep','b2bspread','simswap','coachnotessave','coachlook','setfocus','focustime','balopen','balwhy','baladdday','baladdpick','baladdall','ssideas','sspair','sspairall'].includes(a);
 }
 // Development-only configuration is replaced by build-dev; source and production stay off.
@@ -8387,6 +8530,7 @@ async function coachLookOpen(cm){
   try{
     const {data,error}=await sb.rpc('coach_private',{p_action:'get',p_member:cm.uid,p_body:{}}); if(error) throw error; if(coachMode!==cm) return;
     cm.notes=data.notes||''; cm.notesLoaded=true;
+    ui.ci=ui.ci||{}; ui.ci[cm.uid]={...(ui.ci[cm.uid]||{}),marks:(data.checkin&&data.checkin.marks)||{}}; if(ui.tab==='checkin') render();
     const cmp=coachLookCompare(data.seen,cm.rev), snap=cmp.seen;
     if(data.seen&&data.seen_at){
       const items=cmp.items, w=await sb.from('workout_logs').select('date,data').eq('user_id',cm.uid).gt('date',data.seen_at).order('date');
@@ -9008,6 +9152,7 @@ document.addEventListener('click', async e=>{
   if(a.startsWith('su') && a!=='subtoday' && state.setup){ if(a==='suresume'){ syncPausedSetup(); if(state.setup) state.setup.paused=false; save(); render(); window.scrollTo(0,0); return; } setupAction(a,b); return; }
   if(a[0]==='f' && fAction(a,b)) return;
   if((a.startsWith('mv')||a.startsWith('cqmv')) && mvAction(a,b)) return;
+  if(['ciquick','ciallseen','cifull','ciseen','cisave','cinote','cinotesave','ciopen'].includes(a)){ ciAction(a,b); return; }
   if(a[0]==='c' && cAction(a,b)) return;
   if((a[0]==='g'||a==='framp'||a==='frampskip'||a==='frampview'||a==='frampclose') && gAction(a,b)) return;
   switch(a){
