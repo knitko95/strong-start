@@ -37,6 +37,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{min-width:0;max-width:100%}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[tabindex="-1"]:focus,[tabindex="-1"]:focus-visible{outline:none}
 h1,h2,h3{font-family:var(--display);font-weight:700;letter-spacing:.01em;margin:0;text-wrap:balance;line-height:1.05}
 h1{font-size:var(--title-xl)} h2{font-size:var(--title-md)} h3{font-size:var(--title-xs)}
 .num{font-variant-numeric:tabular-nums}
@@ -1077,6 +1078,15 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.36.1",
+    "date": "2026-12-04",
+    "title": "Knee push-ups and smoother pop-ups",
+    "notes": [
+      "Push-ups have a new step, knee push-ups, between bench push-ups and slow negatives, and \"On my knees\" is a choice when you add push-ups. If you're already past bench push-ups, your step moves along with it.",
+      "Ticking a choice in a pop-up no longer jumps back to the top, and pop-up titles no longer show an outline."
+    ]
+  },
+  {
     "version": "0.36.0",
     "date": "2026-12-04",
     "title": "Coach check-in",
@@ -1993,6 +2003,7 @@ Band-Assisted Chin-Up|pu,bd|pull_v,bi|S|Lats, biceps|2|R|0|Palms facing you, a l
 Wall Push-Up|bw|push_h|S|Chest, triceps|2|R|0|Hands on a wall at shoulder height, body in one straight line; bring your chest to the wall.
 Counter Push-Up|bw|push_h|S|Chest, triceps|2|R|0|Hands on a counter or sturdy table, body straight; lower your chest to the edge.
 Bench Push-Up|bn|push_h|S|Chest, triceps, core|2|R|0|Hands on a bench, body straight from head to heels; lower your chest to the bench.
+Knee Push-Up|bw|push_h|S|Chest, triceps|2|R|0|Knees on a mat, body straight from head to knees; lower your chest to just above the floor.
 Negative Push-Up|bw|push_h|S|Chest, triceps, core|2|R|0|From the top of a push-up, lower yourself for about 3 seconds, then reset from your knees.
 Push-Up|bw|push_h|S|Chest, triceps, core|1|B|0|Hands under your shoulders, body straight, chest to just above the floor.
 Dip Support Hold|dp|tri|S|Triceps, chest, shoulders|2|T|0|Arms straight on the bars, shoulders pressed down away from your ears.
@@ -6395,9 +6406,9 @@ const BW_MOVES={
       {ids:['chin-up'],goal:2,label:'Chin-ups'},{ids:['chin-up'],goal:5,label:'Chin-ups'},{ids:['chin-up'],goal:8,label:'Chin-ups'}],
     levels:[['Hanging from a bar is hard','Holding on for 30 seconds is tough',1],['I can hang, but can’t pull up','Hanging for 30 seconds is OK',3],['I can hold at the top, or lower slowly','After jumping or stepping up to the bar',4],['I can do 1 or 2','On my own, no help',6],['I can do 3 to 5','',7],['I can do 6 or more','We’ll add them as a regular exercise',8]]},
   push:{n:'Push-ups', one:'push-ups', slot:'push_h', kinds:['push','upper','full'], early:3, harder:['deficit-push-up','weighted-push-up','feet-on-box-decline-push-up'],
-    steps:[{ids:['wall-push-up'],goal:15,label:'Wall push-ups'},{ids:['counter-push-up'],goal:12,label:'Counter push-ups'},{ids:['bench-push-up'],goal:12,label:'Bench push-ups'},
+    steps:[{ids:['wall-push-up'],goal:15,label:'Wall push-ups'},{ids:['counter-push-up'],goal:12,label:'Counter push-ups'},{ids:['bench-push-up'],goal:12,label:'Bench push-ups'},{ids:['knee-push-up'],goal:12,label:'Knee push-ups'},
       {ids:['negative-push-up'],goal:5,label:'Slow negatives',note:'lowering for 3 sec'},{ids:['push-up'],goal:3,label:'Push-ups'},{ids:['push-up'],goal:8,label:'Push-ups'},{ids:['push-up'],goal:15,label:'Push-ups'}],
-    levels:[['Against a wall','Floor push-ups aren’t there yet',1],['With hands on a counter or bench','',3],['1 to 5 from the floor','',5],['6 to 15 from the floor','',6],['More than 15','We’ll add them as a regular exercise',7]]},
+    levels:[['Against a wall','Floor push-ups aren’t there yet',1],['With hands on a counter or bench','',3],['On my knees','',4],['1 to 5 from the floor','',6],['6 to 15 from the floor','',7],['More than 15','We’ll add them as a regular exercise',8]]},
   dip:{n:'Dips', one:'dips', slot:'tri', kinds:['push','upper','full'], early:1, need:'dip-support-hold', needTxt:'Needs dip bars.', pain:'shoulders', harder:['weighted-dip'],
     steps:[{ids:['dip-support-hold'],goal:30,label:'Support hold'},{ids:['negative-dip'],goal:3,label:'Slow negatives',note:'lowering for 5 sec'},{ids:['assisted-dip-machine'],goal:8,label:'Assisted dips'},
       {ids:['dip'],goal:3,label:'Dips'},{ids:['dip'],goal:8,label:'Dips'},{ids:['dip'],goal:12,label:'Dips'}],
@@ -6412,7 +6423,7 @@ const BW_MOVES={
 };
 const MV_ORDER=['pull','chin','push','dip','legraise','slsquat'];
 // New exercises that only belong in a body-weight progression (the plan never picks them on its own).
-const BW_ONLY=new Set(['dead-hang','scap-pull-ups','flexed-arm-hang','negative-pull-up','band-assisted-pull-up','pull-up','negative-chin-up','band-assisted-chin-up','wall-push-up','counter-push-up','bench-push-up','negative-push-up','push-up','dip-support-hold','negative-dip','dip','lying-leg-raise','bodyweight-split-squat','bodyweight-step-up','single-leg-box-squat','assisted-single-leg-squat','single-leg-squat']);
+const BW_ONLY=new Set(['dead-hang','scap-pull-ups','flexed-arm-hang','negative-pull-up','band-assisted-pull-up','pull-up','negative-chin-up','band-assisted-chin-up','wall-push-up','counter-push-up','bench-push-up','knee-push-up','negative-push-up','push-up','dip-support-hold','negative-dip','dip','lying-leg-raise','bodyweight-split-squat','bodyweight-step-up','single-leg-box-squat','assisted-single-leg-squat','single-leg-squat']);
 // Added without a demonstration; the owner adds 2D demonstrations later.
 const BW_NODEMO=new Set([...BW_ONLY].filter(id=>!['dead-hang','scap-pull-ups'].includes(id)));
 function mvOn(k){ return !!(state&&state.moves&&state.moves[k]&&BW_MOVES[k]); }
@@ -6515,7 +6526,7 @@ function mvPickOpts(picked,eq,pain,act){
 }
 function mvStepFromLevel(k,v){ return v==='u'?1:Math.max(1,Math.min(BW_MOVES[k].steps.length,+v||1)); }
 function mvSetFromAnswers(pick,lvls){ const old=state.moves||{}, next={};
-  for(const k of pick){ if(!BW_MOVES[k]) continue; next[k]=old[k]&&!lvls[k]?old[k]:{step:mvStepFromLevel(k,lvls[k]),hits:0,auto:old[k]&&old[k].auto===false?false:true}; }
+  for(const k of pick){ if(!BW_MOVES[k]) continue; next[k]=old[k]&&!lvls[k]?old[k]:{step:mvStepFromLevel(k,lvls[k]),hits:0,auto:old[k]&&old[k].auto===false?false:true,v:2}; }
   for(const k of Object.keys(old)) if(!next[k]){ state.movesPast=state.movesPast||{}; state.movesPast[k]=old[k]; }
   state.moves=next; state.settings.movesAsked=true; }
 // Library: "Only moves that fit your level" follows their step
@@ -6556,7 +6567,7 @@ function mvAction(a,b){
       if(!mvEquipOk(k)){ toast(`${BW_MOVES[k].needTxt} Add one in Places & equipment.`); return true; }
       if(state.movesPast&&state.movesPast[k]){ state.moves[k]={...state.movesPast[k],hits:0}; delete state.movesPast[k]; state.settings.movesAsked=true; save(); render(); toast(`${BW_MOVES[k].n} added back at ${mvStepName(k,bwCur(k))}`); return true; }
       mvAddSheet(k); return true;
-    case 'mvaddlvl': if(coachMode) return true; state.moves[k]={step:mvStepFromLevel(k,b.dataset.v),hits:0,auto:true}; state.settings.movesAsked=true; save(); closeModal(); render(); toast(`${BW_MOVES[k].n} added`); return true;
+    case 'mvaddlvl': if(coachMode) return true; state.moves[k]={step:mvStepFromLevel(k,b.dataset.v),hits:0,auto:true,v:2}; state.settings.movesAsked=true; save(); closeModal(); render(); toast(`${BW_MOVES[k].n} added`); return true;
     case 'cqmv': { ui.cq=ui.cq||{}; const p=ui.cq.mv=ui.cq.mv||[]; if(!mvEquipOk(k)){ toast(BW_MOVES[k].needTxt); return true; } const i=p.indexOf(k); if(i>=0) p.splice(i,1); else p.push(k); newQsPopup(); return true; }
     case 'cqmvl': ui.cq=ui.cq||{}; ui.cq.mvl=ui.cq.mvl||{}; ui.cq.mvl[k]=b.dataset.v; newQsPopup(); return true;
     case 'cqmvnone': ui.cq=ui.cq||{}; ui.cq.mv=[]; ui.cq.mvNone=!ui.cq.mvNone; newQsPopup(); return true;
@@ -7989,6 +8000,7 @@ function planCode(){ const s=state.settings;
 // Bring older saved data up to date
 function migrate(st){
   if(st&&typeof st==='object'&&(!st.moves||typeof st.moves!=='object'||Array.isArray(st.moves))) st.moves={};
+  if(st&&typeof st==='object') for(const box of [st.moves,st.movesPast]){ const m=box&&box.push; if(m&&typeof m==='object'&&!m.v){ if(+m.step>=4) m.step=+m.step+1; if(+m.prev>=4) m.prev=+m.prev+1; m.v=2; } }
   if(!st) return st;
   if((st.v||1)<4){
     const old=st.settings||{};
@@ -8150,6 +8162,7 @@ function modal(html,layout={}){
   window.StrongStartExerciseGuides?.dispose('modal');
   window.StrongStartExerciseGuides?.suspendWorkout(true);
   const host=$('#modal'), previous=host.querySelector('.sheet'), active=document.activeElement;
+  const prevTitle=previous&&previous.querySelector('h1,h2,h3')?.textContent, prevScroll=previous?previous.scrollTop:0;
   const keep=previous&&previous.contains(active)?focusKey(active):null;
   if(!previous){
     modalReturn={element:active,key:focusKey(active)};
@@ -8167,6 +8180,8 @@ function modal(html,layout={}){
   else sheet.setAttribute('aria-label','Strong Start dialog');
   const retained=keep&&sheet.querySelector(keep);
   (retained || sheet.querySelector('[data-modal-initial]') || title || sheet).focus({preventScroll:true});
+  // The same pop-up redrawn after a tap (a choice ticked) stays where it was instead of jumping to the top.
+  if(previous&&title&&prevTitle!=null&&title.textContent===prevTitle) sheet.scrollTop=prevScroll;
 }
 function closeModal(){
   window.StrongStartExerciseGuides?.dispose('modal');
