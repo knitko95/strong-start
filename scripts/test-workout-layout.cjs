@@ -127,8 +127,29 @@ async function seed(page,screen,theme='light'){
    await page.locator('.ftop [data-action="fmore"]').click();assert.equal(await page.getByRole('dialog',{name:'Workout menu'}).count(),1);
    await page.keyboard.press('Escape');assert.equal(await page.getByRole('dialog').count(),0);
    await seed(page,'rest');
-   await page.locator('.ftop [data-action="fmore"]').click();
-   const menu=page.locator('.workout-menu-sheet'), menuElement=await menu.elementHandle();
+   const listButton=page.locator('.ftop [data-action="flist"]');
+   const menuButton=page.locator('.ftop [data-action="fmore"]');
+   const buttons=await page.waitForFunction(()=>{
+    const boxes=[...document.querySelectorAll('.workout-top-actions button')].map(el=>el.getBoundingClientRect().toJSON());
+    return boxes.length===2&&boxes.every(box=>box.height>=44)?boxes:false;
+   });
+   const [listButtonBox,menuButtonBox]=await buttons.jsonValue();
+   assert.equal(listButtonBox.height,menuButtonBox.height,'header buttons use matching touch targets');
+   assert.equal(listButtonBox.y,menuButtonBox.y,'header buttons are aligned');
+   await listButton.click();
+   const listPanel=page.getByRole('dialog',{name:'Workout list',exact:true});
+   const listBox=await listPanel.boundingBox();
+   await listPanel.getByRole('button',{name:'Close workout list',exact:true}).click();
+   await page.waitForFunction(()=>document.activeElement?.dataset.action==='flist');
+   await menuButton.click();
+   const menu=page.locator('.workout-menu-sheet');
+   const menuBox=await menu.boundingBox();
+   assert.equal(listBox.width,menuBox.width,'list and menu panels share a width');
+   assert.equal(listBox.y+listBox.height,menuBox.y+menuBox.height,'list and menu share the bottom edge');
+   await menu.getByRole('button',{name:'Close workout menu',exact:true}).click();
+   await page.waitForFunction(()=>document.activeElement?.dataset.action==='fmore');
+   await menuButton.click();
+   const activeMenuElement=await menu.elementHandle();
    const restEnd=await page.evaluate(()=>ui.timer.end);
    const sound=menu.getByRole('switch',{name:'Timer sound',exact:true});
    assert.equal(await sound.getAttribute('aria-checked'),'false');
@@ -139,17 +160,17 @@ async function seed(page,screen,theme='light'){
    assert.equal(await sound.getAttribute('aria-checked'),'false');
    assert.equal(await page.evaluate(()=>state.settings.sound),false);
    assert.equal(await sound.evaluate(el=>document.activeElement===el),true);
-   assert.equal(await menuElement.evaluate(el=>el.isConnected),true,'toggling sound keeps the menu open');
+   assert.equal(await activeMenuElement.evaluate(el=>el.isConnected),true,'toggling sound keeps the menu open');
    assert.equal(await page.evaluate(()=>ui.timer.end),restEnd,'toggling sound preserves the rest deadline');
    const lastTime=menu.locator('[data-do="flast"]'), adjust=menu.locator('[data-do="adjust"]');
    await lastTime.click();
    assert.equal(await page.getByRole('dialog',{name:'Last time',exact:true}).count(),1);
-   assert.equal(await menuElement.evaluate(el=>el.isConnected),true,'submenu keeps the same dialog');
+   assert.equal(await activeMenuElement.evaluate(el=>el.isConnected),true,'submenu keeps the same dialog');
    await menu.getByRole('button',{name:'Back to workout menu'}).click();
    assert.equal(await lastTime.evaluate(el=>document.activeElement===el),true,'Back restores focus to Last time');
    await adjust.click();
    assert.equal(await page.getByRole('dialog',{name:'Adjust',exact:true}).count(),1);
-   assert.equal(await menuElement.evaluate(el=>el.isConnected),true,'Adjust keeps the same dialog');
+   assert.equal(await activeMenuElement.evaluate(el=>el.isConnected),true,'Adjust keeps the same dialog');
    const plannedSets=await menu.locator('#adj-sets').inputValue();
    await menu.locator('#adj-sets').fill('9');
    await menu.getByRole('button',{name:'Cancel',exact:true}).click();
@@ -163,7 +184,7 @@ async function seed(page,screen,theme='light'){
    for(const action of ['Back to workout menu','Cancel','Escape']){
     await skipExercise.click();
     assert.equal(await skipPrompt.count(),1);
-    assert.equal(await menuElement.evaluate(el=>el.isConnected),true,'Skip keeps the same dialog');
+    assert.equal(await activeMenuElement.evaluate(el=>el.isConnected),true,'Skip keeps the same dialog');
     if(action==='Escape') await page.keyboard.press('Escape');
     else await skipPrompt.getByRole('button',{name:action,exact:true}).click();
     assert.equal(await skipExercise.evaluate(el=>document.activeElement===el),true,'Back restores focus to Skip this exercise');
@@ -174,7 +195,7 @@ async function seed(page,screen,theme='light'){
    await endWorkout.click();
    const leave=page.getByRole('dialog',{name:'Leave this workout?',exact:true});
    assert.equal(await leave.count(),1);
-   assert.equal(await menuElement.evaluate(el=>el.isConnected),true,'End workout keeps the same dialog');
+   assert.equal(await activeMenuElement.evaluate(el=>el.isConnected),true,'End workout keeps the same dialog');
    await leave.getByRole('button',{name:'Back to workout menu'}).click();
    assert.equal(await endWorkout.evaluate(el=>document.activeElement===el),true,'Back restores focus to End workout');
    await endWorkout.click();
@@ -186,7 +207,7 @@ async function seed(page,screen,theme='light'){
    for(const action of ['Back to leave prompt','Cancel','Escape']){
     await discard.click();
     assert.equal(await discardPrompt.count(),1);
-    assert.equal(await menuElement.evaluate(el=>el.isConnected),true,'Discard keeps the same dialog');
+    assert.equal(await activeMenuElement.evaluate(el=>el.isConnected),true,'Discard keeps the same dialog');
     if(action==='Escape') await page.keyboard.press('Escape');
     else await discardPrompt.getByRole('button',{name:action,exact:true}).click();
     assert.equal(await discard.evaluate(el=>document.activeElement===el),true,'Returning from confirmation restores focus to Discard');
@@ -220,7 +241,9 @@ async function seed(page,screen,theme='light'){
    assert.equal(await page.locator('[data-action="fpairbegin"]').count(),1);
    await page.locator('[data-action="fpairbegin"]').click();
    assert.equal(await page.evaluate(()=>JSON.stringify(Object.values(state.draft.sets).flat().map(row=>row.done))),beforeSets,'introduction does not log a set');
+   await page.evaluate(()=>flushDevice());
    await page.reload();
+   await page.waitForFunction(()=>ui.tab==='workout'&&!!state?.draft?.step?.pk);
    assert.equal(await page.locator('[data-action="fpairbegin"]').count(),0,'reload keeps introduction acknowledged');
    const pair=await page.evaluate(()=>{const p=fPair(state.draft,dSlots(),state.draft.step.pk);return {a:p.moves[0].pk,b:p.moves[1].pk};});
    await page.locator('[data-action="fdone"]').click();assert.equal(await page.evaluate(()=>state.draft.step.pk),pair.b);assert.equal(await page.evaluate(()=>state.draft.step.ph),'ex');
@@ -238,7 +261,7 @@ async function seed(page,screen,theme='light'){
     assert.deepEqual(await page.evaluate(pk=>[state.draft.sets[pk].length,state.adj[pk].sets,state.draft.sets[pk][0].done],pair.a),[count,4,true]);
    }
    // Existing list navigation keeps the workout draft and returns to its screen.
-   await page.locator('.ftop [data-action="flist"]').click();assert.equal(await page.locator('.workout-sheet .acard').count(),1);
+   await page.locator('.ftop [data-action="flist"]').click();assert.equal(await page.locator('.workout-list-sheet .acard').count(),1);
    await page.locator('[data-action="fjump"][data-to="'+pair.b+'"]').click();assert.equal(await page.evaluate(()=>state.draft.step.pk),pair.b);
    // Check-in choices apply once, after the explicit bottom Continue action.
    await seed(page,'cfeel');const cardioBefore=await page.evaluate(()=>JSON.stringify(state.settings.cardio));
