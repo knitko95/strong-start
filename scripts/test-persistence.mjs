@@ -876,9 +876,10 @@ await test('conflict resolution stops if the recovery copy cannot be saved',asyn
   b.run("localStorage.setItem=()=>{throw Error('Quota');};");await b.run("resolveSyncConflict('account')");
   assert.equal(b.run('state.settings.name'),'Device');assert.ok(b.run('SYNC.conflict'));
 });
-await test('new onboarding has eight steps and existing saved setup keeps its full flow',()=>{
+await test('new onboarding has nine steps (body-weight moves added Dec 2026) and existing saved setup keeps its full flow',()=>{
   const h=harness();h.run('state=defaults();');
-  assert.equal(h.run('setupSteps(state.setup.a).length'),8);
+  assert.equal(h.run('setupSteps(state.setup.a).length'),9);
+  h.run("state.setup.a.mvPick=['pull','push'];");assert.equal(h.run('setupSteps(state.setup.a).length'),11);h.run('state.setup.a.mvPick=[];');
   h.run("delete state.setup.a.quickSetup;state.setup.a.routine='yes';state.setup.a.last='still';");
   assert.ok(h.run('setupSteps(state.setup.a).length')>=12);
   h.run("startSetup(true);state.setup.edit='routine';");
@@ -904,7 +905,7 @@ await test('quick setup retains experience and limitations and produces a valid 
   h.click('sunext');assert.equal(h.run('state.setup.step'),'experience');
   h.click('sulevel',{v:'back'});h.click('suquickcomfort',{v:'learning'});h.click('sunext');
   assert.equal(h.run('state.setup.step'),'pain');h.click('sunext');assert.equal(h.run('state.setup.step'),'pain');
-  h.click('supain',{v:'none'});h.click('sunext');h.click('sunext');
+  h.click('supain',{v:'none'});h.click('sunext');assert.equal(h.run('state.setup.step'),'moves');h.click('sunext');h.click('sunext');
   assert.equal(h.run('state.setup.step'),'week1');assert.equal(h.run('state.settings.level'),'back');assert.equal(h.run('state.settings.comfort'),'learning');
   assert.equal(h.run('state.settings.cardio.after'),0);
   assert.ok(h.run('weekKeys().every(k=>sessionSlots(k).length>0 && sessionSlots(k).every(sl=>available(EX[sl.id])&&allowed(EX[sl.id])))'));

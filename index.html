@@ -1092,6 +1092,17 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.35.0",
+    "date": "2026-12-04",
+    "title": "Body-weight moves",
+    "notes": [
+      "Add pull-ups, chin-ups, push-ups, dips, hanging leg raises or single-leg squats to your plan, whether you're working toward your first one or already doing sets.",
+      "If you're working toward one, you start at the step that fits you and move up on your own after hitting the target in two workouts in a row. You can stay on a step, go back a step or move up anytime.",
+      "Find them under Plan and Settings > Goals. People who already finished setup are asked once in a short pop-up.",
+      "The library includes every step, and \"Only moves that fit your level\" follows the step you're on."
+    ]
+  },
+  {
     "version": "0.34.0",
     "date": "2026-12-02",
     "title": "Steady cardio in Swap",
@@ -1976,6 +1987,28 @@ Ab Wheel Rollout|abwheel|core|S|Abs, anti-extension|2|R|0|Start on knees, ribs d
 Ankle-Weight Glute Kickback|ankle|glute|S|Glutes, hamstrings|2|R|1|On hands and knees, press the heel up and back without arching your lower back.
 Ankle-Weight Side-Lying Leg Raise|ankle|adab|F|Glute med|2|R|1|Lie on your side, toes slightly down, lift the top leg slowly.
 Back Extension|mc|hinge,glute|S|Glutes, spinal erectors, hamstrings|2|R|0|Hinge at the hips over the pad, squeeze glutes to come up to a straight line.
+Dead Hang|pu|pull_v|S|Grip, lats, shoulders|2|T|0|Hang with straight arms; pull your shoulders down away from your ears.
+Scap Pull-Ups|pu|pull_v|S|Lower traps, lats|2|R|0|From a dead hang, pull your shoulder blades down and back without bending your elbows.
+Flexed-Arm Hang|pu|pull_v|S|Lats, biceps, grip|2|T|0|Step or jump up so your chin is over the bar, then hold with your shoulders down.
+Negative Pull-Up|pu|pull_v|S|Lats, biceps|2|R|0|Jump or step up to chin over the bar, then lower yourself slowly for about 5 seconds.
+Band-Assisted Pull-Up|pu,bd|pull_v|S|Lats, biceps|2|R|0|Loop a long band over the bar and under your knees or feet; use a lighter band as you get stronger.
+Pull-Up|pu|pull_v|S|Lats, biceps, upper back|1|B|0|Palms facing away, full hang to chin over the bar, no swinging.
+Negative Chin-Up|pu|pull_v,bi|S|Lats, biceps|2|R|0|Palms facing you; jump or step up to chin over the bar, then lower slowly for about 5 seconds.
+Band-Assisted Chin-Up|pu,bd|pull_v,bi|S|Lats, biceps|2|R|0|Palms facing you, a long band under your knees or feet; use a lighter band as you get stronger.
+Wall Push-Up|bw|push_h|S|Chest, triceps|2|R|0|Hands on a wall at shoulder height, body in one straight line; bring your chest to the wall.
+Counter Push-Up|bw|push_h|S|Chest, triceps|2|R|0|Hands on a counter or sturdy table, body straight; lower your chest to the edge.
+Bench Push-Up|bn|push_h|S|Chest, triceps, core|2|R|0|Hands on a bench, body straight from head to heels; lower your chest to the bench.
+Negative Push-Up|bw|push_h|S|Chest, triceps, core|2|R|0|From the top of a push-up, lower yourself for about 3 seconds, then reset from your knees.
+Push-Up|bw|push_h|S|Chest, triceps, core|1|B|0|Hands under your shoulders, body straight, chest to just above the floor.
+Dip Support Hold|dp|tri|S|Triceps, chest, shoulders|2|T|0|Arms straight on the bars, shoulders pressed down away from your ears.
+Negative Dip|dp|tri,push_2|S|Triceps, lower chest|2|R|0|Start at the top and lower yourself for about 5 seconds until your elbows reach 90 degrees; step back up.
+Dip|dp|tri,push_2|S|Triceps, lower chest|1|B|0|Slight forward lean; lower until your elbows reach about 90 degrees, then press up.
+Lying Leg Raise|bw|core|S|Abs, hip flexors|2|R|0|Lower back pressed into the floor; lower your legs slowly and stop before your back arches.
+Bodyweight Split Squat|bw|sl_knee|S|Quads, glutes|2|R|1|Long stance, drop the back knee straight down, push through the front foot.
+Bodyweight Step-Up|bn|sl_knee,sl_hip|S|Quads, glutes|2|R|1|Whole foot on the bench; drive through the top heel without pushing off the bottom foot.
+Single-Leg Box Squat|bn|sl_knee|S|Quads, glutes, balance|2|R|1|Sit back to a box or bench on one leg and stand up without pushing off the other foot.
+Assisted Single-Leg Squat|bw|sl_knee|S|Quads, glutes, balance|2|R|1|Hold a post or doorframe and lower on one leg as deep as you can control.
+Single-Leg Squat|bw|sl_knee|S|Quads, glutes, balance|1|B|1|Free leg out in front; lower slowly and stand up without touching down.
 `;
 
 const SLOT_NAMES = {push_h:'Horizontal press',push_v:'Vertical press',push_2:'Chest accessory',shoulder_iso:'Shoulder isolation',shoulder_aux:'Shoulder accessory',traps:'Traps',tri:'Triceps',rot:'Rotation / anti-rotation',core:'Core',carry:'Loaded carry',pull_v:'Vertical pull',pull_h:'Horizontal row',pull_2:'Row / lat accessory',rear:'Rear delts and upper back',bi:'Biceps',squat:'Squat',hinge:'Hinge',glute:'Glute bridge / thrust',sl_knee:'Single-leg squat / lunge',sl_hip:'Single-leg hinge',lateral:'Lateral / rotational legs',ham_iso:'Hamstring curl',quad_iso:'Quad isolation',adab:'Adductors / abductors',calf:'Calves and shins',jump:'Jumps and plyometrics'};
@@ -2425,7 +2458,7 @@ function placeEq(k){ const p=(state.places||[]).find(x=>x.k===k) || (state.place
 function curPlace(){ const ps=state.places||[]; return (ps.find(p=>p.k===state.curPlace)||ps[0]||{k:'gym',n:'Gym'}); }
 function homeBase(){ return (state.places||[])[0] ? state.places[0].k : 'gym'; }
 function candidates(slot, eqset){ eqset=eqset||placeEq(homeBase());
-  let c=LIB.filter(e => e.slots.includes(slot) && allowed(e) && hasEq(e,eqset));
+  let c=LIB.filter(e => e.slots.includes(slot) && allowed(e) && hasEq(e,eqset) && !BW_ONLY.has(e.id));
   if(slot==='jump'){ c=c.filter(e=>!IN_PLACE_JUMPS.has(e.id));
     const plat=c.filter(e=>e.eq.includes('bx')||e.eq.includes('bs'));   // onto a box, step or BOSU
     if(plat.length) c=plat; }
@@ -2509,7 +2542,7 @@ function generatePlan(prev, opts={}){
   }
   return plan;
 }
-function planId(pk){ return state.block.plan[pk]; }
+function planId(pk){ if(typeof pk==='string'&&pk.startsWith('mv.')) return bwStepId(pk.slice(3)); return state.block.plan[pk]; }
 // After choosing machines / free weights: switch moves you haven't done yet; ones you know stay
 function applyStylePref(){
   if(!state.block||!state.settings.tstyle||state.settings.tstyle==='mix') return 0;
@@ -2618,7 +2651,7 @@ function dayStart(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
 function defaults(){
   return {v:6, weightUnits:'lb', settings:{units:'lb', days:[1,3,5], mins:45, bw:null, name:'', age:null, gender:'', color:'blush', goals:[], level:'start', comfort:'machines', pain:[]},
     places:[], curPlace:null, onboarded:false, setup:{step:'about', a:{quickSetup:true, units:'lb', color:'blush', goals:[], places:[], days:[1,3,5], mins:45, pain:[]}}, block:null, ex:{}, adj:{}, prep:{}, weekModes:{}, draft:null, levelDismiss:null,
-    weigh:{on:false, day:1, hide:false, list:[]}, coach:{note:''}, checkin:null, easeExtra:0, updatedAt:0};
+    weigh:{on:false, day:1, hide:false, list:[]}, coach:{note:''}, checkin:null, easeExtra:0, moves:{}, updatedAt:0};
 }
 // Account-scoped metadata and workout records share one device transaction.
 // No dependency or network access is needed for offline saves.
@@ -2830,6 +2863,7 @@ function rawSlots(key){
     if(Array.isArray(ord)&&ord.length){ const pos=r=>{ const i=ord.indexOf(r); return i<0?1000:i; }; refs=refs.map((r,i)=>[r,i]).sort((x,y)=>pos(x[0])-pos(y[0])||x[1]-y[1]).map(x=>x[0]); }
     const out=[], seen=new Set(); let g=0;
     for(const pk of refs){ const x=baseSlot(pk); if(!x||seen.has(x.id)) continue; seen.add(x.id); out.push(applyAdj({...x,g,label:String(g+1)})); g++; }
+    bwInsert(key,out,seen);
     return fitSlots(customPairs(key,out),true);
   }
   let refs = TPL[key] ? TPL[key].slots.map((_,i)=>`${key}.${i}`) : t.from.slice();
@@ -2852,6 +2886,7 @@ function rawSlots(key){
   for(const area of focusAreas()){ const fx=focusExtra(key,area,out); if(!fx||seen.has(fx.id)) continue; if(state.block&&!state.block.plan[fx.pk]) state.block.plan[fx.pk]=fx.id; const x=baseSlot(fx.pk,fx.id); if(!x) continue; seen.add(x.id);
     let at=out.length; for(let j=out.length-1;j>=0;j--){ if(['core','carry','iso'].includes(out[j].cfg.role)) at=j; else break; }
     out.splice(at,0,applyAdj({...x,g:0,focusFor:area})); }
+  bwInsert(key,out,seen);
   out.forEach((x,i)=>{ x.g=i; x.label=String(i+1); });
   return fitSlots(customPairs(key,out));
 }
@@ -2865,6 +2900,7 @@ function customPairs(key,out){
 }
 // One planned exercise before the workout is fitted to the time budget
 function baseSlot(pk,fid){
+  if(typeof pk==='string'&&pk.startsWith('mv.')) return bwSlot(pk.slice(3));
   const [k,i]=pk.split('.'), wAdd=k==='w'&&state.draft&&state.draft.adds&&state.draft.adds[pk], added=k==='x'&&addedSlot(pk), fxId=k==='fx'&&(planId(pk)||fid), slot=wAdd?wAdd.slot:added?added.slot:fxId&&EX[fxId]?focusSlotFor(fxId):TPL[k]&&TPL[k].slots[+i]; if(!slot||typeof slot!=='object') return null;
   const id=wAdd?wAdd.id:fxId||planId(pk)||(added&&added.id); if(!id || !EX[id]) return null;
   const cfg=cfgFor(slot), ps=placeSub(pk,id,cfg); if(ps==='') return null;
@@ -2957,7 +2993,7 @@ function target(slot){
   const ssFirst = cfg.ssLen && cfg.ssPos < cfg.ssLen-1;
   const t = {ex,cfg,lo,hi,unit,sets:cfg.sets,rest:ssFirst?0:cfg.rest,ss:!!cfg.ssLen,ssFirst,last:st.last||null,w:st.w??null,r:null,note:''};
   if(usesLoad(ex) && t.w==null){ t.sug = suggestW(ex,cfg); }
-  if(!usesLoad(ex)){ t.r = ex.mode==='P' ? lo : (st.r || lo); }
+  if(!usesLoad(ex)){ t.r = ex.mode==='P' ? lo : (cfg.mv&&cfg.custom ? lo : (st.r || lo)); }
   return t;
 }
 function applyProgression(slot, done, feel){
@@ -4688,8 +4724,8 @@ function renderApp(){
   if(['settings','equip','people','inbox'].includes(ui.tab)||(ui.tab==='weigh'&&ui.weighFrom==='settings'))settingsShortcut.setAttribute('aria-current','page');else settingsShortcut.removeAttribute('aria-current');
   settingsShortcut.querySelector('.tbadge')?.remove();
   if(nUnread)settingsShortcut.insertAdjacentHTML('beforeend',`<span class="tbadge" aria-hidden="true">${nUnread>99?'99+':nUnread}</span>`);
-  $('#tabs').innerHTML = TABS.map(([k,l])=>`<button data-action="tab" data-tab="${k}" ${ui.tab===k||((ui.tab==='workout'||ui.tab==='preview'||(ui.tab==='weigh'&&ui.weighFrom!=='settings'))&&k==='today')?'aria-current="page"':''}><span class="ticon">${ICONS[k]}</span><span>${l}</span></button>`).join('');
-  const v = ({today:renderToday, workout:renderFocus, preview:renderPreview, plan:renderPlan, library:renderLibrary, history:renderHistory, settings:renderSettings, people:renderPeople, inbox:renderInbox, weigh:renderWeigh, equip:renderEquipEdit}[ui.tab]||renderToday)();
+  $('#tabs').innerHTML = TABS.map(([k,l])=>`<button data-action="tab" data-tab="${k}" ${ui.tab===k||((ui.tab==='workout'||ui.tab==='preview'||(ui.tab==='weigh'&&ui.weighFrom!=='settings'))&&k==='today')||(ui.tab==='move'&&ui.mvFrom!=='settings'&&k==='plan')?'aria-current="page"':''}><span class="ticon">${ICONS[k]}</span><span>${l}</span></button>`).join('');
+  const v = ({today:renderToday, workout:renderFocus, preview:renderPreview, plan:renderPlan, library:renderLibrary, history:renderHistory, settings:renderSettings, people:renderPeople, inbox:renderInbox, weigh:renderWeigh, equip:renderEquipEdit, move:renderMove}[ui.tab]||renderToday)();
   $('#app').innerHTML = (coachMode && ui.tab!=='workout' && ui.tab!=='preview' ? coachBanner()+(coachMode.edit&&coachMode.edit.on?coachEditBar():'') : selfEditOn()&&ui.tab==='plan'?coachEditBar():'') + v;
   renderTimer(); setSync(); syncWake(); warmClock(); setupWorkoutPath(previousPathView); setupWorkoutDemo(previousDemo);
   if(document.getElementById('gclock')&&['run','gap'].includes(state.draft?.guide?.mode)){if(!gInt)gInt=setInterval(gTick,250);}else{clearInterval(gInt);gInt=null;}
@@ -4856,6 +4892,7 @@ function renderCoachPlan(){
   h+=`<section class="card stack coach-focus"><div class="row between"><h3>Focus areas</h3>${!edit?(focusHint||`<span class="small muted">${esc(focusLabel())}</span>`):''}</div>${edit?`${focusChips('setfocus',false)}${focusNotes()}`
     :coached?`<p class="small muted" style="margin:0">${esc(focusLabel())}${focusLocked()?' · set by your coach':''}</p>`
     :focusAreas().length?'':`<p class="tiny muted" style="margin:0">Balanced. Tap Edit plan to add up to two.</p>`}</section>`;
+  h+=mvPlanCard();
   h+=cardioPlanCard(edit, self, coached);
   h+=state.places.length>1?placeSwitch():`<div class="row between small plan-place"><span class="muted">Exercises for</span><span>${esc(curPlace().n)}</span></div>`;
   h+=`<section class="card coach-wlist"><h3 class="coach-wlist-title">${self?'Your workouts':'Workouts'}</h3>${edit?'<p class="tiny muted" style="margin:2px 0 0">Hold any workout or exercise, then drag to reorder. Tap a workout to change its exercises.</p>':`<p class="tiny muted" style="margin:2px 0 0">Workouts follow this order whenever ${self?'you train':'they train'}.</p>`}<div data-drop-list="w">`;
@@ -4907,9 +4944,9 @@ function renderLibrary(){
   };
   const hidden = LIB.filter(e=>!available(e)).length + PREP_LIB.filter(m=>!prepAvailable(m)).length;
   const gym = LIB.length + PREP_LIB.length - hidden;
-  const list = LIB.filter(e=>(ui.libShowAll||available(e)) && (!ui.libEasy||allowed(e)) && strengthOk(e));
+  const list = LIB.filter(e=>(ui.libShowAll||available(e)) && (!ui.libEasy||libLevelOk(e)) && strengthOk(e));
   const typeOrder=Object.keys(PREP_TYPE);
-  const prep = PREP_LIB.filter(m=>(ui.libShowAll||prepAvailable(m)) && prepMatch(m,F)).sort((a,b)=>typeOrder.indexOf(a.type)-typeOrder.indexOf(b.type)||a.t.localeCompare(b.t));
+  const prep = PREP_LIB.filter(m=>!EX[m.id.replace(/^prep-/,'')] && (ui.libShowAll||prepAvailable(m)) && prepMatch(m,F)).sort((a,b)=>typeOrder.indexOf(a.type)-typeOrder.indexOf(b.type)||a.t.localeCompare(b.t));
   const bodyOpts=Object.entries(LIB_BODY_ALL).map(([k,v])=>[k,v[0]]);
   const sel=(id,label,all,inner,v)=>`<select id="${id}" aria-label="${label}"${id==='libmove'?' style="grid-column:1/-1"':''}><option value="">${all}</option>${inner}</select>`;
   const filters=`<input class="search" id="libq" type="search" placeholder="Search exercises or muscles" value="${esc(F.q||'')}" aria-label="Search">
@@ -5065,7 +5102,9 @@ const EQ_ICON = {"rigstep": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"c
 /* ---------------- Setup wizard ---------------- */
 const SETUP_ORDER = ['about','goal','places','equip','routine','last','years','comfort','style','pain','cardio','schedule','result','week1'];
 const QUICK_SETUP_ORDER=['about','goal','places','equip','experience','pain','schedule','week1'];
-function setupSteps(a){ if(a.quickSetup && !(state.setup&&state.setup.edit)) return QUICK_SETUP_ORDER; return SETUP_ORDER.filter(k => k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true); }
+// Body-weight moves come right after limitations, then one level question per move picked.
+function withMoves(list,a){ const i=list.indexOf('pain'); if(i<0||(state.setup&&state.setup.edit&&!String(state.setup.edit).startsWith('mv'))) return list; return [...list.slice(0,i+1),'moves',...(a.mvPick||[]).filter(k=>BW_MOVES[k]).map(k=>'mv_'+k),...list.slice(i+1)]; }
+function setupSteps(a){ if(a.quickSetup && !(state.setup&&state.setup.edit)) return withMoves(QUICK_SETUP_ORDER,a); return withMoves(SETUP_ORDER.filter(k => k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true),a); }
 function computeLevel(a){
   if(a.routine!=='yes' || a.last==='more6') return 'start';
   if(a.last==='1to6') return a.comfort==='learning' ? 'start' : 'back';
@@ -5120,6 +5159,7 @@ function setupValid(step,a){
   if(step==='style') return !!a.tstyle;
   if(step==='pain') return a.pain.length>0 || a.painNone;
   if(step==='schedule') return a.flex || a.days.length>=2;
+  if(step.startsWith('mv_')) return !!(a.mvLvl&&a.mvLvl[step.slice(3)]);
   return true;
 }
 function levelRows(L,a){
@@ -5156,6 +5196,7 @@ function applySetup(a){
     if(!a.cstyle && !s.cardio){ a.cstyle='walk'; a.cjog='none'; s.cardio={style:'walk',jog:'none',after:0,adj:0,checks:0}; }
   }
   if(a.cstyle && a.cjog) s.cardio=Object.assign(s.cardio||{}, {style:a.cstyle, jog:a.cjog, adj:(s.cardio&&s.cardio.jog===a.cjog)?(s.cardio.adj||0):0});
+  if(a.mvTouched || (state.setup && state.setup.step && setupSteps(a).includes('moves') && setupSteps(a).indexOf(state.setup.step)>setupSteps(a).indexOf('moves'))) mvSetFromAnswers(a.mvPick||[], a.mvLvl||{});
 }
 function buildPlanFromSetup(){
   const prev = state.block && state.block.plan;
@@ -5211,6 +5252,12 @@ function renderSetup(){
         + (a.places.length>1?`<div class="tabs2">${a.places.map(p=>`<button data-action="sutab" data-v="${p.k}" class="${p.k===tab.k?'on':''}">${esc(PLACE_TYPES[p.k].n)} · ${p.eq.length}</button>`).join('')}</div>`:'')
         + eqGrid(tab.eq,'sueq')+next();
     }
+  } else if(step==='moves'){
+    const eq=new Set(a.places.flatMap(p=>p.eq)); a.mvPick=(a.mvPick||[]).filter(k=>mvEquipOk(k,eq));
+    b=`<h1>Any body-weight moves you want in your plan?</h1><p class="lead">Optional. Pick any, whether you’re working toward your first one or already doing sets.</p>`+mvPickOpts(a.mvPick,eq,a.pain,'sumv')+next(a.mvPick.length?'Next':'Skip');
+  } else if(step.startsWith('mv_')){
+    const k=step.slice(3), m=BW_MOVES[k];
+    b=`<h1>How are your ${esc(m.one)} right now?</h1><p class="lead">Pick the hardest one you can do today. We’ll start you there and move you up as you get stronger.</p>`+mvLevelOpts(k,(a.mvLvl||{})[k]||null,'sumvl')+next();
   } else if(step==='experience'){
     b=`<h1>What feels like your starting point?</h1><p class="lead">Choose the closest match. You can change your level in Settings.</p>`
       + LEVEL_ORDER.map(k=>suOpt('sulevel',k,'',LEVELS[k].n,LEVELS[k].d,a.level===k)).join('')
@@ -5312,6 +5359,8 @@ function setupAction(act, b){
     case 'sueqedit': su.eqCustomize=!su.eqCustomize; break;
     case 'sueqconfirm': { const p=a.places.find(p=>p.k===su.tab)||a.places[0]; if(p) p.confirmed=true; break; }
     case 'suquickcomfort': a.comfort=b.dataset.v; break;
+    case 'sumv': { const k=b.dataset.k; a.mvTouched=true; a.mvPick=a.mvPick||[]; if(!mvEquipOk(k,new Set(a.places.flatMap(p=>p.eq)))){ toast(BW_MOVES[k].needTxt+' Add one in your equipment.'); return; } const ix=a.mvPick.indexOf(k); if(ix>=0) a.mvPick.splice(ix,1); else a.mvPick.push(k); break; }
+    case 'sumvl': a.mvLvl=a.mvLvl||{}; a.mvLvl[b.dataset.k]=b.dataset.v; break;
     case 'sueq': case 'sueqall': {
       const tab=a.places.find(p=>p.k===su.tab)||a.places[0]; if(!tab) return;
       tab.confirmed=false;
@@ -5839,7 +5888,7 @@ function renderFocus(){
   const label = `Exercise ${gi+1} of ${gs.length}`;
   const secs = tg.unit==='sec', goal = (load?`${tg.lo}–${tg.hi} reps`:`${tg.r} ${tg.unit}`)+per;
   return `<div class="focus demo-first">${fTop(d,slots,label)}
-    <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc((EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div>${s.placeFrom?`<div class="tiny muted">Instead of ${esc(EX[s.placeFrom].n)}, since you’re at ${esc(curPlace().n.toLowerCase())}</div>`:''}</div>
+    <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc(bwLabel(s)||(EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div>${s.placeFrom?`<div class="tiny muted">Instead of ${esc(EX[s.placeFrom].n)}, since you’re at ${esc(curPlace().n.toLowerCase())}</div>`:''}</div>
     ${workoutHero(ex,s.pk)}
     <section class="card acard"><div class="ach"><b>Set ${kk+1+wuN}${pair?String.fromCharCode(65+pair.moves.findIndex(move=>move.pk===s.pk)):''} <span>of ${sets.length+wuN}</span></b><span class="goal">${goal}</span></div>
       <div class="asteps">${load?stepper(s.pk,kk,'w',cur.w,(ex.mode==='B'?'+':'')+state.settings.units+each,'Weight'):''}${stepper(s.pk,kk,'r',cur.r,secs?'sec':'',secs?'Seconds':'Reps')}</div>
@@ -6039,7 +6088,7 @@ function exInfo(id, pk){
     return;
   }
   modal(`<div><div class="eyebrow">How to do it</div><h2>${esc(ex.n)}</h2>
-      ${ex.uni?'<div class="small" style="margin-top:6px">One side at a time</div>':''}${eqLabelList(ex).length?`<div class="small muted" style="margin-top:6px">You’ll need: ${esc(eqLabelList(ex).join(', '))}</div>`:''}</div>
+      ${ex.uni?'<div class="small" style="margin-top:6px">One side at a time</div>':''}${eqLabelList(ex).length?`<div class="small muted" style="margin-top:6px">You’ll need: ${esc(eqLabelList(ex).join(', '))}</div>`:''}${mvHowToLine(ex.id)}</div>
     ${painWarningCard(ex)}${hiddenBanner(id)}
     <div class="exercise-guide-mount"></div>
     ${med&&med.video?`<div class="exmedia"><video src="${med.video}" controls playsinline muted loop></video></div>`:''}
@@ -6382,6 +6431,196 @@ function cardioFeel(v){
   const after=cLevel();
   toast(after>before?'Got it. Next time your cardio steps up a little.':after<before?'Got it. Next time it’ll be a bit easier.':'Great, we’ll keep it here.');
 }
+
+/* ---------------- Body-weight moves (Dec 2026) ----------------
+   Optional moves a person adds to their plan: pull-ups, chin-ups, push-ups, dips, hanging leg raises and
+   single-leg squats. Each has steps from a first easy version to sets of the real move; people who can
+   already do sets start at the last step, where it is a regular exercise (add reps, then weight).
+   state.moves[key] = {step (1-based), hits (workouts on target in a row), auto (false: coach moves them), prev, movedAt}.
+   A step moves up on its own after the target is hit in 2 workouts in a row. Early steps (hangs and holds) are
+   added to the workout; later steps replace a move that trains the same muscles only when time runs short. */
+const MV_HITS=2;
+const BW_MOVES={
+  pull:{n:'Pull-ups', one:'pull-ups', slot:'pull_v', kinds:['pull','upper','full'], early:3, need:'dead-hang', needTxt:'Needs a pull-up bar.',
+    harder:['weighted-pull-up','archer-pull-up','commando-pull-up','l-sit-pull-up','band-assisted-archer-pull-up'],
+    steps:[{ids:['dead-hang'],goal:30,label:'Dead hang'},{ids:['scap-pull-ups'],goal:10,label:'Scapular pull-ups'},{ids:['flexed-arm-hang'],goal:20,label:'Flexed-arm hang'},
+      {ids:['negative-pull-up'],goal:3,label:'Slow negatives',note:'lowering for 5 sec'},{ids:['band-assisted-pull-up','assisted-pull-up-machine'],goal:5,label:'Assisted pull-ups'},
+      {ids:['pull-up'],goal:2,label:'Pull-ups'},{ids:['pull-up'],goal:5,label:'Pull-ups'},{ids:['pull-up'],goal:8,label:'Pull-ups'}],
+    levels:[['Hanging from a bar is hard','Holding on for 30 seconds is tough',1],['I can hang, but can’t pull up','Hanging for 30 seconds is OK',3],['I can hold at the top, or lower slowly','After jumping or stepping up to the bar',4],['I can do 1 or 2','On my own, no help',6],['I can do 3 to 5','',7],['I can do 6 or more','We’ll add them as a regular exercise',8]]},
+  chin:{n:'Chin-ups', one:'chin-ups', slot:'pull_v', kinds:['pull','upper','full'], early:3, need:'dead-hang', needTxt:'Needs a pull-up bar.', harder:['weighted-pull-up'],
+    steps:[{ids:['dead-hang'],goal:30,label:'Dead hang'},{ids:['scap-pull-ups'],goal:10,label:'Scapular pull-ups'},{ids:['flexed-arm-hang'],goal:20,label:'Flexed-arm hang',note:'palms facing you'},
+      {ids:['negative-chin-up'],goal:3,label:'Slow negatives',note:'lowering for 5 sec'},{ids:['band-assisted-chin-up','assisted-pull-up-machine'],goal:5,label:'Assisted chin-ups'},
+      {ids:['chin-up'],goal:2,label:'Chin-ups'},{ids:['chin-up'],goal:5,label:'Chin-ups'},{ids:['chin-up'],goal:8,label:'Chin-ups'}],
+    levels:[['Hanging from a bar is hard','Holding on for 30 seconds is tough',1],['I can hang, but can’t pull up','Hanging for 30 seconds is OK',3],['I can hold at the top, or lower slowly','After jumping or stepping up to the bar',4],['I can do 1 or 2','On my own, no help',6],['I can do 3 to 5','',7],['I can do 6 or more','We’ll add them as a regular exercise',8]]},
+  push:{n:'Push-ups', one:'push-ups', slot:'push_h', kinds:['push','upper','full'], early:3, harder:['deficit-push-up','weighted-push-up','feet-on-box-decline-push-up'],
+    steps:[{ids:['wall-push-up'],goal:15,label:'Wall push-ups'},{ids:['counter-push-up'],goal:12,label:'Counter push-ups'},{ids:['bench-push-up'],goal:12,label:'Bench push-ups'},
+      {ids:['negative-push-up'],goal:5,label:'Slow negatives',note:'lowering for 3 sec'},{ids:['push-up'],goal:3,label:'Push-ups'},{ids:['push-up'],goal:8,label:'Push-ups'},{ids:['push-up'],goal:15,label:'Push-ups'}],
+    levels:[['Against a wall','Floor push-ups aren’t there yet',1],['With hands on a counter or bench','',3],['1 to 5 from the floor','',5],['6 to 15 from the floor','',6],['More than 15','We’ll add them as a regular exercise',7]]},
+  dip:{n:'Dips', one:'dips', slot:'tri', kinds:['push','upper','full'], early:1, need:'dip-support-hold', needTxt:'Needs dip bars.', pain:'shoulders', harder:['weighted-dip'],
+    steps:[{ids:['dip-support-hold'],goal:30,label:'Support hold'},{ids:['negative-dip'],goal:3,label:'Slow negatives',note:'lowering for 5 sec'},{ids:['assisted-dip-machine'],goal:8,label:'Assisted dips'},
+      {ids:['dip'],goal:3,label:'Dips'},{ids:['dip'],goal:8,label:'Dips'},{ids:['dip'],goal:12,label:'Dips'}],
+    levels:[['I can’t hold myself up on the bars yet','Or I haven’t tried',1],['I can hold myself up for 30 seconds','But can’t dip down and back up',2],['I use the assisted dip machine','Or a band',3],['I can do 1 to 5','On my own, no help',4],['I can do 6 or more','We’ll add them as a regular exercise',6]]},
+  legraise:{n:'Hanging leg raises', one:'hanging leg raises', slot:'core', kinds:['pull','upper','full','legs','push'], early:1, need:'hanging-knee-raise', needTxt:'Needs a pull-up bar.', harder:['toes-to-bar','hanging-windshield-wiper'],
+    steps:[{ids:['lying-leg-raise'],goal:12,label:'Lying leg raises'},{ids:['hanging-knee-raise'],goal:10,label:'Hanging knee raises'},{ids:['hanging-leg-raise'],goal:5,label:'Hanging leg raises'},{ids:['hanging-leg-raise'],goal:10,label:'Hanging leg raises'}],
+    levels:[['Lying leg raises are hard','',1],['I can do 10 lying leg raises','',2],['I can do 10 hanging knee raises','',3],['I can do 10 straight-leg hanging raises','We’ll add them as a regular exercise',4]]},
+  slsquat:{n:'Single-leg squats', one:'single-leg squats', slot:'sl_knee', kinds:['legs','full'], early:2, pain:'knees', harder:[],
+    steps:[{ids:['bodyweight-split-squat'],goal:10,label:'Split squats'},{ids:['bodyweight-step-up'],goal:10,label:'Step-ups'},{ids:['single-leg-box-squat'],goal:8,label:'Single-leg squat to a high box'},
+      {ids:['pistol-squat-to-bench'],goal:8,label:'Single-leg squat to a bench'},{ids:['assisted-single-leg-squat'],goal:5,label:'Single-leg squat holding a post'},{ids:['single-leg-squat'],goal:5,label:'Single-leg squats'}],
+    levels:[['Split squats are hard','',1],['I can do 10 step-ups on each leg','',3],['I can sit to a bench on one leg','',5],['I can do a full single-leg squat','We’ll add them as a regular exercise',6]]},
+};
+const MV_ORDER=['pull','chin','push','dip','legraise','slsquat'];
+// New exercises that only belong in a body-weight progression (the plan never picks them on its own).
+const BW_ONLY=new Set(['dead-hang','scap-pull-ups','flexed-arm-hang','negative-pull-up','band-assisted-pull-up','pull-up','negative-chin-up','band-assisted-chin-up','wall-push-up','counter-push-up','bench-push-up','negative-push-up','push-up','dip-support-hold','negative-dip','dip','lying-leg-raise','bodyweight-split-squat','bodyweight-step-up','single-leg-box-squat','assisted-single-leg-squat','single-leg-squat']);
+// Added without a demonstration; the owner adds 2D demonstrations later.
+const BW_NODEMO=new Set([...BW_ONLY].filter(id=>!['dead-hang','scap-pull-ups'].includes(id)));
+function mvOn(k){ return !!(state&&state.moves&&state.moves[k]&&BW_MOVES[k]); }
+function mvKeys(){ return MV_ORDER.filter(mvOn); }
+function bwCur(k){ const m=BW_MOVES[k], n=+(state.moves[k]||{}).step||1; return Math.max(1,Math.min(m.steps.length,n)); }
+function mvLast(k){ return bwCur(k)>=BW_MOVES[k].steps.length; }
+function mvGoalTxt(k,n){ const st=BW_MOVES[k].steps[n-1], ex=EX[st.ids[0]], t=ex&&ex.mode==='T'; return `3 × ${st.goal}${t?' sec':''}${st.note?', '+st.note:''}`; }
+function mvStepName(k,n){ return BW_MOVES[k].steps[n-1].label; }
+function mvEqSet(){ return placeEq(state.curPlace||homeBase()); }
+function bwStepId(k,n,eqset){ if(!mvOn(k)) return null; n=n||bwCur(k); const st=BW_MOVES[k].steps[n-1], eq=eqset||mvEqSet(); return st.ids.find(id=>EX[id]&&hasEq(EX[id],eq))||null; }
+// Can they do this move anywhere they train? (bar or dip bars)
+function mvEquipOk(k,eqset){ const m=BW_MOVES[k]; if(!m.need) return true; const eq=eqset||new Set((state.places||[]).flatMap(p=>p.eq)); return hasEq(EX[m.need],eq); }
+function bwSlot(k){
+  if(!mvOn(k)||!state.block) return null;
+  const m=BW_MOVES[k], n=bwCur(k), id=bwStepId(k); if(!id) return null;
+  const ex=EX[id], timed=ex.mode==='T';
+  let cfg={...cfgFor({s:m.slot,role:'main2'})};
+  if(n<m.steps.length) cfg={...cfg, sets:3, lo:m.steps[n-1].goal, hi:m.steps[n-1].goal, rest:timed?60:90, unit:timed?'sec':undefined, custom:true};
+  cfg.mv=k;
+  return {pk:'mv.'+k, cfg, id};
+}
+function tplRefs(w){ return TPL[w]?TPL[w].slots.map((_,i)=>`${w}.${i}`):(DERIVED[w]?DERIVED[w].from:[]); }
+// Which workouts of the week include the move: the ones that already train that pattern (up to 2), else one that fits.
+function mvDays(k){ const m=BW_MOVES[k], keys=weekKeys();
+  const has=keys.filter(w=>tplRefs(w).some(r=>{ const [a,i]=r.split('.'); return TPL[a]&&TPL[a].slots[+i]&&TPL[a].slots[+i].s===m.slot; }));
+  return (has.length?has:keys.filter(w=>m.kinds.includes((tplOf(w)||{}).kind))).slice(0,2); }
+function bwInsert(key,out,seen){
+  const keys=mvKeys(); if(!keys.length) return;
+  let added=false;
+  for(const k of keys){
+    if(!mvDays(k).includes(key)) continue;
+    const x=bwSlot(k); if(!x||seen.has(x.id)) continue;
+    seen.add(x.id); const s=applyAdj({...x,g:0,label:'1'}); s.mv=k;
+    // First, while fresh (after a jump if the workout has one)
+    let at=0; while(at<out.length&&out[at].cfg.role==='jump') at++;
+    out.splice(at,0,s); added=true;
+    // Later steps are real work for those muscles: if time runs short, they take the place of a move for the same muscles
+    if(bwCur(k)>BW_MOVES[k].early && liftSec(finalize(out))>budget().lift*60+30){
+      const ai=out.findIndex(y=>y!==s&&!y.mv&&y.cfg.s===BW_MOVES[k].slot); if(ai>=0){ seen.delete(out[ai].id); out.splice(ai,1); } }
+  }
+  if(added) out.forEach((x,i)=>{ x.g=i; x.label=String(i+1); });
+}
+function bwLabel(slot){ const k=slot&&slot.cfg&&slot.cfg.mv; if(!k||!mvOn(k)||mvLast(k)) return ''; return `${BW_MOVES[k].n} · Step ${bwCur(k)} of ${BW_MOVES[k].steps.length}`; }
+// After a completed workout: count workouts on target and move up after 2 in a row.
+function bwAfterWorkout(slots,d){
+  const notes=[]; if(coachMode||!state.moves) return notes;
+  for(const s of slots){
+    const k=s.cfg&&s.cfg.mv; if(!k||!mvOn(k)||s.sub) continue;
+    const m=BW_MOVES[k], st=state.moves[k], n=bwCur(k); if(n>=m.steps.length||s.id!==bwStepId(k)) continue;
+    const done=(d.sets[s.pk]||[]).filter(x=>x.done&&+x.r>0), hit=done.length>=3&&done.every(x=>+x.r>=m.steps[n-1].goal);
+    st.hits=hit?(+st.hits||0)+1:0;
+    if(hit&&st.hits>=MV_HITS&&st.auto!==false){ st.prev=n; st.step=n+1; st.hits=0; st.movedAt=new Date().toISOString(); notes.push({k,moved:true,from:n,to:n+1}); }
+    else notes.push({k,hit,hits:st.hits,step:n});
+  }
+  return notes;
+}
+function bwRecap(notes){
+  return (notes||[]).map(x=>{ const m=BW_MOVES[x.k], N=m.steps.length;
+    if(x.moved) return `<section class="card acard"><div class="ach"><b>${esc(m.n)}</b><span class="goal">Moved up</span></div>
+      <div class="asection" style="border-top:0;padding-top:0"><b>Step ${x.to} of ${N}: ${esc(mvStepName(x.k,x.to))}</b><div class="small muted">You hit ${esc(mvGoalTxt(x.k,x.from))} two workouts in a row. Next time: ${esc(x.to>=N?'a regular exercise. Add reps, then weight.':mvGoalTxt(x.k,x.to))}</div></div>
+      <div class="row" style="gap:8px;margin-top:4px"><button class="btn sm" data-action="mvstay" data-k="${x.k}">Stay on step ${x.from}</button><button class="btn sm ghost" data-action="mvopen" data-k="${x.k}">See all steps</button></div></section>`;
+    const auto=state.moves[x.k].auto!==false;
+    return `<section class="card acard"><div class="ach"><b>${esc(m.n)}</b><span class="goal">Step ${x.step} of ${N}</span></div>
+      <div class="astats"><div><b>${esc(mvGoalTxt(x.k,x.step).split(',')[0])}</b><span>${esc(mvStepName(x.k,x.step))}</span></div><div><b>${x.hits} of ${MV_HITS}</b><span>Workouts on target</span></div></div>
+      <div class="anote small">${x.hit?(auto?`Hit it again next time and you move up to ${esc(mvStepName(x.k,x.step+1))}.`:'Your coach will move you up.'):'Not quite on target this time. Keep at it.'}</div></section>`; }).join('');
+}
+// Plan tab card
+function mvRow(k,first){ const m=BW_MOVES[k], n=bwCur(k), last=n>=m.steps.length;
+  const sub=!mvEquipOk(k)?m.needTxt:last?`In your plan · ${esc(mvStepName(k,n))}, adding reps`:`Step ${n} of ${m.steps.length} · ${esc(mvStepName(k,n))}`;
+  return `<button class="row between" data-action="mvopen" data-k="${k}" style="width:100%;flex-wrap:nowrap;padding:10px 0;background:none;border:0;${first?'':'border-top:1px solid var(--line);'}color:inherit;font:inherit;text-align:left"><span><b>${esc(m.n)}</b><br><span class="tiny muted">${sub}</span></span><span style="color:var(--accent);font-size:var(--text-xl)" aria-hidden="true">›</span></button>`; }
+function mvPlanCard(){ const ks=mvKeys(); if(!ks.length) return '';
+  return `<section class="card stack mv-card" style="gap:0"><h3 style="margin-bottom:4px">Body-weight moves</h3>${ks.map((k,i)=>mvRow(k,!i)).join('')}</section>`; }
+// One move's page: the steps and controls
+function renderMove(){
+  const k=ui.mvKey; if(!mvOn(k)){ ui.tab='plan'; return renderPlan(); }
+  const m=BW_MOVES[k], n=bwCur(k), N=m.steps.length, last=n>=N, st=state.moves[k], ro=!!coachMode;
+  const rows=m.steps.map((x,i)=>{ const j=i+1, mk=j<n?'d':j===n?'c':'', id=bwStepId(k,j)||x.ids[0];
+    return `<button class="row" data-action="exinfo" data-id="${id}" style="width:100%;flex-wrap:nowrap;gap:12px;padding:10px 0;background:none;border:0;${i?'border-top:1px solid var(--line);':''}color:inherit;font:inherit;text-align:left"><span class="fmark ${mk}">${mk==='d'?'✓':j}</span><span style="flex:1;min-width:0"><b${j===n?' style="color:var(--accent)"':''}>${esc(x.label)}</b><br><span class="tiny muted">${j===N?'Then: adding reps, then weight':'Move up at '+esc(mvGoalTxt(k,j))}</span></span>${j===n?'<span class="small" style="color:var(--accent);font-weight:700">Now</span>':''}<span style="color:var(--accent);font-size:var(--text-xl)" aria-hidden="true">›</span></button>`; }).join('');
+  const now=last?`<section class="card stack"><div class="row between"><b>Now</b><span class="small muted">Regular exercise</span></div><p class="small muted" style="margin:0">Like your other exercises: add reps each week, then weight.</p>${ro?'':`<div class="row" style="gap:8px"><button class="btn sm" data-action="mvdown" data-k="${k}">Go back a step</button></div>`}</section>`
+    :`<section class="card stack"><div class="row between"><b>This step</b><span class="small muted">${+st.hits||0} of ${MV_HITS} workouts on target</span></div><p class="small muted" style="margin:0">${st.auto===false?`Your coach moves you up from here.`:`Hit ${esc(mvGoalTxt(k,n))} in ${MV_HITS} workouts in a row and you move up to ${esc(mvStepName(k,n+1))} on your own.`}</p>
+      ${ro?'':`<div class="row" style="gap:8px">${n>1?`<button class="btn sm" data-action="mvdown" data-k="${k}">Go back a step</button>`:''}<button class="btn sm" data-action="mvup" data-k="${k}">Move up now</button></div>`}</section>`;
+  const warn=!mvEquipOk(k)?`<p class="small muted" style="margin:0">${esc(m.needTxt)} None in your equipment, so it’s not in your workouts. <button class="linkbtn" data-action="settingspage" data-v="places">Add equipment</button></p>`:'';
+  return `<section class="stack settings-heading" style="gap:8px"><button class="btn ghost sm settings-back" data-action="mvback">‹ ${ui.mvFrom==='settings'?'Goals':'Plan'}</button><h1 tabindex="-1">${esc(m.n)}</h1><p class="small muted">${last?'In your plan · '+esc(mvStepName(k,n)):`Step ${n} of ${N} · ${esc(mvStepName(k,n))}`}</p>${warn}</section>
+    ${now}<section class="card stack" style="gap:0">${rows}</section>
+    ${ro?'':`<button class="btn ghost block" data-action="mvremove" data-k="${k}">Remove ${esc(m.one)} from my plan</button>`}`;
+}
+// Settings › Goals
+function mvSettings(){ const eq=new Set((state.places||[]).flatMap(p=>p.eq));
+  return `<section class="card stack settings-fields"><b>Body-weight moves</b><p class="tiny muted" style="margin:0">Optional. Pick any you want in your plan, whether you’re working toward your first one or already doing sets.</p>
+    <div class="chips">${MV_ORDER.map(k=>{ const on=mvOn(k), ok=mvEquipOk(k,eq); return `<button class="painchip ${on?'on':''}" data-action="mvchip" data-k="${k}" aria-pressed="${on}" ${!ok&&!on?'aria-disabled="true" style="opacity:.55"':''}>${esc(BW_MOVES[k].n)}</button>`; }).join('')}</div>
+    ${mvKeys().length?`<div>${mvKeys().map((k,i)=>mvRow(k,false)).join('')}</div>`:''}</section>`; }
+// Level question (setup, pop-up and Settings)
+function mvLevelOpts(k,cur,act){ const m=BW_MOVES[k];
+  return m.levels.concat([['Not sure','Start me at the beginning',1]]).map(([t,d,n],i)=>{ const v=i===m.levels.length?'u':String(n), sel=cur===v; return `<button class="opt ${sel?'sel':''}" data-action="${act}" data-k="${k}" data-v="${v}" aria-pressed="${sel}"><span class="ic">${i===m.levels.length?'?':i+1}</span><span style="flex:1"><b>${esc(t)}</b>${d?`<span class="d">${esc(d)}</span>`:''}</span><span class="tkb">${sel?'✓':''}</span></button>`; }).join(''); }
+function mvPickOpts(picked,eq,pain,act){
+  return MV_ORDER.map((k,i)=>{ const m=BW_MOVES[k], ok=mvEquipOk(k,eq), sel=picked.includes(k);
+    if(!ok) return `<button class="opt" data-action="${act}" data-k="${k}" aria-disabled="true" style="opacity:.55"><span class="ic">${i+1}</span><span style="flex:1"><b>${esc(m.n)}</b><span class="d">${esc(m.needTxt)} None in your equipment.</span></span><span class="tkb"></span></button>`;
+    const warn=m.pain&&(pain||[]).includes(m.pain)?`<span class="d" style="color:var(--warn);font-weight:700;margin-top:4px">You marked ${esc(PAIN[m.pain].n.toLowerCase())}. ${esc(m.n)} can bother them. We’ll start you easy, and you can remove them anytime.</span>`:'';
+    return `<button class="opt ${sel?'sel':''}" data-action="${act}" data-k="${k}" aria-pressed="${sel}"><span class="ic">${i+1}</span><span style="flex:1"><b>${esc(m.n)}</b>${warn}</span><span class="tkb">${sel?'✓':''}</span></button>`; }).join('');
+}
+function mvStepFromLevel(k,v){ return v==='u'?1:Math.max(1,Math.min(BW_MOVES[k].steps.length,+v||1)); }
+function mvSetFromAnswers(pick,lvls){ const old=state.moves||{}, next={};
+  for(const k of pick){ if(!BW_MOVES[k]) continue; next[k]=old[k]&&!lvls[k]?old[k]:{step:mvStepFromLevel(k,lvls[k]),hits:0,auto:old[k]&&old[k].auto===false?false:true}; }
+  for(const k of Object.keys(old)) if(!next[k]){ state.movesPast=state.movesPast||{}; state.movesPast[k]=old[k]; }
+  state.moves=next; state.settings.movesAsked=true; }
+// Library: "Only moves that fit your level" follows their step
+function bwLevelOk(e){ let res;
+  for(const k of MV_ORDER){ const m=BW_MOVES[k], idx=m.steps.findIndex(x=>x.ids.includes(e.id)), harder=m.harder.includes(e.id); if(idx<0&&!harder) continue;
+    if(mvOn(k)){ const n=bwCur(k), ok=harder?n>=m.steps.length:idx+1<=n+1; if(ok) return true; res=false; }
+    else if(idx>=0&&idx<m.early) return true; }
+  return res; }
+function libLevelOk(e){ const r=bwLevelOk(e); return r===undefined?(BW_ONLY.has(e.id)?false:allowed(e)):r; }
+// How to: which step this exercise is
+function mvStepOf(id){ for(const k of mvKeys()){ const i=BW_MOVES[k].steps.findIndex(x=>x.ids.includes(id)); if(i>=0) return {k,n:i+1}; } return null; }
+function mvHowToLine(id){ const f=mvStepOf(id); if(!f) return ''; const m=BW_MOVES[f.k];
+  return `<div class="small" style="margin-top:4px"><b>${esc(m.n)} · Step ${f.n} of ${m.steps.length}</b> · <button class="linkbtn" data-action="mvopen" data-k="${f.k}">See all steps</button></div>`; }
+// Swap during a workout: the easier and harder step first. Today only; the step stays the same.
+function mvSwapGroup(L,row){ const k=(L.pk||'').startsWith('mv.')?L.pk.slice(3):null; if(!L.inW||!k||!mvOn(k)) return '';
+  const n=bwCur(k), items=[]; const ez=n>1&&bwStepId(k,n-1), hd=n<BW_MOVES[k].steps.length&&bwStepId(k,n+1);
+  if(ez&&ez!==L.cur) items.push(ez); if(hd&&hd!==L.cur&&hd!==ez) items.push(hd); if(!items.length) return '';
+  return `<section class="swap-group"><div class="row between"><h3>${esc(BW_MOVES[k].n.replace(/s$/,''))} steps</h3></div><div class="swap-results">${items.map(id=>row(EX[id])).join('')}</div><p class="tiny muted" style="margin:6px 0 0">Today only. Your step stays the same.</p></section>`; }
+function mvRemoveSheet(k){ const m=BW_MOVES[k];
+  modal(`<div><h2 style="margin:0 0 6px">Remove ${esc(m.one)}?</h2><p class="small muted" style="margin:0">${esc(mvStepName(k,bwCur(k)))} comes out of your workouts. Your step is kept if you add ${esc(m.one)} again.</p></div>
+    <div class="stack" style="gap:8px"><button class="btn primary block" data-action="mvremoveok" data-k="${k}">Remove ${esc(m.one)}</button><button class="btn ghost block" data-action="closemodal">Cancel</button></div>`); }
+function mvAddSheet(k){ const m=BW_MOVES[k]; ui.mvAdd={k,v:null};
+  const pain=m.pain&&(state.settings.pain||[]).includes(m.pain)?`<p class="small" style="color:var(--warn);font-weight:700;margin:0">You marked ${esc(PAIN[m.pain].n.toLowerCase())}. ${esc(m.n)} can bother them. We’ll start you easy, and you can remove them anytime.</p>`:'';
+  modal(`<div><h2 style="margin:0 0 6px">How are your ${esc(m.one)} right now?</h2><p class="small muted" style="margin:0">Pick the hardest one you can do today.</p></div>${pain}<div class="stack" style="gap:8px">${mvLevelOpts(k,null,'mvaddlvl')}</div>`); }
+function mvAction(a,b){
+  const k=b.dataset.k;
+  switch(a){
+    case 'mvopen': ui.mvKey=k; ui.mvFrom=ui.tab==='settings'?'settings':'plan'; closeModal(); ui.tab='move'; render(); window.scrollTo(0,0); return true;
+    case 'mvback': ui.tab=ui.mvFrom==='settings'?'settings':'plan'; render(); window.scrollTo(0,0); return true;
+    case 'mvup': if(coachMode||!mvOn(k)) return true; { const st=state.moves[k]; if(bwCur(k)<BW_MOVES[k].steps.length){ st.prev=bwCur(k); st.step=bwCur(k)+1; st.hits=0; st.movedAt=new Date().toISOString(); } save(); render(); toast(`Moved up to ${mvStepName(k,bwCur(k))}`); } return true;
+    case 'mvdown': if(coachMode||!mvOn(k)) return true; { const st=state.moves[k]; if(bwCur(k)>1){ st.step=bwCur(k)-1; st.hits=0; } save(); render(); toast(`Back to ${mvStepName(k,bwCur(k))}`); } return true;
+    case 'mvstay': if(coachMode||!mvOn(k)) return true; { const st=state.moves[k]; if(st.prev){ st.step=st.prev; st.hits=0; delete st.prev; } save(); closeModal(); render(); toast(`Staying on ${mvStepName(k,bwCur(k))}`); } return true;
+    case 'mvremove': if(coachMode) return true; mvRemoveSheet(k); return true;
+    case 'mvremoveok': if(coachMode) return true; state.movesPast=state.movesPast||{}; state.movesPast[k]=state.moves[k]; delete state.moves[k]; save(); closeModal(); ui.tab=ui.mvFrom==='settings'?'settings':'plan'; render(); toast(`${BW_MOVES[k].n} removed`); return true;
+    case 'mvchip': if(coachMode) return true;
+      if(mvOn(k)){ ui.mvFrom='settings'; mvRemoveSheet(k); return true; }
+      if(!mvEquipOk(k)){ toast(`${BW_MOVES[k].needTxt} Add one in Places & equipment.`); return true; }
+      if(state.movesPast&&state.movesPast[k]){ state.moves[k]={...state.movesPast[k],hits:0}; delete state.movesPast[k]; state.settings.movesAsked=true; save(); render(); toast(`${BW_MOVES[k].n} added back at ${mvStepName(k,bwCur(k))}`); return true; }
+      mvAddSheet(k); return true;
+    case 'mvaddlvl': if(coachMode) return true; state.moves[k]={step:mvStepFromLevel(k,b.dataset.v),hits:0,auto:true}; state.settings.movesAsked=true; save(); closeModal(); render(); toast(`${BW_MOVES[k].n} added`); return true;
+    case 'cqmv': { ui.cq=ui.cq||{}; const p=ui.cq.mv=ui.cq.mv||[]; if(!mvEquipOk(k)){ toast(BW_MOVES[k].needTxt); return true; } const i=p.indexOf(k); if(i>=0) p.splice(i,1); else p.push(k); newQsPopup(); return true; }
+    case 'cqmvl': ui.cq=ui.cq||{}; ui.cq.mvl=ui.cq.mvl||{}; ui.cq.mvl[k]=b.dataset.v; newQsPopup(); return true;
+    case 'cqmvnone': ui.cq=ui.cq||{}; ui.cq.mv=[]; ui.cq.mvNone=!ui.cq.mvNone; newQsPopup(); return true;
+  }
+  return false;
+}
+
 // Questions used in setup, the one-time pop-up and Settings
 function cardioQs(cur, act1, act2){
   const on=cStyles(cur.style);
@@ -6405,6 +6644,12 @@ function styleQs(cur, act, opt){ return `<div class="stack" style="gap:8px"><b>W
 const NEW_QS = [
   {id:'style', missing:()=>(!state.settings.tstyle||state.settings.tstyleAuto) && needStyle(state.places), body:()=>`${state.settings.tstyleAuto?'<div class="small muted" style="margin-bottom:6px">You now have machines and free weights to choose from.</div>':''}${styleQs((ui.cq||{}).tstyle,'cqtstyle')}`, ready:()=>!!(ui.cq&&ui.cq.tstyle),
    save:()=>{ state.settings.tstyle=ui.cq.tstyle; delete state.settings.tstyleAuto; applyStylePref(); }},
+  {id:'moves', missing:()=>!state.settings.movesAsked, body:()=>{ const c=ui.cq||{}, pick=c.mv||[], eq=new Set((state.places||[]).flatMap(p=>p.eq));
+      return `<div class="stack" style="gap:8px"><b>Any body-weight moves you want in your plan?</b><span class="tiny muted" style="margin-top:-4px">Optional. Pick any, whether you’re working toward your first one or already doing sets.</span>${mvPickOpts(pick,eq,state.settings.pain,'cqmv')}
+        <button class="opt ${c.mvNone?'sel':''}" data-action="cqmvnone" aria-pressed="${!!c.mvNone}"><span style="flex:1"><b>None for now</b><span class="d">You can add them anytime in Settings › Goals.</span></span><span class="tkb">${c.mvNone?'✓':''}</span></button></div>
+        ${pick.map(k=>`<div class="stack" style="gap:8px;margin-top:12px"><b>How are your ${esc(BW_MOVES[k].one)} right now?</b>${mvLevelOpts(k,(c.mvl||{})[k]||null,'cqmvl')}</div>`).join('')}`; },
+   ready:()=>{ const c=ui.cq||{}, pick=c.mv||[]; return (pick.length>0&&pick.every(k=>(c.mvl||{})[k])) || (!pick.length&&!!c.mvNone); },
+   save:()=>{ const c=ui.cq||{}; mvSetFromAnswers(c.mv||[], c.mvl||{}); }},
   {id:'cardio', missing:()=>!state.settings.cardio, body:()=>cardioQs(ui.cq||{}, 'cqstyle','cqjog'), ready:()=>!!(ui.cq&&ui.cq.style&&ui.cq.jog),
    save:()=>{ state.settings.cardio={style:ui.cq.style,jog:ui.cq.jog,adj:0,checks:0}; }},
 ];
@@ -7592,6 +7837,7 @@ function settingsFields(){
   ${setting('preferences','appearance','Appearance',(COLORS[s.color||'blush']||COLORS.blush).n+' · '+(s.color==='noir'?'Always dark':({auto:'Match my phone',light:'Always light',dark:'Always dark'}[s.theme||'auto'])),appearance)}
   ${setting('training','goals','Goals',goals().map(g=>GOALS[g].n).join(' + '),`<p class="tiny muted" style="margin:0">Pick up to two. Changes your reps, rest and the “why your plan” note.</p>
     <div class="chips">${Object.entries(GOALS).map(([k,g])=>`<button class="painchip ${goals().includes(k)&&s.goals.includes(k)?'on':''}" data-action="setgoal" data-v="${k}">${g.n}</button>`).join('')}</div>`)}
+  ${ui.settingsPage==='goals'?mvSettings():''}
   ${setting('training','focus','Focus areas',focusLabel()+(focusLocked()?' · set by your coach':''),focusSettings())}
   ${setting('training','schedule','Schedule & workout length',`${nDays()} days${isFlex()?' (flexible)':''} · ${splitLabel()} · ${s.mins||45} min`,`
     <div class="seg wide" role="group" aria-label="Schedule type"><button data-action="setflex" data-v="0" aria-pressed="${!isFlex()}">Set days</button><button data-action="setflex" data-v="1" aria-pressed="${isFlex()}">My days change</button></div>
@@ -7674,6 +7920,7 @@ function planCode(){ const s=state.settings;
   function cardioCoachKey(st){ const c=st.cardio||{}; return JSON.stringify([c.after==null?null:+c.after, c.style||'walk']); }
 // Bring older saved data up to date
 function migrate(st){
+  if(st&&typeof st==='object'&&(!st.moves||typeof st.moves!=='object'||Array.isArray(st.moves))) st.moves={};
   if(!st) return st;
   if((st.v||1)<4){
     const old=st.settings||{};
@@ -7899,7 +8146,7 @@ function similarity(a,b){
   return ov*2 + (a.pl===b.pl?1:0) + (primeEq(a)===primeEq(b)?0.75:0) + (a.uni===b.uni?0.5:0) + (a.t===b.t?0.5:0) + (a.mode===b.mode?0.5:0);
 }
 // Any exercise can be swapped, including ones added to the plan (x.) or during the workout (w.) and focus moves (fx.) (owner, Nov 28, 2026).
-function swappablePk(pk){ const [k,i]=(pk||'').split('.'); return !!(TPL[k]?.slots[+i]||(k==='x'&&addedSlot(pk))||(k==='w'&&state.draft?.adds?.[pk])||(k==='fx'&&planId(pk))); }
+function swappablePk(pk){ const [k,i]=(pk||'').split('.'); if(k==='mv') return !!bwStepId(i); return !!(TPL[k]?.slots[+i]||(k==='x'&&addedSlot(pk))||(k==='w'&&state.draft?.adds?.[pk])||(k==='fx'&&planId(pk))); }
 function swapSheet(pk){
   if(!swappablePk(pk))return;
   const inW=!!(!coachMode&&ui.tab==='workout'&&state.draft?.sets[pk]);
@@ -7910,7 +8157,7 @@ function swapSheet(pk){
 function swapGroups(L){
   const cur=EX[L.cur],main=EXM[L.cur]?.p||[];
   const rank=e=>similarity(cur,e)+prefBonus(e)*2;
-  const pool=LIB.filter(e=>e.id!==L.cur&&available(e)&&allowed(e));
+  const pool=LIB.filter(e=>e.id!==L.cur&&available(e)&&allowed(e)&&!BW_ONLY.has(e.id));
   const similar=pool.filter(e=>e.slots.some(s=>cur.slots.includes(s))).sort((a,b)=>rank(b)-rank(a)||a.n.localeCompare(b.n));
   const ids=new Set(similar.map(e=>e.id));
   const same=pool.filter(e=>!ids.has(e.id)&&(EXM[e.id]?.p||[]).some(m=>main.includes(m))).sort((a,b)=>rank(b)-rank(a)||a.n.localeCompare(b.n));
@@ -7927,7 +8174,7 @@ function renderSwapPicker(){
   const group=(name,list,key)=>`<section class="swap-group"><div class="row between"><h3>${name}</h3>${list.length>3?`<button class="linkbtn tiny" data-action="swapmore" data-v="${key}" aria-expanded="${!!L[key]}">${L[key]?'Show less':'See more'}</button>`:''}</div><div class="swap-results">${list.slice(0,L[key]?list.length:3).map(row).join('')||'<p class="small muted" style="padding:12px">No close alternatives with your current equipment and preferences.</p>'}</div></section>`;
   let content;
   if(searching){const list=swapLibraryResults(L);content=`<div class="swap-filters"><label>Muscle<select id="swapbody"><option value="">All muscles</option>${optsHTML(Object.entries(LIB_BODY).map(([k,v])=>[k,v[0]]),L.body)}</select></label><label>Equipment<select id="swapeq"><option value="">All equipment</option>${optsHTML(LIB_EQ,L.eq)}</select></label></div><div class="row between"><span class="tiny muted" role="status">${list.length} ${L.q.trim()?'results':'exercises'}</span><button class="linkbtn tiny" data-action="swapsuggest">Suggested view</button></div><div class="swap-results">${list.slice(0,L.limit).map(row).join('')||'<p class="small muted" style="padding:16px">No exercises found. Try another name or clear your filters.</p>'}</div>${list.length>L.limit?'<button class="btn block" data-action="swapload">Show more exercises</button>':''}${L.body||L.eq?'<button class="linkbtn" data-action="swapclear">Clear filters</button>':''}`;
-  }else content=group('Suggested swaps',groups.similar,'moreSimilar')+group('Same muscles',groups.same,'moreSame')+'<button class="btn block swap-browse" data-action="swapbrowse">Browse all exercises <span aria-hidden="true">→</span></button>';
+  }else content=mvSwapGroup(L,row)+group('Suggested swaps',groups.similar,'moreSimilar')+group('Same muscles',groups.same,'moreSame')+'<button class="btn block swap-browse" data-action="swapbrowse">Browse all exercises <span aria-hidden="true">→</span></button>';
   modal(`<div><h2>Swap exercise</h2><p class="small muted" style="margin:6px 0 0">Replacing <b>${esc(EX[L.cur].n)}</b></p></div><label class="sr-only" for="swapq">Search all exercises</label><input class="search" id="swapq" type="search" placeholder="Search all exercises" value="${esc(L.q)}">${content}${L.inW&&state.draft.subs?.[L.pk]?`<button class="linkbtn" data-action="unsub" data-pk="${L.pk}">Back to ${esc(EX[planId(L.pk)].n)} for today</button>`:''}<button class="btn ghost block" data-action="closemodal">Cancel</button>`,{sheetClass:'swap-picker-sheet'});
 }
 function swapExerciseDetail(id){
@@ -8012,12 +8259,14 @@ function finishWorkout(){
       state.ex[s.id]=JSON.parse(JSON.stringify(d.progressBefore[s.id]));
       msg=applyProgression(s,done,feel);
     }
+    if(s.cfg&&s.cfg.mv&&s.cfg.custom&&mvOn(s.cfg.mv)) msg=`this step: ${mvGoalTxt(s.cfg.mv,bwCur(s.cfg.mv))}`;
     const tg0=target(s);
     entries.push({pk:s.pk, ex:s.id, name:EX[s.id].n, sets:done.map(x=>({w:x.w===''?null:+x.w, r:+x.r})), msg,
       plan:`${tg0.sets}×${usesLoad(tg0.ex)?tg0.lo+'–'+tg0.hi:tg0.r} ${tg0.unit}`, feel:(d.feel||{})[s.pk]||null, planned:(d.planned||{})[s.pk]||null,
       swap: s.placeFrom ? EX[s.placeFrom].n : (origId(s.pk) && s.id!==origId(s.pk) && EX[origId(s.pk)]) ? EX[origId(s.pk)].n : null, today:!!s.sub||!!s.placeFrom, place:s.placeFrom?curPlace().n:null, of:(d.sets[s.pk]||[]).length, ...((d.addedPks||[]).includes(s.pk)?{added:true}:{})});
   }
   if(!entries.length){ toast('Mark at least one set done first.'); return; }
+  const bwNotes=completion.status==='complete'?bwAfterWorkout(slots,d):[];
   const elapsed=(d.elapsedMs||0)+(d.partialSaved?0:Math.max(0,Date.now()-d.startedAt));
   const l={id:d.logId||newLogId(), date:previous?previous.date:new Date().toISOString(), updatedAt:Math.max(Date.now(),(previous&&previous.updatedAt||0)+1), units:state.settings.units, key:d.key, name:tplOf(d.key).name, block:d.block, week:d.week, mode:d.mode, dur:Math.round(elapsed/60000), entries, ...completion};
   if(completion.status==='complete'){ l.orderAdvanced=orderAdvanced; l.completedAt=new Date().toISOString(); if(d.block===state.block.n) l.week=weekNum(); }
@@ -8035,6 +8284,7 @@ function finishWorkout(){
     <section class="card acard"><div class="ach"><b>Your workout</b><span class="goal">${l.status==='partial'?'Partial':'Complete'}</span></div><div class="astats"><div><b>${l.completed} / ${l.planned}</b><span>Working sets</span></div><div><b>${l.dur} min</b><span>Workout time</span></div></div>
       ${l.status==='partial'?'<div class="small muted">Resume the remaining sets from Today. This does not count as a completed workout.</div>':''}
       <div class="anote small"><span role="status" data-workout-save-status>${esc(saveStatus()[2])}</span>${AUTH.user&&!AUTH.coach&&!coachMode?'<span>Your coach can see this workout after it syncs.</span>':''}</div></section>
+    ${bwRecap(bwNotes)}
     ${aFoot('<button type="button" class="btn primary fbig" data-action="closemodal">Done</button>')}
     <details class="workout-disclosure"><summary>Next targets</summary>${entries.map(e=>`<div class="asection"><b class="small">${esc(e.name)}</b><div class="small muted">${esc(e.msg)}</div></div>`).join('')}</details>
     </div>`,{sheetClass:'workout-sheet'});
@@ -8757,6 +9007,7 @@ document.addEventListener('click', async e=>{
   if(a==='suedit' && !state.setup && ui.editFromSettings) state.setup={step:'week1', a:prefillSetup()};
   if(a.startsWith('su') && a!=='subtoday' && state.setup){ if(a==='suresume'){ syncPausedSetup(); if(state.setup) state.setup.paused=false; save(); render(); window.scrollTo(0,0); return; } setupAction(a,b); return; }
   if(a[0]==='f' && fAction(a,b)) return;
+  if((a.startsWith('mv')||a.startsWith('cqmv')) && mvAction(a,b)) return;
   if(a[0]==='c' && cAction(a,b)) return;
   if((a[0]==='g'||a==='framp'||a==='frampskip'||a==='frampview'||a==='frampclose') && gAction(a,b)) return;
   switch(a){

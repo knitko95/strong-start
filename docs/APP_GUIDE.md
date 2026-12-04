@@ -146,6 +146,16 @@ Your name opens **Your profile** directly, with personal details and weigh-in pr
 
 Each option opens its controls directly. Changes save automatically; the save indicator distinguishes device storage from account sync. The Back button and browser Back/Forward retain menu position and focus. Opening Schedule from Plan returns to Plan; opening weigh-ins from your profile returns to your profile. Navigation changes no saved plan or history. Coach member-preview settings remain restricted and view-only except for the already-supported level changes.
 
+## Body-weight moves
+
+Setup asks, right after limitations, whether the person wants any body-weight moves in their plan: pull-ups, chin-ups, push-ups, dips, hanging leg raises or single-leg squats. Each one picked gets a "How are your ___ right now?" question. People who already finished setup see the same question once in the new-questions pop-up.
+
+Each move is a ladder of steps (for pull-ups: dead hang, scapular pull-ups, flexed-arm hang, slow negatives, assisted pull-ups, then sets of 2, 5 and 8). The answer sets the starting step; the strongest answer starts at the last step, where the move is a regular exercise that adds reps, then weight. A step moves up on its own after the target is hit in two completed workouts in a row; a swap for that workout does not count. The workout summary shows progress and offers **Stay on step N** after a move up.
+
+The move goes first in the workouts that already train that pattern (up to two a week). Early steps (hangs and holds) are added without removing anything; later steps take the place of a move for the same muscles only when the workout would run over time. Moves that need a pull-up bar or dip bars are greyed out when no place has them, and dips (shoulders) and single-leg squats (knees) show a warning when that limitation is picked.
+
+**Plan › Body-weight moves** and **Settings › Goals** open each move's page: the steps, **Go back a step**, **Move up now** and **Remove from my plan** (the step is kept if it's added back). In a workout, Swap lists the easier and harder step first, for that workout only. The library lists every step; "Only moves that fit your level" shows steps up to one past the current step. New step exercises have no demonstration yet. Coaches see the moves read-only in a member's app; coach controls and the coach check-in come later.
+
 ## Setup
 
 New users have eight screens: optional profile details, goals, training places, equipment confirmation, experience and equipment comfort, limitations, schedule, and first-week preview. Equipment presets show a compact selected list with **Change equipment** for the full checklist; every selected place must be confirmed. Age, body weight, and gender are behind an optional disclosure. Colors and detailed exercise/cardio preferences can be changed later in Settings. New plans initially use suitable exercises for the available equipment, a walking warm-up, and no additional cardio after lifting. A short first-workout guide appears on Today.
