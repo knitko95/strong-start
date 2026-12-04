@@ -144,8 +144,11 @@ async function seed(page,screen,theme='light'){
    await menuButton.click();
    const menu=page.locator('.workout-menu-sheet');
    const menuBox=await menu.boundingBox();
-   assert.equal(listBox.width,menuBox.width,'list and menu panels share a width');
-   assert.equal(listBox.y+listBox.height,menuBox.y+menuBox.height,'list and menu share the bottom edge');
+   assert(listBox.width>=menuBox.width,'the list has at least as much room as the menu');
+   assert.equal(listBox.y,menuBox.y,'both panels start at the same height');
+   assert(Math.abs(listBox.y-(menuButtonBox.y+menuButtonBox.height+8))<1,'the panels start directly below the header buttons');
+   assert(Math.abs(listBox.x+listBox.width-menuBox.x-menuBox.width)<1,'the panels align on the right');
+   assert(listBox.y+listBox.height<=height-11,'the list fits in the space below the buttons');
    await menu.getByRole('button',{name:'Close workout menu',exact:true}).click();
    await page.waitForFunction(()=>document.activeElement?.dataset.action==='fmore');
    await menuButton.click();

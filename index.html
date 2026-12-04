@@ -908,9 +908,11 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 
 .workout-overlay,.workout-panel-overlay{background:color-mix(in srgb,var(--bg) 40%,#0006)}
 .workout-overlay{padding:12px}
-.workout-panel-overlay{padding-inline:max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-right,0px))}
+.workout-panel-overlay{align-items:flex-start;justify-content:flex-end;padding-top:max(var(--workout-panel-top,12px),env(safe-area-inset-top,0px));padding-inline:max(var(--workout-panel-left,12px),env(safe-area-inset-left,0px)) max(var(--workout-panel-right,12px),env(safe-area-inset-right,0px))}
 .workout-info-sheet.sheet{border-radius:26px;padding:24px 22px calc(24px + var(--safe-bottom));max-width:520px;max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px));gap:18px;box-shadow:none}
-.sheet:is(.workout-menu-sheet,.workout-list-sheet){overflow:hidden;border-radius:24px 24px 0 0;max-width:520px;max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px));padding:20px clamp(16px,5vw,20px) calc(24px + var(--safe-bottom))}
+.sheet:is(.workout-menu-sheet,.workout-list-sheet){overflow:hidden;border-radius:24px;max-height:calc(var(--workout-panel-bottom,100dvh) - max(var(--workout-panel-top,12px),env(safe-area-inset-top,0px)) - 12px);padding:20px clamp(16px,5vw,20px) calc(20px + var(--safe-bottom))}
+.workout-menu-sheet.sheet{max-width:400px}
+.workout-list-sheet.sheet{max-width:520px}
 .workout-panel-body{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;overscroll-behavior:contain}
 .workout-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.workout-sheet-head h2{font-size:var(--title-lg);font-weight:600;line-height:1.15;margin:0}.workout-sheet-head .ficon{background:none;box-shadow:none;width:44px;height:44px;font-size:var(--title-md);font-weight:400}
 :is(.workout-menu-sheet,.workout-list-sheet) .workout-sheet-head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:0}
@@ -5726,6 +5728,25 @@ function fPairIntro(d,slots,pair){
 function workoutPanelMarkup(title,context,closeLabel,body,back=''){
   return `<div class="workout-sheet-head ${back?'workout-menu-subhead':''}">${back}<h2>${title}</h2><button type="button" class="ficon" data-action="closemodal" aria-label="${closeLabel}">×</button>${context?`<div class="small muted workout-panel-context">${esc(context)}</div>`:''}</div><div class="workout-panel-body">${body}</div>`;
 }
+function positionWorkoutPanel(){
+  const overlay=$('#modal')?.querySelector('.workout-panel-overlay');
+  if(!overlay) return;
+  const anchor=$('#app .workout-top-actions')?.getBoundingClientRect();
+  const viewport=window.visualViewport, viewTop=viewport?.offsetTop||0, viewLeft=viewport?.offsetLeft||0;
+  const viewHeight=viewport?.height||window.innerHeight, viewBottom=viewTop+viewHeight;
+  const viewRight=viewLeft+(viewport?.width||window.innerWidth);
+  const fitsBelow=anchor && anchor.bottom>=viewTop && viewBottom-anchor.bottom>=Math.min(160,viewHeight/2);
+  const top=fitsBelow?anchor.bottom+8:viewTop+12;
+  const right=anchor && anchor.right>=viewLeft+Math.min(160,(viewRight-viewLeft)/2)?Math.min(anchor.right,viewRight-12):viewRight-12;
+  overlay.style.setProperty('--workout-panel-top',top+'px');
+  overlay.style.setProperty('--workout-panel-bottom',viewBottom+'px');
+  overlay.style.setProperty('--workout-panel-left',viewLeft+12+'px');
+  overlay.style.setProperty('--workout-panel-right',window.innerWidth-right+'px');
+}
+window.addEventListener('resize',positionWorkoutPanel);
+window.addEventListener('scroll',positionWorkoutPanel,{passive:true});
+window.visualViewport?.addEventListener('resize',positionWorkoutPanel);
+window.visualViewport?.addEventListener('scroll',positionWorkoutPanel);
 function workoutMenuPage(title,context,body,backPk='',returnAction='',backAction='fmore'){
   const backLabel=backAction==='fexit'?'Back to leave prompt':'Back to workout menu';
   const back=returnAction?`<button type="button" class="ficon" data-action="${backAction}" data-pk="${esc(backPk)}" data-menu-return="${returnAction}" aria-label="${backLabel}">‹</button>`:'';
@@ -8243,6 +8264,7 @@ function modal(html,layout={}){
   const sheet=host.querySelector('.sheet');
   if(layout.sheetClass)sheet.classList.add(layout.sheetClass);
   if(layout.scrimClass)host.querySelector('.scrim').classList.add(layout.scrimClass);
+  if(layout.scrimClass==='workout-panel-overlay')positionWorkoutPanel();
   focusModalContent(sheet,keep,layout.beforeFocus);
 }
 function closeModal(){
