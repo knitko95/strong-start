@@ -130,6 +130,17 @@ async function seed(page,screen,theme='light'){
    await page.locator('.ftop [data-action="fmore"]').click();
    const menu=page.locator('.workout-menu-sheet'), menuElement=await menu.elementHandle();
    const restEnd=await page.evaluate(()=>ui.timer.end);
+   const sound=menu.getByRole('switch',{name:'Timer sound',exact:true});
+   assert.equal(await sound.getAttribute('aria-checked'),'false');
+   await sound.click();
+   assert.equal(await sound.getAttribute('aria-checked'),'true');
+   assert.equal(await page.evaluate(()=>state.settings.sound),true);
+   await sound.press('Space');
+   assert.equal(await sound.getAttribute('aria-checked'),'false');
+   assert.equal(await page.evaluate(()=>state.settings.sound),false);
+   assert.equal(await sound.evaluate(el=>document.activeElement===el),true);
+   assert.equal(await menuElement.evaluate(el=>el.isConnected),true,'toggling sound keeps the menu open');
+   assert.equal(await page.evaluate(()=>ui.timer.end),restEnd,'toggling sound preserves the rest deadline');
    const lastTime=menu.locator('[data-do="flast"]'), adjust=menu.locator('[data-do="adjust"]');
    await lastTime.click();
    assert.equal(await page.getByRole('dialog',{name:'Last time',exact:true}).count(),1);

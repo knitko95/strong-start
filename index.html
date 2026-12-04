@@ -987,10 +987,11 @@ h1,h2,h3{font-style:normal;font-weight:400;letter-spacing:0}
 .coach-plan-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
 .plan-switch{display:flex;align-items:flex-start;gap:12px;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .plan-switch .ps-text{flex:1;display:flex;flex-direction:column;gap:4px}
-.plan-switch .ps-track{flex:none;position:relative;width:50px;height:30px;border-radius:999px;background:var(--line);transition:background .15s}
-.plan-switch .ps-track i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
-.plan-switch[aria-checked="true"] .ps-track{background:var(--accent)}
-.plan-switch[aria-checked="true"] .ps-track i{left:23px}
+:is(.plan-switch,.menu-sound-switch) .ps-track{flex:none;position:relative;width:50px;height:30px;border-radius:999px;background:var(--line);transition:background .15s}
+:is(.plan-switch,.menu-sound-switch) .ps-track i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .15s}
+:is(.plan-switch,.menu-sound-switch)[aria-checked="true"] .ps-track{background:var(--accent)}
+:is(.plan-switch,.menu-sound-switch)[aria-checked="true"] .ps-track i{left:23px}
+.menu-sound-switch .ps-track{margin-left:auto}
 .plan-access-note{margin:0 2px}
 .coach-editbtn{flex:none;min-height:44px;padding:0 16px;border:0;border-radius:999px;background:var(--accent);color:var(--on-accent);font:inherit;font-weight:700}
 .coach-vdays{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
@@ -5667,8 +5668,9 @@ function workoutMenuPage(title,context,body,backPk='',returnAction='',backAction
 function fMoreSheet(pk,returnAction=''){
   const d=state.draft; if(!d) return; const st=d.step||{};
   const icons={flast:'M12 8v4l3 2M3 12a9 9 0 1 0 3-6M3 3v6h6',xswap:'M4 7h14m-3-3 3 3-3 3M20 17H6m3-3-3 3 3 3',adjust:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6',fskipex:'m5 5 11 7-11 7V5Zm14 0v14',gmute:'M4 9h4l4-4v14l-4-4H4V9Zm12-2a7 7 0 0 1 0 10m2-13a11 11 0 0 1 0 16',fpause:'M8 5v14m8-14v14',fexit:'M5 5h14v14H5z',msgopen:'M4 4h16v13H9l-5 4V4Z'};
-  const opt=(act,title,sub,extra='')=>`<button class="opt2 menu-row ${act==='fexit'?'menu-end':''}" data-action="fmoredo" data-do="${act}" ${act===returnAction?'data-modal-initial':''} ${extra}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[act]||'M5 12h14m-6-6 6 6-6 6'}"/></svg><b>${title}</b>${act==='gmute'?`<span class="menu-value">${state.settings.sound===false?'Off':'On'}</span>`:['flast','adjust','xswap'].includes(act)?'<span class="menu-value" aria-hidden="true">›</span>':''}<span class="workout-sr">${sub}</span></button>`;
-  const sound=opt('gmute', 'Timer sound', state.settings.sound===false?'Timers are silent right now.':'Timers beep when they change.');
+  const icon=act=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[act]||'M5 12h14m-6-6 6 6-6 6'}"/></svg>`;
+  const opt=(act,title,sub,extra='')=>`<button class="opt2 menu-row ${act==='fexit'?'menu-end':''}" data-action="fmoredo" data-do="${act}" ${act===returnAction?'data-modal-initial':''} ${extra}>${icon(act)}<b>${title}</b>${['flast','adjust','xswap'].includes(act)?'<span class="menu-value" aria-hidden="true">›</span>':''}<span class="workout-sr">${sub}</span></button>`;
+  const sound=`<button type="button" class="opt2 menu-row menu-sound-switch" data-action="gmute" role="switch" aria-checked="${state.settings.sound!==false}">${icon('gmute')}<b>Timer sound</b><span class="ps-track" aria-hidden="true"><i></i></span></button>`;
   let h='', context='';
   if((st.ph==='warm'||st.ph==='cool') && d.listView){
     context=st.ph==='warm'?'Warm-up':'Cool-down';
@@ -7018,7 +7020,10 @@ function gAction(a,b){
     case 'gmovemode': { const it=G&&gItems(G.ph)[G.i]; if(!it||!EITHER_MOVES[it.t]) return true; const v=b.dataset.v==='timer'?'timer':'reps'; if(moveMode(it.t)===v) return true;
       state.settings.moveModes={...(state.settings.moveModes||{}),[it.t]:v}; G.s=0; G.end=null; delete G.pmode; delete G.left; delete G.gapLabel; delete G.adj; G.mode=v==='timer'?'ready':'reps'; gPrepareMove(G,gItems(G.ph)); save(); render(); return true; }
     case 'grollp': { const it=G&&gItems(G.ph)[G.i]; if(!it) return true; d.rollPasses=d.rollPasses||{}; d.rollPasses[it.k]=Math.max(1,Math.min(40,rollPasses(it.k)+(+b.dataset.dir||0))); save(); render(); return true; }
-    case 'gmute': state.settings.sound = state.settings.sound===false; save(); render(); return true;
+    case 'gmute':
+      state.settings.sound=state.settings.sound===false;
+      b.setAttribute('aria-checked',String(state.settings.sound));
+      save(); return true;
     case 'glist': gStoreMove();d.listView=true;save();render();return true;
     case 'gguide': d.listView=false;if(!d.guide||d.guide.ph!==d.step.ph)gStart(d.step.ph);else{const items=gItems(G.ph),it=items[G.i];if(it&&d[it.g]?.[it.k]){const next=items.findIndex(move=>!d[move.g]?.[move.k]);if(next>=0)gChooseMove(next);}for(const move of items)if(d[move.g]?.[move.k])delete G.positions?.[gMoveKey(move)];}save();render();return true;
     case 'gback': {const items=gItems(G.ph);G.mode='ready';G.i=Math.max(0,items.length-1);G.s=0;G.end=null;delete G.pmode;delete G.left;const saved=items[G.i]&&G.positions?.[gMoveKey(items[G.i])];if(saved)Object.assign(G,saved);gPrepareMove(G,items);save();render();return true;}
