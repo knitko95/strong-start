@@ -163,10 +163,18 @@ async function seed(page,screen,theme='light'){
     assert.equal(await page.evaluate(()=>logs[0].status),partial?'partial':'complete');
     assert.equal(await page.evaluate(()=>!!state.draft),partial);
     const modalBox=await page.locator('.workout-sheet').boundingBox();assert(modalBox.x>=0&&modalBox.x+modalBox.width<=width+1&&modalBox.y>=0,'summary fits viewport');
-    await page.locator('.workout-sheet').evaluate(el=>el.scrollTop=el.scrollHeight);
-    assert((await page.locator('.workout-sheet [data-action="closemodal"]').last().boundingBox()).y<height,'summary bottom action remains reachable');
+    const summary=page.locator('.workout-sheet');
+    const done=summary.getByRole('button',{name:'Done',exact:true});
+    const targets=summary.locator('details').filter({hasText:'Next targets'});
+    assert.equal(await targets.evaluate(el=>el.open),false,'targets start collapsed');
+    const doneBox=await done.boundingBox(), toggleBox=await targets.locator('summary').boundingBox();
+    assert(doneBox.y+doneBox.height<=toggleBox.y,'Done comes before the disclosure');
+    if(height>=568) assert(doneBox.y+doneBox.height<=height,`Done is visible without scrolling at ${width}×${height}`);
+    await targets.locator('summary').click();
+    assert.equal(await targets.evaluate(el=>el.open),true,'targets can be expanded');
+    assert((await targets.locator('.asection').count())>0,'targets keep the saved exercise results');
     if(process.env.WORKOUT_LAYOUT_SCREENSHOTS&&width===390)await page.screenshot({path:path.join(process.env.WORKOUT_LAYOUT_SCREENSHOTS,partial?'summary-partial.png':'summary-complete.png')});
-    await page.locator('.workout-sheet [data-action="closemodal"]').last().click();
+    await done.click();
     if(partial)assert.equal(await page.locator('[data-action="resume"]').count(),1);
    }
    await page.evaluate(()=>{AUTH.user=null;ui.tab='today';render();});
