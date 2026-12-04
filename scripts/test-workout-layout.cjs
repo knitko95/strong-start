@@ -146,7 +146,18 @@ async function seed(page,screen,theme='light'){
    assert.equal(await menu.locator('#adj-sets').inputValue(),plannedSets,'Cancel drops unsaved target edits');
    await page.keyboard.press('Escape');
    assert.equal(await adjust.evaluate(el=>document.activeElement===el),true,'Escape returns to the menu');
+   const endWorkout=menu.locator('[data-do="fexit"]');
+   await endWorkout.click();
+   const leave=page.getByRole('dialog',{name:'Leave this workout?',exact:true});
+   assert.equal(await leave.count(),1);
+   assert.equal(await menuElement.evaluate(el=>el.isConnected),true,'End workout keeps the same dialog');
+   await leave.getByRole('button',{name:'Back to workout menu'}).click();
+   assert.equal(await endWorkout.evaluate(el=>document.activeElement===el),true,'Back restores focus to End workout');
+   await endWorkout.click();
    await page.keyboard.press('Escape');
+   assert.equal(await endWorkout.evaluate(el=>document.activeElement===el),true,'Escape from End workout returns to the menu');
+   await endWorkout.click();
+   await leave.getByRole('button',{name:'Keep going',exact:true}).click();
    assert.equal(await page.getByRole('dialog').count(),0);
    assert.equal(await page.evaluate(()=>ui.timer.end),restEnd,'submenu navigation preserves the active rest');
    // Follow real buttons through the new pair introduction and A -> B -> rest.

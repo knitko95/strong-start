@@ -5695,7 +5695,7 @@ function fMoreSheet(pk,returnAction=''){
   }
   h=(h?`<div class="workout-menu-group">${h}</div>`:'')+
     `<div class="workout-menu-group">${opt('fpause','Pause workout','Resume from Today when you’re ready.')}${sound}${AUTH.user?opt('msgopen','Feedback','', 'data-side="app"'):''}</div>`;
-  workoutMenuPage('Workout menu',context,`<div class="endsheet">${h}${opt('fexit','End workout','Save completed work or discard this session.')}</div>`);
+  workoutMenuPage('Workout menu',context,`<div class="endsheet">${h}${opt('fexit','End workout','Save completed work or discard this session.',`data-pk="${esc(pk||'')}"`)}</div>`);
 }
 function stepper(pk,i,f,val,unit,label,ramp=false){
   const scope=ramp?' data-ramp="true"':'';
@@ -6038,13 +6038,15 @@ function exInfo(id, pk){
     <div class="fpair">${pk&&ui.tab==='preview'?`<button class="btn" data-action="swap" data-pk="${pk}">Swap</button>`:''}<button class="btn primary" data-action="closemodal">Got it</button></div>`);
   window.StrongStartExerciseGuides?.attach({exerciseId:id,mount:$('#modal .exercise-guide-mount'),environment:APP_ENV});
 }
-function endSheet(){
+function endSheet(menuPk){
   const d=state.draft, done=Object.values(d.sets).flat().filter(x=>x.done).length;
-  modal(`<div class="endsheet stack" style="gap:10px"><h2>Leave this workout?</h2>
+  const actions=`
     <button class="opt2" data-action="fpause"><b>Take a break</b><span class="tiny muted">Pick up where you left off from Today.</span></button>
     <button class="opt2" data-action="fend"><b>End workout</b><span class="tiny muted">${done?`Saves the ${done} set${done>1?'s':''} you did. Remaining sets stay available to resume from Today.`:'You haven’t finished any sets yet, so there’s nothing to save.'}</span></button>
     <button class="opt2 danger" data-action="discard"><b>Discard</b><span class="tiny muted">${d.logId?'Keep the saved partial session, discard unsaved changes.':'Throw this workout away. Nothing is saved.'}</span></button>
-    <button class="btn ghost block" data-action="closemodal">Keep going</button></div>`);
+    <button class="btn ghost block" data-action="closemodal">Keep going</button>`;
+  if(menuPk!==undefined) workoutMenuPage('Leave this workout?','',`<div class="endsheet stack" style="gap:10px">${actions}</div>`,menuPk,'fexit');
+  else modal(`<div class="endsheet stack" style="gap:10px"><h2>Leave this workout?</h2>${actions}</div>`);
 }
 let warmInt=null;
 function warmClock(){ clearInterval(warmInt); const el=document.getElementById('fwclock'); if(!el) return;
@@ -6130,7 +6132,7 @@ function fAction(a,b){
     case 'fscope': ui.fScope=b.dataset.v; document.querySelectorAll('[data-action=fscope]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===ui.fScope)); return true;
     case 'fmore': fMoreSheet(b.dataset.pk,b.dataset.menuReturn); return true;
     case 'flast': fLastSheet(b.dataset.pk); return true;
-    case 'fexit': endSheet(); return true;
+    case 'fexit': endSheet(b.dataset.action==='fmoredo'?b.dataset.pk:undefined); return true;
     case 'fend': { closeModal(); fClearTimer(); const done=Object.values(d.sets).flat().some(x=>x.done&&+x.r>0);
       if(!done){ confirmBox('End without saving?','No sets were finished, so nothing will be saved.','End workout',()=>{ state.draft=null; save(); ui.tab='today'; render(); }); return true; }
       finishWorkout(); return true; }
@@ -8644,7 +8646,7 @@ document.addEventListener('click', async e=>{
   if(a==='analyticsyes'||a==='analyticsno'){USAGE.choose(a==='analyticsyes'?'yes':'no');render();return;}
   USAGE.press(a==='fmoredo'?b.dataset.do:a);
   if(AUTH.deleting) return;
-  const workoutSubmenu=a==='fmoredo' && ['flast','adjust'].includes(b.dataset.do);
+  const workoutSubmenu=a==='fmoredo' && ['flast','adjust','fexit'].includes(b.dataset.do);
   if(a==='fmoredo'){ if(!workoutSubmenu) closeModal(); a=b.dataset.do; }
   if(coachMode && !coachActionAllowed(a,b)){ toast('This control is only available in the member’s own app.'); return; }
   if(PAGE.active&&!coachMode&&['fbegin','open','resume','newblock','prevblock','sunext','supickdone','supause'].includes(a)){
