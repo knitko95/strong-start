@@ -548,6 +548,7 @@ body.in-setup .wrap{padding-bottom:calc(24px + var(--safe-bottom))}
 
 .sec-head{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:16px}
 .sec-t{font-family:var(--display);font-size:var(--title-sm);font-weight:600}
+.plan-sec .sec-head .sec-t{font-weight:400}.plan-sec .sec-head .tiny{font-weight:400}#app details.why.plan-tt>summary{font-family:var(--display);font-size:var(--title-sm);font-weight:400;line-height:1.2}.plan-sec .balance-card{margin-bottom:14px}
 .sec-body{padding:2px 16px 16px;border-top:1px solid var(--line);padding-top:12px}
 /* Warm-up / cool-down rows */
 .xrow{align-items:center}
@@ -1095,6 +1096,16 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.37.1",
+    "date": "2026-12-04",
+    "title": "Tidier Plan tab",
+    "notes": [
+      "Body-weight moves and the muscles section now open and close like your workouts. Each move has a See steps button.",
+      "Balance this week and Muscles in your plan are now one section, Muscles this week, with a quick count of what's on target when it's closed. The sets chart comes first, then the body map.",
+      "Section titles on the Plan tab now match the other headings."
+    ]
+  },
   {
     "version": "0.37.0",
     "date": "2026-12-04",
@@ -4929,7 +4940,7 @@ function renderCoachPlan(){
   h+=`<section class="card stack coach-focus"><div class="row between"><h3>Focus areas</h3>${!edit?(focusHint||`<span class="small muted">${esc(focusLabel())}</span>`):''}</div>${edit?`${focusChips('setfocus',false)}${focusNotes()}`
     :coached?`<p class="small muted" style="margin:0">${esc(focusLabel())}${focusLocked()?' · set by your coach':''}</p>`
     :focusAreas().length?'':`<p class="tiny muted" style="margin:0">Balanced. Tap Edit plan to add up to two.</p>`}</section>`;
-  h+=mvPlanCard();
+  h+=mvPlanCard(true);
   h+=cardioPlanCard(edit, self, coached);
   h+=state.places.length>1?placeSwitch():`<div class="row between small plan-place"><span class="muted">Exercises for</span><span>${esc(curPlace().n)}</span></div>`;
   h+=`<section class="card coach-wlist"><h3 class="coach-wlist-title">${self?'Your workouts':'Workouts'}</h3>${edit?'<p class="tiny muted" style="margin:2px 0 0">Hold any workout or exercise, then drag to reorder. Tap a workout to change its exercises.</p>':`<p class="tiny muted" style="margin:2px 0 0">Workouts follow this order whenever ${self?'you train':'they train'}.</p>`}<div data-drop-list="w">`;
@@ -4942,10 +4953,10 @@ function renderCoachPlan(){
       ${open?`<div class="stack sec-body">${renderPlanExercises(ss,false,{edit,key:k})}</div>`:''}</div>`;
   });
   h+='</div></section>';
-  if(canEdit) h+=balanceCard(self?'you':coachMode.name);
-  h+=sec('plan-muscles',self?'Muscles in your plan':'Muscles in their plan','',renderMuscleMap(undefined,true));
+  // Muscles this week (Dec 4, 2026): the weekly sets chart, then the body map, in one section
+  h+=sec('plan-muscles','Muscles this week',canEdit?balanceSummary():'',(canEdit?balanceCard(self?'you':coachMode.name,true):'')+renderMuscleMap(undefined,true),'plan-sec');
   if(!self) return h+coachNotesCard();
-  return h+whyCard()+`<details class="why plan-help"><summary>Plan help</summary><div class="why-body"><p class="small" style="margin:0">Machine taken or a move doesn’t feel right? Tap Swap for a similar one. Adjust changes sets, reps, rest, recovery, or weight.</p><p class="small" style="margin:0">Workouts repeat in order, even when you start midweek or miss a day. Times include warm-up and cool-down; optional cardio adds extra time.</p></div></details>`;
+  return h+whyCard().replace('<details class="why"','<details class="why plan-tt"')+`<details class="why plan-help plan-tt"><summary>Plan help</summary><div class="why-body"><p class="small" style="margin:0">Machine taken or a move doesn’t feel right? Tap Swap for a similar one. Adjust changes sets, reps, rest, recovery, or weight.</p><p class="small" style="margin:0">Workouts repeat in order, even when you start midweek or miss a day. Times include warm-up and cool-down; optional cardio adds extra time.</p></div></details>`;
 }
 function renderPlan(){ return renderCoachPlan(); }
 // Plan editing switch (owner decision Nov 24 2026): off by default for everyone with a coach; the coach turns it on or off.
@@ -6677,9 +6688,12 @@ function mvRecent(k){ const ids=new Set([...BW_MOVES[k].steps.flatMap(x=>x.ids),
 // Plan tab card
 function mvRow(k,first){ const m=BW_MOVES[k], n=bwCur(k), last=n>=m.steps.length;
   const sub=!mvEquipOk(k)?m.needTxt:last?`In your plan · ${esc(mvStepName(k,n))}, adding reps`:`Step ${n} of ${m.steps.length} · ${esc(mvStepName(k,n))}`;
-  return `<button class="row between" data-action="mvopen" data-k="${k}" style="width:100%;flex-wrap:nowrap;padding:10px 0;background:none;border:0;${first?'':'border-top:1px solid var(--line);'}color:inherit;font:inherit;text-align:left"><span><b>${esc(m.n)}</b><br><span class="tiny muted">${sub}</span></span><span style="color:var(--accent);font-size:var(--text-xl)" aria-hidden="true">›</span></button>`; }
-function mvPlanCard(){ const ks=mvKeys(); if(!ks.length) return '';
-  return `<section class="card stack mv-card" style="gap:0"><h3 style="margin-bottom:4px">Body-weight moves</h3>${ks.map((k,i)=>mvRow(k,!i)).join('')}</section>`; }
+  return `<div class="row between mv-row" style="flex-wrap:nowrap;gap:10px;padding:10px 0;${first?'':'border-top:1px solid var(--line);'}"><span style="min-width:0"><b>${esc(m.n)}</b><br><span class="tiny muted">${sub}</span></span><button class="btn sm" data-action="mvopen" data-k="${k}" aria-label="See ${esc(m.one)} steps">See steps</button></div>`; }
+// Plan tab: opens like the other plan sections; the check-in shows it open
+function mvPlanCard(fold){ const ks=mvKeys(); if(!ks.length) return '';
+  const rows=ks.map((k,i)=>mvRow(k,!i)).join('');
+  if(fold) return sec('plan-moves','Body-weight moves',ks.map(k=>BW_MOVES[k].n).join(' · '),`<div class="mv-card">${rows}</div>`,'plan-sec');
+  return `<section class="card stack mv-card" style="gap:0"><h3 style="margin-bottom:4px">Body-weight moves</h3>${rows}</section>`; }
 // One move's page: the steps and controls
 function renderMove(){
   const k=ui.mvKey; if(!mvOn(k)){ ui.tab='plan'; return renderPlan(); }
@@ -7967,9 +7981,9 @@ function weekOrderCard(){
     ${custom?`<button class="link" style="align-self:flex-start" data-action="weekordreset">Back to the recommended order</button>`:''}`;
 }
 // Collapsible Settings section: tap the header to open or close it
-function sec(id,title,summary,body){
+function sec(id,title,summary,body,cls){
   const open=!!(ui.open||{})[id];
-  return `<section class="card" style="padding:0;overflow:hidden">
+  return `<section class="card${cls?' '+cls:''}" style="padding:0;overflow:hidden">
     <button class="sec-head" data-action="sectoggle" data-v="${id}" aria-expanded="${open}"><span style="flex:1;min-width:0;text-align:left"><b class="sec-t">${title}</b>${summary?`<br><span class="tiny muted">${esc(summary)}</span>`:''}</span><span class="prof-chev" aria-hidden="true">${open?'▴':'▾'}</span></button>
     ${open?`<div class="stack sec-body">${body}</div>`:''}</section>`;
 }
@@ -8951,13 +8965,16 @@ function weekBalance(){
     if(stab.length&&mode==='sets'&&sets<4) zone=hasGoal('muscle')?'stabwarn':'stab';
     return {k,n,body,sets,days,lo,hi,focus,zone,stab,kids:kids.map(([cn,t])=>{ const c=count(t); return {n:cn,sets:c.sets,days:c.days}; })}; })]);
 }
-function balanceCard(who){
+const BAL_SUM={ok:'on target',build:'building',min:'not enough',high:'high volume',stab:'stability only',stabwarn:'stability only',twice:'2× a week or more',once:'once a week',none:'not trained'};
+function balanceSummary(){ const c={}; try{ weekBalance().forEach(([,gs])=>gs.forEach(g=>{ const t=BAL_SUM[g.zone]; if(t) c[t]=(c[t]||0)+1; })); }catch(e){ return ''; }
+  return [...new Set(Object.values(BAL_SUM))].filter(t=>c[t]).map(t=>`${c[t]} ${t}`).join(' · '); }
+function balanceCard(who,inner){
   const D=weekBalance(), mode=balMode(), open=ui.balOpen||{}, M=30;
   const bar=g=>{ const z1=g.lo/M*100,z2=g.hi/M*100,f=Math.min(100,g.sets/M*100);
     return `<span class="bal-track" aria-hidden="true">${mode==='sets'?`<span class="bal-zone" style="left:${z1}%;width:${z2-z1}%"></span>`:''}<span class="bal-fill" style="width:${f}%"></span></span>`; };
   const low=g=>mode==='sets'?g.zone==='min'||g.zone==='stabwarn':g.zone==='none';   // Building is fine; only 'not enough' offers a fix
   const canAdd=planEditOn()||!!coachMode||coachSelf();
-  return `<section class="card stack balance-card"><div class="row between"><h3>Balance this week</h3><span class="tiny muted">Sets per week</span></div>
+  return `${inner?'<div class="stack balance-card">':'<section class="card stack balance-card">'}<div class="row between">${inner?'<span class="tiny muted">Sets per week</span>':'<h3>Balance this week</h3><span class="tiny muted">Sets per week</span>'}</div>
     ${focusAreas().length?`<div class="bal-focus"><span>Focus:</span>${focusAreas().map(f=>`<span class="bal-fchip">${esc(FOCUS[f][0])}</span>`).join('')}</div>`:''}
     ${mode==='sets'?'<div class="bal-legend"><span><i class="lz"></i>Target</span><span><i class="lf"></i>Planned</span><span><i class="lm"></i>Under 4 sets</span></div>':''}
     ${D.map(([area,gs])=>`<div class="bal-area">${area}</div>`+gs.map(g=>{ const o=!!open[g.k]&&g.kids.length;
@@ -8969,7 +8986,7 @@ function balanceCard(who){
         ${o?`<div class="bal-kids">${g.kids.map(c=>`<div class="bal-krow${c.sets?'':' zero'}"><span>${c.n}</span><b class="num">${c.sets}</b></div>`).join('')}
           ${g.kids.some(c=>!c.sets)?`<p class="bal-knote">${g.kids.filter(c=>!c.sets).map(c=>c.n).join(', ')}: nothing this week.${canAdd?' Add a move that targets it.':''}</p>`:''}</div>`:''}
         ${canAdd&&low(g)&&(o||!g.kids.length)?`<button class="linkbtn plan-textbtn bal-add" data-action="baladd" data-v="${g.k}">+ Add a ${esc(g.n.toLowerCase().replace(' & hips',''))} move</button>`:''}`; }).join('')).join('')}
-    <button class="linkbtn plan-textbtn bal-why" data-action="balwhy">How are targets set? ›</button></section>`;
+    <button class="linkbtn plan-textbtn bal-why" data-action="balwhy">How are targets set? ›</button>${inner?'</div>':'</section>'}`;
 }
 function balanceWhy(){
   const mode=balMode(), L=lvl(), F=focusAreas(), g=goals().map(x=>GOALS[x].n).join(' + ');
