@@ -1097,6 +1097,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.37.2",
+    "date": "2026-12-04",
+    "title": "See steps on one line",
+    "notes": [
+      "The See steps buttons on the Plan tab always stay on one line."
+    ]
+  },
+  {
     "version": "0.37.1",
     "date": "2026-12-04",
     "title": "Tidier Plan tab",
@@ -6688,7 +6696,7 @@ function mvRecent(k){ const ids=new Set([...BW_MOVES[k].steps.flatMap(x=>x.ids),
 // Plan tab card
 function mvRow(k,first){ const m=BW_MOVES[k], n=bwCur(k), last=n>=m.steps.length;
   const sub=!mvEquipOk(k)?m.needTxt:last?`In your plan · ${esc(mvStepName(k,n))}, adding reps`:`Step ${n} of ${m.steps.length} · ${esc(mvStepName(k,n))}`;
-  return `<div class="row between mv-row" style="flex-wrap:nowrap;gap:10px;padding:10px 0;${first?'':'border-top:1px solid var(--line);'}"><span style="min-width:0"><b>${esc(m.n)}</b><br><span class="tiny muted">${sub}</span></span><button class="btn sm" data-action="mvopen" data-k="${k}" aria-label="See ${esc(m.one)} steps">See steps</button></div>`; }
+  return `<div class="row between mv-row" style="flex-wrap:nowrap;gap:10px;padding:10px 0;${first?'':'border-top:1px solid var(--line);'}"><span style="min-width:0"><b>${esc(m.n)}</b><br><span class="tiny muted">${sub}</span></span><button class="btn sm" data-action="mvopen" data-k="${k}" aria-label="See ${esc(m.one)} steps" style="white-space:nowrap;flex:none">See steps</button></div>`; }
 // Plan tab: opens like the other plan sections; the check-in shows it open
 function mvPlanCard(fold){ const ks=mvKeys(); if(!ks.length) return '';
   const rows=ks.map((k,i)=>mvRow(k,!i)).join('');
