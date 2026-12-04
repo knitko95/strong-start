@@ -157,6 +157,17 @@ async function seed(page,screen,theme='light'){
    await page.keyboard.press('Escape');
    assert.equal(await endWorkout.evaluate(el=>document.activeElement===el),true,'Escape from End workout returns to the menu');
    await endWorkout.click();
+   const discard=leave.locator('[data-action="discard"]');
+   const discardPrompt=page.getByRole('dialog',{name:'Discard this workout?',exact:true});
+   for(const action of ['Back to leave prompt','Cancel','Escape']){
+    await discard.click();
+    assert.equal(await discardPrompt.count(),1);
+    assert.equal(await menuElement.evaluate(el=>el.isConnected),true,'Discard keeps the same dialog');
+    if(action==='Escape') await page.keyboard.press('Escape');
+    else await discardPrompt.getByRole('button',{name:action,exact:true}).click();
+    assert.equal(await discard.evaluate(el=>document.activeElement===el),true,'Returning from confirmation restores focus to Discard');
+    assert.equal(await page.evaluate(()=>!!state.draft),true,'Returning does not discard the workout');
+   }
    await leave.getByRole('button',{name:'Keep going',exact:true}).click();
    assert.equal(await page.getByRole('dialog').count(),0);
    assert.equal(await page.evaluate(()=>ui.timer.end),restEnd,'submenu navigation preserves the active rest');

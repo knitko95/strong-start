@@ -5653,8 +5653,9 @@ function fPairIntro(d,slots,pair){
 }
 // Describe the existing scheduler's destination without changing any logged sets.
 // More sheet: the less-used actions for the current workout screen
-function workoutMenuPage(title,context,body,backPk='',returnAction=''){
-  const back=returnAction?`<button type="button" class="ficon" data-action="fmore" data-pk="${esc(backPk)}" data-menu-return="${returnAction}" aria-label="Back to workout menu">‹</button>`:'';
+function workoutMenuPage(title,context,body,backPk='',returnAction='',backAction='fmore'){
+  const backLabel=backAction==='fexit'?'Back to leave prompt':'Back to workout menu';
+  const back=returnAction?`<button type="button" class="ficon" data-action="${backAction}" data-pk="${esc(backPk)}" data-menu-return="${returnAction}" aria-label="${backLabel}">‹</button>`:'';
   const html=`<div class="workout-sheet-head ${back?'workout-menu-subhead':''}">${back}<h2>${title}</h2><button type="button" class="ficon" data-action="closemodal" aria-label="Close workout menu">×</button>${context?`<div class="small muted workout-menu-context">${esc(context)}</div>`:''}</div>${body}`;
   const sheet=$('#modal').querySelector('.workout-menu-sheet');
   if(sheet){
@@ -6038,15 +6039,27 @@ function exInfo(id, pk){
     <div class="fpair">${pk&&ui.tab==='preview'?`<button class="btn" data-action="swap" data-pk="${pk}">Swap</button>`:''}<button class="btn primary" data-action="closemodal">Got it</button></div>`);
   window.StrongStartExerciseGuides?.attach({exerciseId:id,mount:$('#modal .exercise-guide-mount'),environment:APP_ENV});
 }
-function endSheet(menuPk){
+function endSheet(menuPk,returningFromDiscard=false){
   const d=state.draft, done=Object.values(d.sets).flat().filter(x=>x.done).length;
+  if(returningFromDiscard) confirmCb=null;
+  const discardContext=menuPk===undefined?'':`data-menu-pk="${esc(menuPk)}"`;
   const actions=`
     <button class="opt2" data-action="fpause"><b>Take a break</b><span class="tiny muted">Pick up where you left off from Today.</span></button>
     <button class="opt2" data-action="fend"><b>End workout</b><span class="tiny muted">${done?`Saves the ${done} set${done>1?'s':''} you did. Remaining sets stay available to resume from Today.`:'You haven’t finished any sets yet, so there’s nothing to save.'}</span></button>
-    <button class="opt2 danger" data-action="discard"><b>Discard</b><span class="tiny muted">${d.logId?'Keep the saved partial session, discard unsaved changes.':'Throw this workout away. Nothing is saved.'}</span></button>
+    <button class="opt2 danger" data-action="discard" ${discardContext} ${returningFromDiscard?'data-modal-initial':''}><b>Discard</b><span class="tiny muted">${d.logId?'Keep the saved partial session, discard unsaved changes.':'Throw this workout away. Nothing is saved.'}</span></button>
     <button class="btn ghost block" data-action="closemodal">Keep going</button>`;
   if(menuPk!==undefined) workoutMenuPage('Leave this workout?','',`<div class="endsheet stack" style="gap:10px">${actions}</div>`,menuPk,'fexit');
   else modal(`<div class="endsheet stack" style="gap:10px"><h2>Leave this workout?</h2>${actions}</div>`);
+}
+function discardWorkoutSheet(menuPk){
+  const title='Discard this workout?';
+  const message=state.draft.logId?'Your saved partial session stays in Progress. Unsaved changes and the remaining sets are discarded.':'Nothing from this session will be saved.';
+  const discard=()=>{ state.draft=null; ui.timer=null; clearInterval(timerInt); save(); ui.tab='today'; render(); };
+  if(menuPk===undefined){ confirmBox(title,message,'Discard',discard); return; }
+  confirmCb=discard;
+  workoutMenuPage(title,'',`<p class="small muted" style="margin:0">${message}</p>
+    <div class="row"><button type="button" class="btn primary" data-action="confirmok">Discard</button>
+    <button type="button" class="btn ghost" data-action="fexit" data-pk="${esc(menuPk)}" data-menu-return="discard" data-modal-initial>Cancel</button></div>`,menuPk,'discard','fexit');
 }
 let warmInt=null;
 function warmClock(){ clearInterval(warmInt); const el=document.getElementById('fwclock'); if(!el) return;
@@ -6132,7 +6145,11 @@ function fAction(a,b){
     case 'fscope': ui.fScope=b.dataset.v; document.querySelectorAll('[data-action=fscope]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===ui.fScope)); return true;
     case 'fmore': fMoreSheet(b.dataset.pk,b.dataset.menuReturn); return true;
     case 'flast': fLastSheet(b.dataset.pk); return true;
-    case 'fexit': endSheet(b.dataset.action==='fmoredo'?b.dataset.pk:undefined); return true;
+    case 'fexit': {
+      const returning=b.dataset.menuReturn==='discard';
+      endSheet(b.dataset.action==='fmoredo'||returning?b.dataset.pk:undefined,returning);
+      return true;
+    }
     case 'fend': { closeModal(); fClearTimer(); const done=Object.values(d.sets).flat().some(x=>x.done&&+x.r>0);
       if(!done){ confirmBox('End without saving?','No sets were finished, so nothing will be saved.','End workout',()=>{ state.draft=null; save(); ui.tab='today'; render(); }); return true; }
       finishWorkout(); return true; }
@@ -8767,7 +8784,7 @@ document.addEventListener('click', async e=>{
     case 'tskip': ui.timer=null; clearInterval(timerInt); renderTimer(); break;
     case 'finish': { const d=state.draft, all=Object.values(d.sets).flat(), open=all.filter(s=>!s.done).length;
       if(open) confirmBox('Finish workout?',`${open} set${open>1?'s are':' is'} not checked off. Unchecked sets aren't counted toward progression.`,'Finish',finishWorkout); else finishWorkout(); break; }
-    case 'discard': confirmBox('Discard this workout?',state.draft.logId?'Your saved partial session stays in Progress. Unsaved changes and the remaining sets are discarded.':'Nothing from this session will be saved.','Discard',()=>{ state.draft=null; ui.timer=null; clearInterval(timerInt); save(); ui.tab='today'; render(); }); break;
+    case 'discard': discardWorkoutSheet(b.dataset.menuPk); break;
     case 'swap': swapSheet(b.dataset.pk); break;
     case 'swapmore': if(ui.swap&&['moreSimilar','moreSame'].includes(b.dataset.v)){ui.swap[b.dataset.v]=!ui.swap[b.dataset.v];renderSwapPicker();} break;
     case 'swapbrowse': if(ui.swap){ui.swap.browse=true;ui.swap.limit=12;renderSwapPicker();} break;
