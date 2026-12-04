@@ -144,8 +144,13 @@ async function seed(page,screen,theme='light'){
    await page.locator('.ftop [data-action="fmore"]').click();await page.locator('[data-action="fmoredo"][data-do="adjust"]').click();
    await page.locator('#adj-sets').fill('4');await page.locator('[data-action="adjsave"]').click();
    assert(await page.evaluate(({a,b})=>dSlots().some(s=>s.pk===a)&&dSlots().some(s=>s.pk===b)&&state.draft.sets[a][0].done&&state.draft.sets[b][0].done,pair));
+   for(const [action,count] of [['addset',5],['rmset',4]]){
+    await page.locator('.ftop [data-action="fmore"]').click();await page.locator('[data-action="fmoredo"][data-do="adjust"]').click();
+    await page.locator(`[data-action="fmoredo"][data-do="${action}"]`).click();
+    assert.deepEqual(await page.evaluate(pk=>[state.draft.sets[pk].length,state.adj[pk].sets,state.draft.sets[pk][0].done],pair.a),[count,4,true]);
+   }
    // Existing list navigation keeps the workout draft and returns to its screen.
-   await page.locator('.ftop [data-action="fmore"]').click();await page.locator('[data-action="fmoredo"][data-do="flist"]').click();assert.equal(await page.locator('.workout-sheet .acard').count(),1);
+   await page.locator('.ftop [data-action="flist"]').click();assert.equal(await page.locator('.workout-sheet .acard').count(),1);
    await page.locator('[data-action="fjump"][data-to="'+pair.b+'"]').click();assert.equal(await page.evaluate(()=>state.draft.step.pk),pair.b);
    // Check-in choices apply once, after the explicit bottom Continue action.
    await seed(page,'cfeel');const cardioBefore=await page.evaluate(()=>JSON.stringify(state.settings.cardio));

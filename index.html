@@ -912,7 +912,7 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 .workout-menu-sheet.sheet,.workout-info-sheet.sheet{border-radius:26px;padding:24px 22px calc(24px + var(--safe-bottom));max-width:520px;max-height:calc(100dvh - 32px - env(safe-area-inset-top,0px));gap:18px;box-shadow:none}
 .workout-menu-sheet.sheet{align-self:flex-start;margin-top:max(60px,env(safe-area-inset-top,0px)) ;max-height:calc(100dvh - 88px - env(safe-area-inset-top,0px))}
 .workout-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.workout-sheet-head h2{font-size:var(--title-lg);font-weight:600;line-height:1.15;margin:0}.workout-sheet-head .ficon{background:none;box-shadow:none;width:44px;height:44px;font-size:var(--title-md);font-weight:400}
-.workout-menu-group h3{font:800 var(--text-xs) var(--body);letter-spacing:var(--label-track);text-transform:uppercase;color:var(--accent);margin:8px 0 6px}
+.workout-menu-sheet .workout-sheet-head{display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:0}
 .workout-menu-group+.workout-menu-group{margin-top:12px}.endsheet .menu-row{display:flex;flex-direction:row;align-items:center;gap:12px;padding:9px 6px;min-height:48px;background:transparent;border:0;border-radius:10px;color:var(--ink);font:inherit;cursor:pointer}.endsheet .menu-row:hover{background:var(--sunk)}.endsheet .menu-row b{font-size:var(--text-base);font-weight:600}.menu-row svg{width:20px;height:20px;flex:none}.menu-value{margin-left:auto;font-size:var(--text-sm);color:var(--muted)}
 .endsheet .menu-end{margin-top:18px;padding-top:18px;border-top:1px solid var(--line);border-radius:0;color:var(--accent)}.menu-save{display:flex;justify-content:center}.menu-save .sync{font-size:var(--text-xs);font-weight:400}
 .workout-disclosure{border-top:1px solid var(--line);padding-top:4px}.workout-disclosure summary{padding:12px 0;min-height:44px;cursor:pointer;font-size:var(--text-md);font-weight:700}.workout-disclosure .howto{margin:0;padding-left:20px;font-size:var(--text-md);color:var(--muted)}.workout-info-sheet .btn{min-height:56px;border-radius:16px;box-shadow:none}
@@ -5653,16 +5653,18 @@ function fPairIntro(d,slots,pair){
 // More sheet: the less-used actions for the current workout screen
 function fMoreSheet(pk){
   const d=state.draft; if(!d) return; const st=d.step||{};
-  const icons={flast:'M12 8v4l3 2M3 12a9 9 0 1 0 3-6M3 3v6h6',swap:'M4 7h14m-3-3 3 3-3 3M20 17H6m3-3-3 3 3 3',adjust:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6',fskipex:'m5 5 11 7-11 7V5Zm14 0v14',gmute:'M4 9h4l4-4v14l-4-4H4V9Zm12-2a7 7 0 0 1 0 10m2-13a11 11 0 0 1 0 16',fpause:'M8 5v14m8-14v14',flist:'M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01',fexit:'M5 5h14v14H5z',addset:'M5 12h14m-7-7v14',rmset:'M5 12h14',msgopen:'M4 4h16v13H9l-5 4V4Z'};
-  const opt=(act,title,sub,extra='')=>`<button class="opt2 menu-row ${act==='fexit'?'menu-end':''}" data-action="fmoredo" data-do="${act}" ${extra}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[act]||'M5 12h14m-6-6 6 6-6 6'}"/></svg><b>${title}</b>${act==='gmute'?`<span class="menu-value">${state.settings.sound===false?'Off':'On'}</span>`:['flast','swap','adjust','flist','xswap'].includes(act)?'<span class="menu-value" aria-hidden="true">›</span>':''}<span class="workout-sr">${sub}</span></button>`;
+  const icons={flast:'M12 8v4l3 2M3 12a9 9 0 1 0 3-6M3 3v6h6',xswap:'M4 7h14m-3-3 3 3-3 3M20 17H6m3-3-3 3 3 3',adjust:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6',fskipex:'m5 5 11 7-11 7V5Zm14 0v14',gmute:'M4 9h4l4-4v14l-4-4H4V9Zm12-2a7 7 0 0 1 0 10m2-13a11 11 0 0 1 0 16',fpause:'M8 5v14m8-14v14',fexit:'M5 5h14v14H5z',msgopen:'M4 4h16v13H9l-5 4V4Z'};
+  const opt=(act,title,sub,extra='')=>`<button class="opt2 menu-row ${act==='fexit'?'menu-end':''}" data-action="fmoredo" data-do="${act}" ${extra}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[act]||'M5 12h14m-6-6 6 6-6 6'}"/></svg><b>${title}</b>${act==='gmute'?`<span class="menu-value">${state.settings.sound===false?'Off':'On'}</span>`:['flast','adjust','xswap'].includes(act)?'<span class="menu-value" aria-hidden="true">›</span>':''}<span class="workout-sr">${sub}</span></button>`;
   const sound=opt('gmute', 'Timer sound', state.settings.sound===false?'Timers are silent right now.':'Timers beep when they change.');
-  let h='';
+  let h='', context='';
   if((st.ph==='warm'||st.ph==='cool') && d.listView){
+    context=st.ph==='warm'?'Warm-up':'Cool-down';
     h+=opt('gguide','Guide me with timers','Return to the guided workout.');
     if(st.ph==='warm') h+=opt('fstart','Skip warm-up','Go to your first exercise.');
 
   } else if((st.ph==='warm'||st.ph==='cool') && d.guide){
     const G=d.guide,it=gItems(G.ph)[G.i];
+    context=it?.t||(st.ph==='warm'?'Warm-up':'Cool-down');
     if(it&&it.alts&&it.alts.length) h+=opt('xswap','Swap this move','Pick something similar.',`data-g="${it.g}" data-k="${it.k}"`);
     if(it&&!['finq','end','cfeel','setup'].includes(G.mode))h+=opt('gskipall','Skip this move','Move on without marking it complete.');
     h+=opt('glist','Show as a list','See every move and tick them off yourself.');
@@ -5670,19 +5672,18 @@ function fMoreSheet(pk){
     if(G.mode==='end') h+=opt('gback','Back to the cool-down','Revisit the last move.');
   } else {
     const s=dSlots().find(x=>x.pk===pk);
-    if(s){ const arr=d.sets[pk]||[];
+    if(s){
+      const ex=EX[s.id];
+      context=ex.n;
       h+=opt('flast','Last time','See your previous sets for this exercise.',`data-pk="${esc(pk)}"`);
-      h+=opt('swap','Swap this exercise','Machine taken, or it doesn’t feel right.',`data-pk="${pk}"`);
-      h+=opt('adjust','Adjust','Change the sets, reps or rest for this exercise.',`data-pk="${pk}"`);
-      h+=opt('addset','Add a set','',`data-pk="${pk}"`);
-      if(arr.length>1 && !arr[arr.length-1].done) h+=opt('rmset','Remove a set','',`data-pk="${pk}"`);
+      h+=opt('adjust',ex.mode==='T'?'Adjust sets, time & rest':'Adjust sets, reps & rest','Edit the targets for this exercise.',`data-pk="${esc(pk)}"`);
       h+=opt('fskipex','Skip this exercise','It won’t count against your progress.',`data-pk="${pk}"`);
     }
 
   }
-  h=(h?`<section class="workout-menu-group"><h3>${st.ph==='warm'?'This warm-up':st.ph==='cool'?'This cool-down':'This exercise'}</h3>${h}</section>`:'')+
-    `<section class="workout-menu-group"><h3>This workout</h3>${opt('flist','Workout list','Jump to another exercise.')}${opt('fpause','Pause workout','Resume from Today when you’re ready.')}${sound}${AUTH.user?opt('msgopen','Feedback','', 'data-side="app"'):''}</section>`;
-  modal(`<div class="workout-sheet-head"><h2>Workout menu</h2><button class="ficon" data-action="closemodal" aria-label="Close workout menu">×</button></div><div class="endsheet">${h}${opt('fexit','End workout','Save completed work or discard this session.')}</div>`,{sheetClass:'workout-menu-sheet',scrimClass:'workout-overlay'});
+  h=(h?`<div class="workout-menu-group">${h}</div>`:'')+
+    `<div class="workout-menu-group">${opt('fpause','Pause workout','Resume from Today when you’re ready.')}${sound}${AUTH.user?opt('msgopen','Feedback','', 'data-side="app"'):''}</div>`;
+  modal(`<div class="workout-sheet-head"><h2>Workout menu</h2><button class="ficon" data-action="closemodal" aria-label="Close workout menu">×</button>${context?`<div class="small muted">${esc(context)}</div>`:''}</div><div class="endsheet">${h}${opt('fexit','End workout','Save completed work or discard this session.')}</div>`,{sheetClass:'workout-menu-sheet',scrimClass:'workout-overlay'});
 }
 function stepper(pk,i,f,val,unit,label,ramp=false){
   const scope=ramp?' data-ramp="true"':'';
@@ -7905,10 +7906,12 @@ function adjustSheet(pk){
   const inWorkout = ui.tab==='workout' && state.draft;
   const slot=(inWorkout?dSlots():Object.values(SPLITS).flatMap(o=>o.keys).flatMap(sessionSlots)).find(x=>x.pk===pk);
   const tg=target(slot), ex=tg.ex, r=recovery(slot), unit=tg.unit==='sec'?'seconds':'reps';
+  const workingSets=inWorkout?state.draft.sets[pk]:null;
   const f=(id,label,val,hint='')=>`<label class="adj" for="${id}"><span>${label}${hint?`<br><span class="tiny muted">${hint}</span>`:''}</span><input id="${id}" inputmode="decimal" value="${val??''}"></label>`;
   modal(`<div><div class="eyebrow">Adjust</div><h2>${esc(ex.n)}</h2><p class="tiny muted" style="margin:4px 0 0">${coachMode?'Set the targets to include in this plan update.':'Adjustments stay until you reset them.'} Reset adjustments restores the app’s default sets, rep range, rest, and recovery for this exercise; it does not restore an earlier coach version or change your working weight.</p></div>
     <div class="stack" style="gap:8px">
-      ${f('adj-sets','Sets',tg.sets)}
+      ${workingSets?`<div><b class="small">This workout only</b><div class="row"><button type="button" class="btn" data-action="fmoredo" data-do="addset" data-pk="${esc(pk)}">Add a set</button>${workingSets.length>1&&!workingSets[workingSets.length-1].done?`<button type="button" class="btn" data-action="fmoredo" data-do="rmset" data-pk="${esc(pk)}">Remove a set</button>`:''}</div></div>`:''}
+      ${f('adj-sets',workingSets?'Planned sets':'Sets',tg.sets)}
       ${f('adj-lo',`Low end (${unit})`,tg.lo)}
       ${f('adj-hi',`High end (${unit})`,tg.hi)}
       ${f('adj-rest','Rest between sets (sec)',slot.cfg.rest, tg.ssFirst?'Supersets: rest happens after the paired exercise':'')}
