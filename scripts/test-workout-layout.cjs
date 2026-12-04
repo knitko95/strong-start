@@ -52,6 +52,12 @@ async function seed(page,screen,theme='light'){
   window.scrollTo(0,0);
  },{screen,theme});
 }
+async function waitForWorkoutMedia(page){
+ await page.waitForFunction(()=>{
+  const mount=document.querySelector('#app .workout-demo');
+  return !mount||mount.hidden||mount.querySelector('[data-guide-status="ready"],[data-guide-status="error"]');
+ });
+}
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const url=process.argv[2]||`http://127.0.0.1:${server.address().port}`;
@@ -68,6 +74,7 @@ async function seed(page,screen,theme='light'){
     await page.evaluate(safe=>{document.documentElement.style.setProperty('--safe-bottom',safe+'px');document.body.style.paddingTop=safe?'47px':'0px';},safe);
     for(const screen of ['exercise','rest','ramp','ready','warm','reps','cool','end','exdone','finq','cfeel','warm-list','cool-list','preview','pair-intro','pair-a','pair-b','pair-rest','pair-done']){
      await seed(page,screen,theme);
+     await waitForWorkoutMedia(page);
      assert.equal(await page.evaluate(()=>navigator.onLine),true);
      assert.equal(await page.locator('#offline-notice').isVisible(),false,'online notice stays hidden on '+screen);
      assert.equal(await page.locator(screen==='preview'?'#app>.focus>section.workout-preview-card':'#app>.focus>section.card.acard').count(),1,'one main card on '+screen);
@@ -86,8 +93,11 @@ async function seed(page,screen,theme='light'){
       assert(measure.scroll<=height+1,`fitting screen must not need scrolling: ${screen}/${width}/${safe}`);
      }
      if(measure.needed>measure.available){
-      await page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-      if(!process.env.WORKOUT_LAYOUT_AUDIT&&measure.footerBottom){const b=await page.locator('.ffoot').evaluate(el=>el.getBoundingClientRect().bottom);assert(b<=height-safe-24+1,'long-screen footer stays reachable above bottom inset');}
+      const b=await page.evaluate(()=>{
+       window.scrollTo(0,document.documentElement.scrollHeight);
+       return document.querySelector('.focus .ffoot')?.getBoundingClientRect().bottom;
+      });
+      if(!process.env.WORKOUT_LAYOUT_AUDIT&&measure.footerBottom) assert(b<=height-safe-24+1,`long-screen footer stays reachable on ${screen}/${width}/${safe}`);
      }
      if(process.env.WORKOUT_LAYOUT_SCREENSHOTS&&width===390&&safe===34&&theme==='light'){fs.mkdirSync(process.env.WORKOUT_LAYOUT_SCREENSHOTS,{recursive:true});await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:path.join(process.env.WORKOUT_LAYOUT_SCREENSHOTS,screen+'.png'),fullPage:true});}
     }
@@ -245,13 +255,27 @@ async function seed(page,screen,theme='light'){
     d.sets[s.pk]=[{w:'20',r:'10',done:false},{w:'20',r:'10',done:false}];
     d.step={ph:'ex',pk:s.pk};state.settings.autoRest=true;state.settings.betweenTimer=true;render();return s.pk;
    });
-   await page.locator('[data-action="fdone"]').click();
+   await waitForWorkoutMedia(page);
+   const logSet=page.locator('[data-action="fdone"]');
+   await logSet.scrollIntoViewIfNeeded();
+   const setLayout=()=>page.evaluate(()=>{
+    const selectors=['.focus .acard','.focus input[data-f="w"]','.focus input[data-f="r"]','.focus [data-action="fdone"]'];
+    return selectors.map(selector=>{
+     const {x,y,width}=document.querySelector(selector).getBoundingClientRect();
+     return [x,y+scrollY,width];
+    });
+   });
+   const beforeRest=await setLayout(), scrollBeforeRest=await page.evaluate(()=>scrollY);
+   await logSet.click();
    const runningRest=page.locator('[data-running-rest]');
    const restPopover=runningRest.locator('.workout-rest-popover');
    const expandRest=runningRest.getByRole('button',{name:'Expand rest timer'});
    const minimizeRest=restPopover.getByRole('button',{name:'Minimize rest timer'});
    const nextWeight=page.getByRole('textbox',{name:'Weight',exact:true});
    assert.equal(await restPopover.isVisible(),true);
+   assert.deepEqual(await setLayout(),beforeRest,'starting rest preserves the set controls and button positions');
+   assert.equal(await page.evaluate(()=>scrollY),scrollBeforeRest,'starting rest preserves the current scroll position');
+   assert.equal(await page.locator('.exercise-hero > [data-running-rest]').count(),1,'the pop-up overlays the diagram');
    assert.equal(await restPopover.locator('#fring').count(),1,'the original circular progress is shown');
    const popoverBox=await restPopover.boundingBox(), fieldsBox=await nextWeight.boundingBox();
    assert(popoverBox.y+popoverBox.height<=fieldsBox.y,'the timer sits above the editable fields');
@@ -263,11 +287,13 @@ async function seed(page,screen,theme='light'){
    await minimizeRest.click();
    assert.equal(await restPopover.isVisible(),false);
    assert.equal(await expandRest.isVisible(),true);
+   assert.deepEqual(await setLayout(),beforeRest,'minimizing rest preserves the set layout');
    await page.evaluate(()=>{ui.timer.end-=5000;tick();});
    assert.equal(await page.evaluate(()=>ui.timer.end),deadline-5000);
    assert.equal(await runningRest.evaluate(el=>el.querySelector('#fclock-mini').textContent===el.querySelector('#fclock').textContent),true);
    await expandRest.click();
    assert.equal(await restPopover.isVisible(),true);
+   assert.deepEqual(await setLayout(),beforeRest,'reopening rest preserves the set layout');
    assert.equal(await page.evaluate(()=>ui.timer.end),deadline-5000,'reopening preserves the running deadline');
    await minimizeRest.click();
    await nextWeight.fill('35');
@@ -275,6 +301,7 @@ async function seed(page,screen,theme='light'){
    await nextWeight.focus();
    await page.evaluate(()=>{ui.timer.end=Date.now()-1;tick();});
    assert.equal(await runningRest.count(),0,'even the minimized countdown removes itself at zero');
+   assert.deepEqual(await setLayout(),beforeRest,'rest expiry preserves the set layout');
    assert.equal(await nextWeight.evaluate(el=>document.activeElement===el),true,'expiry preserves focus while editing');
    assert.equal(await nextWeight.inputValue(),'35');
    await page.locator('[data-action="fdone"]').click();

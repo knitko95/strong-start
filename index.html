@@ -902,6 +902,17 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 .workout-rest-popover .workout-rest-ready{min-height:44px;margin-top:2px}
 .workout-rest .workout-rest-mini{display:inline-flex;align-items:center;gap:8px;min-height:44px}
 .workout-rest [hidden]{display:none}
+.exercise-hero>.workout-rest{position:absolute;z-index:2;inset:auto 0 0;display:grid;justify-items:center;pointer-events:none}
+.exercise-hero>.workout-rest>*{pointer-events:auto}
+.exercise-hero .workout-rest-popover{width:min(100%,270px);padding-block:2px 6px;gap:2px;background:var(--surface)}
+.exercise-hero .workout-rest-popover::after{display:none}
+.exercise-hero .workout-rest-popover .aside,.exercise-hero .workout-rest-mini{background:var(--sunk)}
+.exercise-hero .workout-rest-mini{justify-self:end}
+.exercise-hero:not(.has-demo) .workout-rest-popover{grid-template-columns:minmax(0,1fr) auto;padding-bottom:6px}
+.exercise-hero:not(.has-demo) .workout-rest-head{grid-column:1;grid-row:1}
+.exercise-hero:not(.has-demo) .workout-rest-ready{grid-column:2;grid-row:1;margin:0}
+.exercise-hero:not(.has-demo) .workout-rest-popover .atimer{grid-column:1/-1;grid-row:2}
+.exercise-hero:not(.has-demo) .workout-rest-popover .fring{width:80px;height:80px}
 .recovery-set{display:grid;gap:8px;margin-top:8px}
 
 
@@ -5875,8 +5886,8 @@ function finBlock(d,s,tg,kk,load){
     <div class="small muted fin-how">${F.how?esc(F.how)+' ':''}Only the ${esc(F.main)} count toward ${mvStep?'moving up':'your next target'}. The ${esc(F.easy)} are still saved.</div>
     <div class="fin-off"><button class="linkbtn" data-action="ffinoff" data-pk="${s.pk}" data-i="${kk}">Remove</button></div>`;
 }
-function workoutHero(ex,pk){
-  return `<div class="exercise-hero"><div class="workout-demo" data-exercise-id="${esc(ex.id)}"></div><button class="howbtn hero-how" data-action="exinfo" data-id="${esc(ex.id)}" data-pk="${esc(pk)}" aria-haspopup="dialog">${ICON.play}How to</button></div>`;
+function workoutHero(ex,pk,rest=''){
+  return `<div class="exercise-hero"><div class="workout-demo" data-exercise-id="${esc(ex.id)}"></div><button class="howbtn hero-how" data-action="exinfo" data-id="${esc(ex.id)}" data-pk="${esc(pk)}" aria-haspopup="dialog">${ICON.play}How to</button>${rest}</div>`;
 }
 function setupWorkoutDemo(previous){
   const mount=document.querySelector('#app .workout-demo'),guides=window.StrongStartExerciseGuides;
@@ -5997,8 +6008,8 @@ function renderFocus(){
   const rest=workoutRestPopover(ui.timer?.label==='Rest'?ui.timer:null);
   return `<div class="focus demo-first">${fTop(d,slots,label)}
     <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc(bwLabel(s)||(EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div>${s.placeFrom?`<div class="tiny muted">Instead of ${esc(EX[s.placeFrom].n)}, since you’re at ${esc(curPlace().n.toLowerCase())}</div>`:''}</div>
-    ${workoutHero(ex,s.pk)}
-    <section class="card acard">${rest}<div class="ach"><b>Set ${kk+1+wuN}${pair?String.fromCharCode(65+pair.moves.findIndex(move=>move.pk===s.pk)):''} <span>of ${sets.length+wuN}</span></b><span class="goal">${goal}</span></div>
+    ${workoutHero(ex,s.pk,rest)}
+    <section class="card acard"><div class="ach"><b>Set ${kk+1+wuN}${pair?String.fromCharCode(65+pair.moves.findIndex(move=>move.pk===s.pk)):''} <span>of ${sets.length+wuN}</span></b><span class="goal">${goal}</span></div>
       ${workoutSetFields(s,tg,kk,cur)}
       ${lastTxt?`<div class="tiny muted" style="text-align:center">${esc(lastTxt)}</div>`:''}
       ${finBlock(d,s,tg,kk,load)}
@@ -6276,10 +6287,6 @@ function closeWorkoutRestPopover(){
   host.remove();
   if(restoreFocus) $('#app [data-action="fdone"],#app [data-action="fnext"]')?.focus({preventScroll:true});
 }
-function showRestWithSet(){
-  const fields=$('#app [data-running-rest]')?.parentElement?.querySelector('.asteps');
-  if(fields?.getBoundingClientRect().bottom>window.innerHeight) fields.scrollIntoView({block:'end'});
-}
 function fRestoreTimer(){
   const d=state.draft, st=d?.step; if(!d) return;
   if(d.rest){
@@ -6391,7 +6398,6 @@ function fAction(a,b){
       const expanded=host.querySelector('.workout-rest-popover'), mini=host.querySelector('.workout-rest-mini');
       expanded.hidden=minimized; mini.hidden=!minimized;
       (minimized?mini:expanded.querySelector('[data-action="frestmin"]')).focus({preventScroll:true});
-      if(!minimized) showRestWithSet();
       return true;
     }
     case 'fdone': { const slots=dSlots(), idx=slots.findIndex(x=>x.pk===b.dataset.pk), s=slots[idx], tg=target(s), arr=d.sets[s.pk], i=+b.dataset.i;
@@ -6419,7 +6425,9 @@ function fAction(a,b){
         const n=nextGroupStart(d,slots,idx);
         if(state.settings.betweenTimer!==false){ const r=recovery(s); fRest(r.sec,{label:'Recover', tip:'', next:n>=0?EX[slots[n].id].n:'Cool-down'}); }
       }
-      save(); render(); window.scrollTo(0,0); if(d.step.ph==='rest') showRestWithSet(); return true; }
+      const scroll=d.step.ph==='rest'&&d.step.pk===s.pk?window.scrollY:0;
+      save(); render(); window.scrollTo(0,scroll);
+      return true; }
     case 'fready': fClearTimer(); fFinishSetRest(d); save(); closeWorkoutRestPopover(); return true;
     case 'fnext': fClearTimer(); fAdvanceFromRest(d); save(); render(); window.scrollTo(0,0); return true;
     case 'ffeel': { d.feel=d.feel||{}; const pk=b.dataset.pk, f=b.dataset.f; d.feel[pk]= d.feel[pk]===f?null:f; save(); render(); return true; }
