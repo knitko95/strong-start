@@ -669,6 +669,7 @@ body.in-focus #app{flex:1}
 .acard .ach>b span{color:var(--muted);font-weight:500}
 .acard .ach .goal{font-size:var(--text-md);font-weight:700;color:var(--accent);text-align:right}
 .asteps{display:flex;gap:10px}
+.day-type-row{display:flex;align-items:center;gap:10px;width:100%;padding:12px 0;background:none;border:0;color:inherit;font:inherit;cursor:pointer;min-height:44px}
 .fin-offer{text-align:center;display:flex;flex-direction:column;align-items:center;gap:8px;margin:2px 0}.fin-steps .fstep{flex:1}.fin-how{text-align:center}.fin-off{text-align:center;margin-top:-6px}
 .asteps .fstep{border:0;padding:12px 8px 10px;display:flex;flex-direction:column;align-items:center;gap:6px}
 .asteps .fstep .fl{font-size:var(--text-2xs);letter-spacing:var(--label-track)}
@@ -1096,6 +1097,15 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.38.0",
+    "date": "2026-12-04",
+    "title": "Choose each day",
+    "notes": [
+      "Settings › Workout split has a new choice, Choose each day. Pick what each workout focuses on: full body, upper, lower, push, pull, legs, glutes & hamstrings, chest & triceps, back & biceps, shoulders & arms, or abs & core.",
+      "A short note shows how many days each area gets. Workout length works the same as always, and without an abs day, core work stays mixed into your other workouts."
+    ]
+  },
   {
     "version": "0.37.2",
     "date": "2026-12-04",
@@ -2350,6 +2360,8 @@ const TPL = {
   legsB:{name:'Lower B', focus:'Hip hinge, quads, inner and outer thighs', kind:'legs', slots:[
     {s:'hinge',role:'main'},{s:'quad_iso',role:'iso'},{s:'adab',role:'iso'},{s:'lateral',role:'acc'},{s:'rot',role:'core'},{s:'carry',role:'carry',unit:'sec'},{s:'sl_hip',role:'acc'}]},
   jump:{name:'Jumps', kind:'legs', slots:[{s:'jump',role:'jump'}]},
+  // Extra picks used only by the days people choose themselves (Choose each day, Dec 4, 2026)
+  xtra:{name:'Extra', kind:'full', slots:[{s:'push_2',role:'acc'},{s:'tri',role:'iso'},{s:'bi',role:'iso'},{s:'shoulder_iso',role:'iso'},{s:'pull_2',role:'acc'},{s:'core',role:'core'},{s:'rot',role:'core'},{s:'core',role:'core'}]},
 };
 const DERIVED = {
   upper:{name:'Upper', focus:'Chest, back, shoulders, arms', kind:'upper', from:['push.0','pull.0','push.1','pull.1','push.3','pull.3','push.4']},
@@ -2363,6 +2375,12 @@ const DERIVED = {
   fullD:{name:'Full body D', focus:'Hinge, chest, pulldown, quads, shoulders, core', kind:'full', from:['legsB.0','push.2','pull.0','legsB.1','push.4','pull.4','legsB.4']},
   lowerA:{name:'Lower A', focus:'Squat, single-leg, hamstrings, glutes', kind:'legs', from:['legsA.0','legsA.1','legsA.2','legsA.3','legsA.4','legsA.5','legsA.6']},
   lowerB:{name:'Lower B', focus:'Hip hinge, quads, inner and outer thighs', kind:'legs', from:['legsB.0','legsB.1','legsB.2','legsB.3','legsB.4','legsB.5','legsB.6']},
+  // One area per day, for Choose each day
+  chestTri:{name:'Chest & triceps', focus:'Chest, triceps, front shoulders', kind:'push', fam:['push','xtra'], from:['push.0','push.2','xtra.0','push.3','xtra.1','push.1','push.6']},
+  backBi:{name:'Back & biceps', focus:'Back, biceps, rear shoulders', kind:'pull', fam:['pull','xtra'], from:['pull.0','pull.1','pull.2','pull.3','xtra.2','xtra.4','pull.4']},
+  shArms:{name:'Shoulders & arms', focus:'Shoulders, biceps, triceps', kind:'upper', fam:['push','pull','xtra'], from:['push.1','push.4','pull.4','pull.3','push.3','xtra.3','xtra.2','xtra.1']},
+  glutesHams:{name:'Glutes & hamstrings', focus:'Hinge, glutes, hamstrings, hips', kind:'legs', from:['legsB.0','legsA.2','legsA.3','legsB.6','legsB.2','legsA.6','legsA.4']},
+  absCore:{name:'Abs & core', focus:'Front, sides, lower back, rotation, carries', kind:'core', core:true, from:['pull.5','push.5','xtra.5','xtra.6','legsB.5','xtra.7','legsB.4','push.6','pull.6']},
 };
 // Every split for a given number of days. The first one for each day count is the app's recommendation
 // (each muscle about twice a week). People can pick any other one in Settings.
@@ -2391,12 +2409,52 @@ function nDays(){ return isFlex() ? Math.max(2,Math.min(5,+state.settings.nDays|
 function splitN(){ return Math.max(2,Math.min(5,nDays())); }
 // Workout numbers describe the repeating order, independently of planned weekdays.
 function dayLabel(i,long){ return long?`Workout ${i+1}`:String(i+1); }
-function splitId(){ const c=state.settings.split, n=splitN(); return (c && SPLITS[c] && SPLITS[c].days===n) ? c : SPLIT_DEFAULT[n]; }
+function splitId(){ const c=state.settings.split, n=splitN(); if(c==='custom') return 'custom'; return (c && SPLITS[c] && SPLITS[c].days===n) ? c : SPLIT_DEFAULT[n]; }
+// Choose each day (owner decision Dec 4, 2026): settings.split 'custom' with settings.dayTypes, one type per workout.
+// Each type maps to workout templates; a type picked twice uses its next version (Upper A, Upper B...).
+const DAY_TYPES={
+  full:{t:'Full body',d:'Every area, fewer exercises each',keys:['fullA','fullB','fullC','fullD'],a:['chest','back','shoulders','biceps','triceps','legs','glutes']},
+  upper:{t:'Upper body',d:'Chest, back, shoulders, arms',keys:['upperA','upperB'],a:['chest','back','shoulders','biceps','triceps']},
+  lower:{t:'Lower body',d:'Quads, glutes, hamstrings, calves',keys:['lowerA','lowerB'],a:['legs','glutes']},
+  push:{t:'Push',d:'Chest, shoulders, triceps',keys:['push'],a:['chest','shoulders','triceps']},
+  pull:{t:'Pull',d:'Back, biceps, rear shoulders',keys:['pull'],a:['back','biceps']},
+  legs:{t:'Legs',d:'Quads, glutes, hamstrings, calves, with core',keys:['legs3'],a:['legs','glutes']},
+  glutes:{t:'Glutes & hamstrings',d:'Hips and the back of the legs',keys:['glutesHams'],a:['glutes','legs']},
+  chest:{t:'Chest & triceps',d:'',keys:['chestTri'],a:['chest','triceps']},
+  back:{t:'Back & biceps',d:'',keys:['backBi'],a:['back','biceps']},
+  arms:{t:'Shoulders & arms',d:'',keys:['shArms'],a:['shoulders','biceps','triceps']},
+  abs:{t:'Abs & core',d:'Front, sides and lower back, with rotation and carries',keys:['absCore'],a:['core']},
+};
+const DAY_OF_KEY=k=>/^full/.test(k)?'full':/^upper/.test(k)?'upper':/^lower/.test(k)?'lower':k==='legs3'?'legs':Object.keys(DAY_TYPES).find(t=>DAY_TYPES[t].keys.includes(k))||'full';
+function customTypes(){ const n=splitN(), have=Array.isArray(state.settings.dayTypes)?state.settings.dayTypes.filter(t=>DAY_TYPES[t]):[];
+  const base=SPLITS[SPLIT_DEFAULT[n]].keys.map(DAY_OF_KEY), cnt={};
+  // A type can only be used as many times as it has versions; extra ones become full body
+  return Array.from({length:n},(_,i)=>{ let t=have[i]||base[i]; if((cnt[t]||0)>=DAY_TYPES[t].keys.length) t=Object.keys(DAY_TYPES).find(x=>(cnt[x]||0)<DAY_TYPES[x].keys.length); cnt[t]=(cnt[t]||0)+1; return t; }); }
+function customKeys(){ const used=new Set(); return customTypes().map(t=>{ const k=DAY_TYPES[t].keys.find(k=>!used.has(k))||DAY_TYPES.full.keys.find(k=>!used.has(k)); used.add(k); return k; }); }
+SPLITS.custom={days:0, d:'You picked what each workout focuses on.', get label(){ return customTypes().map(t=>DAY_TYPES[t].t).join(' / '); }, get keys(){ return customKeys(); }};
+// Picks for the extra slots, for plans made before these days existed
+function fillXtra(){ if(coachMode||!state.block||!state.block.plan) return false; const plan=state.block.plan, eqset=placeEq(homeBase()), used=new Set(Object.values(plan)); let ch=false;
+  TPL.xtra.slots.forEach((slot,i)=>{ const pk='xtra.'+i; if(EX[plan[pk]]) return; const all=candidates(slot.s,eqset), e=all.find(e=>!used.has(e.id))||all[0]; if(!e) return; plan[pk]=e.id; used.add(e.id); if(state.block.orig) state.block.orig[pk]=e.id; ch=true; });
+  return ch; }
+function dayAreasNote(){ const c={}; customTypes().forEach(t=>DAY_TYPES[t].a.forEach(a=>c[a]=(c[a]||0)+1));
+  const names={chest:'chest',back:'back',shoulders:'shoulders',biceps:'biceps',triceps:'triceps',legs:'legs',glutes:'glutes'}, list=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0];
+  const by={}; Object.keys(names).forEach(a=>{ const n=c[a]||0; (by[n]=by[n]||[]).push(names[a]); });
+  const parts=Object.keys(by).map(Number).sort((a,b)=>b-a).map(n=>n?`${cap1(list(by[n]))} get${by[n].length>1||!['chest','back'].includes(by[n][0])?'':'s'} ${n} day${n>1?'s':''} a week.`:`Nothing this week for ${list(by[n])}.`);
+  parts.push(c.core?`Abs and core get ${c.core} day${c.core>1?'s':''} of their own, plus what the other workouts add.`:'Abs and core are worked into the other workouts.');
+  return parts.join(' '); }
+function dayTypesCard(){ if(splitId()!=='custom') return ''; const T=customTypes();
+  return `<div style="margin-top:6px"><b>Your days</b><div class="tiny muted">Tap a day to change what it focuses on.</div></div><div class="stack" style="gap:0">${T.map((t,i)=>`<button class="day-type-row" data-action="daytype" data-i="${i}" style="${i?'border-top:1px solid var(--line)':''}"><span style="flex:1;text-align:left;min-width:0"><b>Workout ${i+1}</b>${isFlex()?'':` <span class="tiny muted">${DAYN[dayFor(i)]}</span>`}<br><span class="small">${esc(DAY_TYPES[t].t)}</span></span><span class="settings-chevron" aria-hidden="true">›</span></button>`).join('')}</div>
+    <div class="small" style="padding:12px;border-radius:12px;background:var(--sunk)">${esc(dayAreasNote())}</div>`; }
+function dayTypeSheet(i){ const T=customTypes(), cur=T[i];
+  modal(`<div><div class="eyebrow">Workout ${i+1}${isFlex()?'':' · '+DAYN[dayFor(i)]}</div><h2>What should this day focus on?</h2></div><div class="stack" style="gap:8px">${Object.entries(DAY_TYPES).map(([k,o])=>{
+    const others=T.filter((x,j)=>j!==i&&x===k).length, full=others>=o.keys.length, on=k===cur;
+    return `<button class="opt ${on?'sel':''}" data-action="daytypeset" data-i="${i}" data-v="${k}" aria-pressed="${on}" ${full?'disabled':''} style="padding:12px 14px"><span style="flex:1"><b>${esc(o.t)}</b>${full?'<span class="d">Already on another day</span>':o.d?`<span class="d">${esc(o.d)}</span>`:''}</span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}</div>`); }
+
 function splitLabel(){ return SPLITS[splitId()].label; }
 function baseKeys(){ return SPLITS[splitId()].keys; }
 // Their own order for this split, if they've rearranged it in Settings
 function weekKeys(){ const id=splitId(), base=SPLITS[id].keys, o=((state.settings.order||{})[id]); return (o && o.length===base.length && base.every(k=>o.includes(k))) ? o : base; }
-const AREA = {legs:'lower', push:'push', pull:'pull', upper:'upper', full:'full'};
+const AREA = {legs:'lower', push:'push', pull:'pull', upper:'upper', full:'full', core:'core'};
 function clash(a,b){ const x=AREA[tplOf(a).kind], y=AREA[tplOf(b).kind]; if(x==='full'||y==='full') return true; if(x===y) return true; if(x==='upper'&&(y==='push'||y==='pull')) return true; if(y==='upper'&&(x==='push'||x==='pull')) return true; return false; }
 // Back-to-back days that train the same muscles (only meaningful with set weekdays)
 function clashes(keys){ if(isFlex()) return []; const d=trainDays(), out=[];
@@ -2561,13 +2619,13 @@ function generatePlan(prev, opts={}){
   // Decide what carries over from the last 6-week program (Exercise variety setting)
   const V = opts.keepAll ? 'keep' : varietyOf(), nNext = state.block ? state.block.n+1 : 1, keep=new Set(), small=[];
   const valid=(pk,slot)=>{ const e=prev&&EX[prev[pk]]; return e && allowed(e) && !hiddenList().some(h=>h.kind==='ex'&&h.exId===e.id) && hasEq(e,eqset) && !(slot.s==='jump'&&IN_PLACE_JUMPS.has(e.id)) ? e : null; };
-  if(prev) for(const key of ['push','pull','legsA','legsB','jump']) TPL[key].slots.forEach((slot,i)=>{ const pk=`${key}.${i}`, e=valid(pk,slot); if(!e) return;
+  if(prev) for(const key of ['push','pull','legsA','legsB','jump','xtra']) TPL[key].slots.forEach((slot,i)=>{ const pk=`${key}.${i}`, e=valid(pk,slot); if(!e) return;
     if(/^main/.test(slot.role)){ if(V==='keep' || (V==='some' && !(programsWith(e.id)>=2 && stalled(e.id)))) keep.add(pk); }
     else small.push(pk); });
   const rotN = V==='keep' ? 0 : V==='lots' ? 3+(Math.random()<.5?1:0) : (L==='start' && nNext<=2) ? 0 : 1+(Math.random()<.5?1:0);
   small.sort(()=>Math.random()-.5).slice(rotN).forEach(pk=>keep.add(pk));
   keep.forEach(pk=>used.add(prev[pk]));
-  for(const key of ['push','pull','legsA','legsB','jump']){
+  for(const key of ['push','pull','legsA','legsB','jump','xtra']){
     const eqCount={};
     TPL[key].slots.forEach((slot,i)=>{
       const pk=`${key}.${i}`, prevId=prev&&prev[pk];
@@ -2925,8 +2983,8 @@ function rawSlots(key){
   let refs = TPL[key] ? TPL[key].slots.map((_,i)=>`${key}.${i}`) : t.from.slice();
   if((t.kind==='legs'||t.kind==='full') && useJump() && planId('jump.0')) refs.unshift('jump.0');
   // Easy extras (core, small muscles, carries) used only if a long workout has spare time
-  const fam={upper:['push','pull'],push:['push','pull'],pull:['pull','push'],legs:['legsA','legsB']}[t.kind]||['push','pull','legsA','legsB'];
-  fam.forEach(k=>TPL[k].slots.forEach((sl,i)=>{ const r=`${k}.${i}`; if(['core','iso','carry'].includes(sl.role) && !refs.includes(r)) refs.push(r); }));
+  const fam=t.core?['pull','push','xtra','legsA','legsB']:t.fam||{upper:['push','pull'],push:['push','pull'],pull:['pull','push'],legs:['legsA','legsB']}[t.kind]||['push','pull','legsA','legsB'], roles=t.core?['core','carry']:['core','iso','carry'];
+  fam.forEach(k=>TPL[k].slots.forEach((sl,i)=>{ const r=`${k}.${i}`; if(roles.includes(sl.role) && !refs.includes(r)) refs.push(r); }));
   // The person's own exercise order for this workout (Reorder on the preview)
   const ord=state.order&&state.order[key]; if(ord&&ord.length){ const pos=r=>{ const i=ord.indexOf(r); return i<0?1000:i; }; refs=refs.map((r,i)=>[r,i]).sort((x,y)=>pos(x[0])-pos(y[0])||x[1]-y[1]).map(x=>x[0]); }
   const out=[], seen=new Set(); let g=0;
@@ -8151,7 +8209,8 @@ function settingsFields(){
   ${setting('training','split','Workout split',splitLabel(),`
     <div><b>Workout split</b><div class="tiny muted">How your ${nDays()} days are divided up.${isFlex()?' Do the workouts in order, whenever you can.':''}</div></div>
     <div class="stack" style="gap:8px">${SPLITS_FOR(splitN()).map(k=>{ const o=SPLITS[k], on=splitId()===k;
-      return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="${k}" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b style="font-size:var(--text-lg)">${esc(o.label)}${SPLIT_DEFAULT[splitN()]===k?' <span class="chip acc">Recommended</span>':''}</b><span class="d">${esc(o.d)}</span></span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}</div>
+      return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="${k}" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b style="font-size:var(--text-lg)">${esc(o.label)}${SPLIT_DEFAULT[splitN()]===k?' <span class="chip acc">Recommended</span>':''}</b><span class="d">${esc(o.d)}</span></span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}${(()=>{ const on=splitId()==='custom'; return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="custom" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b style="font-size:var(--text-lg)">Choose each day</b><span class="d">Pick what each workout focuses on.</span></span><span class="tkb">${on?'&#10003;':''}</span></button>`; })()}</div>
+    ${dayTypesCard()}
 `)}
   ${setting('training','order','Workout order','',weekOrderCard())}
   ${setting('training','places','Places and equipment',(state.places||[]).map((p,i)=>p.n+(i===0?' (main)':'')).join(', '),`
@@ -8622,6 +8681,7 @@ function usageContext(){
 const USAGE=window.createUsageAnalytics?window.createUsageAnalytics(USAGE_CONFIG,usageContext):{capture(){},screen(){},press(){},choose(){},choice(){return 'no';},card(){return '';}};
 function render(){
   repairCatalogPicks();
+  if(state&&state.settings&&state.settings.split==='custom'&&state.block&&!coachMode&&!state.draft&&fillXtra()) save();
   coachTrack();
   renderApp();
   planWarnCheck();
@@ -9466,7 +9526,11 @@ document.addEventListener('click', async e=>{
     case 'ordmove': { const id=splitId(), keys=weekKeys().slice(), i=+b.dataset.i, j=i+(+b.dataset.d); if(j<0||j>=keys.length) return;
       [keys[i],keys[j]]=[keys[j],keys[i]]; state.settings.order=state.settings.order||{}; state.settings.order[id]=keys; save(); render(); break; }
     case 'weekordreset': { if(state.settings.order) delete state.settings.order[splitId()]; save(); render(); toast('Back to the recommended order'); break; }
-    case 'setsplit': { if(state.draft){ toast('Finish or discard your current workout first'); return; } state.settings.split=b.dataset.v; save();USAGE.capture('settings_changed',{action:'setsplit'}); render(); toast(`Split: ${SPLITS[b.dataset.v].label}`); break; }
+    case 'setsplit': { if(state.draft){ toast('Finish or discard your current workout first'); return; }
+      if(b.dataset.v==='custom'){ if(!Array.isArray(state.settings.dayTypes)) state.settings.dayTypes=(SPLITS[splitId()]||SPLITS[SPLIT_DEFAULT[splitN()]]).keys.map(DAY_OF_KEY); state.settings.dayTypes=customTypes(); fillXtra(); }
+      state.settings.split=b.dataset.v; save();USAGE.capture('settings_changed',{action:'setsplit'}); render(); toast(b.dataset.v==='custom'?'Choose what each day focuses on':`Split: ${SPLITS[b.dataset.v].label}`); break; }
+    case 'daytype': dayTypeSheet(+b.dataset.i); break;
+    case 'daytypeset': { if(state.draft){ toast('Finish or discard your current workout first'); return; } const i=+b.dataset.i, T=customTypes(); if(!DAY_TYPES[b.dataset.v]) return; T[i]=b.dataset.v; state.settings.dayTypes=T; fillXtra(); save(); USAGE.capture('settings_changed',{action:'daytype'}); closeModal(); render(); toast(`Workout ${i+1}: ${DAY_TYPES[b.dataset.v].t}`); break; }
     case 'setflex': state.settings.flex = b.dataset.v==='1'; if(state.settings.flex && !state.settings.nDays) state.settings.nDays=Math.max(2,Math.min(5,(state.settings.days||[]).length||3)); save();USAGE.capture('settings_changed',{action:'setflex'}); render(); break;
     case 'plcafter': state.settings.cardio=Object.assign(cSet()||{style:'walk',jog:'none',adj:0,checks:0},{after:+b.dataset.v}); state.settings.cardioBy=coachMode?'coach':'me'; save(); render(); break;
     case 'plcstyle': { const c=cSet()||{style:'walk',jog:'none',adj:0,checks:0}, nx=cToggle(c.style,b.dataset.v); if(!nx){ toast('Keep at least one'); return; } state.settings.cardio=Object.assign(c,{style:nx,after:cAfterOf()}); state.settings.cardioBy=coachMode?'coach':'me'; save(); render(); break; }
