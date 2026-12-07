@@ -1099,14 +1099,6 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
-    "version": "0.38.5",
-    "date": "2026-12-07",
-    "title": "Setup practice",
-    "notes": [
-      "A separate setup practice page lets you go through setup as many times as you like. It is never saved to your account or plan."
-    ]
-  },
-  {
     "version": "0.38.4",
     "date": "2026-12-07",
     "title": "Coaches can choose each day",
@@ -1765,6 +1757,7 @@ function releaseNotes(version=APP_VERSION){
 
 // Enabled only by the dev2 build; regular dev and production retain sign-in.
 const DEV2_DEMO_BUILD = false;
+// TESTING ONLY, never release to main/live (owner decision Dec 7 2026).
 // Setup practice (?practice): a throwaway copy for trying setup over and over.
 // No sign-in, no cloud, and its own browser storage, so it never touches a real plan.
 const SETUP_PRACTICE = (()=>{ try{ return new URLSearchParams(location.search).has('practice'); }catch(e){ return false; } })();

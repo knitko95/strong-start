@@ -51,6 +51,11 @@ Read this file first. It is the shared guidance for coding agents; `CLAUDE.md` i
 - Schema changes require a versioned file in `supabase/migrations/`, development validation, and security-advisor review. Inspect current tables/functions/grants/policies first. Run role/mutation tests against development with synthetic fixtures; roll back transaction fixtures and avoid external side effects. Do not test against production rows. Promote reviewed migration scripts only after release approval, never a copy of the test database or its users/workouts.
 - Preserve the invite-only beta. The guest entry button is hidden, although local-only code remains. A publishable key grants no database administration rights.
 
+## Dev-only setup practice
+
+- `?practice` on the test app (`https://dev.strongstart.app/?practice`) is a throwaway setup sandbox for the owner (no sign-in, no cloud, separate storage, **Start setup again** banner). See [environments](docs/ENVIRONMENTS.md).
+- Owner decision (Dec 7, 2026): it is for testing only and must **never** go live. Keep it out of `main`: build release branches from `origin/main` and bring over only the approved change, never the practice code (`SETUP_PRACTICE` in `index.html`, the practice key in `appearance.js`). It has no release-notes entry. Setup changes made in the app show up in the practice page automatically; only the setup change itself goes live once the owner approves it.
+
 ## App versions and release notes
 
 - `APP_RELEASES` in `index.html` is the release history, newest first. For each new user-visible version, prepend a unique `major.minor.patch` entry with date, title and concise notes describing the actual changes. Keep published entries intact. Use patch for fixes, minor for features, major for incompatible changes. Tracking begins at 0.1.0; do not invent versions for older builds or backfill unknown feedback metadata.
