@@ -1099,6 +1099,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.38.2",
+    "date": "2026-12-07",
+    "title": "One version of a move per workout",
+    "notes": [
+      "The app no longer picks two versions of the same exercise for one workout, like leg press and single-leg leg press. Plans that had this get a different exercise in its place. Moves you chose yourself stay as you picked them."
+    ]
+  },
+  {
     "version": "0.38.1",
     "date": "2026-12-07",
     "title": "Warm-up fixes",
@@ -2702,6 +2710,33 @@ function ensurePlan(){
 // Nov 18 2026 catalog fixes: merged duplicate IDs move to the kept exercise, and app-chosen picks that no longer
 // belong to their slot (shrug in the rear-delt slot; front raise, halo or battle ropes in the side-delt slot) are re-picked.
 // The person's own swaps are kept. Runs once per program, only in the person's own app.
+// One version of a move per workout (owner, Dec 7, 2026): the app never picks two versions of the same exercise
+// for one workout (Leg Press and Single-Leg Leg Press, Lat Pulldown and Close-Grip Lat Pulldown). Moves the person
+// chose themselves are left alone, even when they are versions of each other.
+const FAM_STRIP=/\b(single-leg|single-arm|one-arm|one-leg|close-grip|wide-grip|neutral-grip|narrow-grip|reverse-grip|alternating|paused|tempo|half-kneeling|kneeling|staggered-stance)\b/g;
+const FAM_MACH=new Set(['legpress','hack','chestpress','shoulderpress','pulldown','rowm','legext','legcurl','abduct','pecdeck','calfm','backext','abm','latm','curlm','tricm','torso','assist']);
+function moveBase(ex){ return ex.n.toLowerCase().replace(FAM_STRIP,' ').replace(/\s+/g,' ').trim(); }
+function sameMove(a,b){ if(!a||!b) return false; if(a.id===b.id) return true;
+  const pb=new Set((EXM[b.id]||{}).p||[]); if(!((EXM[a.id]||{}).p||[]).some(m=>pb.has(m))) return false;
+  return moveBase(a)===moveBase(b) || a.eq.some(e=>FAM_MACH.has(e)&&b.eq.includes(e)); }
+let dupSig='';
+function fixDupPicks(){
+  if(coachMode||!state||!state.block||!state.block.plan||state.draft) return false;
+  const plan=state.block.plan, orig=state.block.orig||{}, keys=weekKeys(), sig=keys.join(',')+'|'+JSON.stringify(plan)+'|'+JSON.stringify(state.adj||{})+'|'+(state.settings.mins||'');
+  if(sig===dupSig) return false; dupSig=sig;
+  const eqset=placeEq(homeBase()), RANK={main:0,main2:1,acc:2,iso:3,carry:4,core:5,jump:6}; let changed=false;
+  const appPick=x=>{ const [k,i]=x.pk.split('.'); const sl=TPL[k]&&TPL[k].slots[+i]; return sl&&plan[x.pk]===x.id&&(!orig[x.pk]||orig[x.pk]===plan[x.pk])?sl:null; };
+  for(const key of keys){ if(customList(key)) continue;
+    for(let guard=0;guard<8;guard++){ const sl=sessionSlots(key); let hit=null;
+      for(let i=0;i<sl.length&&!hit;i++) for(let j=i+1;j<sl.length&&!hit;j++) if(sameMove(EX[sl[i].id],EX[sl[j].id])) hit=[sl[i],sl[j]];
+      if(!hit) break;
+      const a=appPick(hit[0]), b=appPick(hit[1]); if(!a||!b) break;   // one of them was the person's choice
+      const [victim,vs]=(RANK[b.role]??9)>=(RANK[a.role]??9)?[hit[1],b]:[hit[0],a];
+      const used=new Set(Object.values(plan)), others=sl.filter(x=>x.pk!==victim.pk).map(x=>EX[x.id]);
+      const ok=e=>e.id!==victim.id&&!others.some(o=>sameMove(e,o)), all=candidates(vs.s,eqset).filter(ok);
+      const e=(all.filter(e=>!used.has(e.id)).sort((x,y)=>prefBonus(y)-prefBonus(x))[0])||all[0]; if(!e) break;
+      plan[victim.pk]=e.id; if(state.block.orig) state.block.orig[victim.pk]=e.id; changed=true; } }
+  return changed; }
 function repairCatalogPicks(){
   if(coachMode||!state||!state.block||!state.block.plan||state.draft||state.block.catalogFix===1) return;
   const plan=state.block.plan, orig=state.block.orig||{}, eqset=placeEq(homeBase());
@@ -8706,6 +8741,7 @@ function usageContext(){
 const USAGE=window.createUsageAnalytics?window.createUsageAnalytics(USAGE_CONFIG,usageContext):{capture(){},screen(){},press(){},choose(){},choice(){return 'no';},card(){return '';}};
 function render(){
   repairCatalogPicks();
+  if(fixDupPicks()) save();
   if(state&&state.settings&&state.settings.split==='custom'&&state.block&&!coachMode&&!state.draft&&fillXtra()) save();
   coachTrack();
   renderApp();
