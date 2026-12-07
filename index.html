@@ -1082,6 +1082,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.38.5",
+    "date": "2026-12-07",
+    "title": "Setup practice",
+    "notes": [
+      "A separate setup practice page lets you go through setup as many times as you like. It is never saved to your account or plan."
+    ]
+  },
+  {
     "version": "0.38.4",
     "date": "2026-12-07",
     "title": "Coaches can choose each day",
@@ -1740,9 +1748,20 @@ function releaseNotes(version=APP_VERSION){
 
 // Enabled only by the dev2 build; regular dev and production retain sign-in.
 const DEV2_DEMO_BUILD = false;
-const DEMO_MODE = DEV2_DEMO_BUILD && !IS_PRODUCTION;
-const storageKey = key => DEMO_MODE ? 'dev2_demo_' + key : IS_PRODUCTION ? key : 'dev_' + key;
-if (!IS_PRODUCTION) {
+// Setup practice (?practice): a throwaway copy for trying setup over and over.
+// No sign-in, no cloud, and its own browser storage, so it never touches a real plan.
+const SETUP_PRACTICE = (()=>{ try{ return new URLSearchParams(location.search).has('practice'); }catch(e){ return false; } })();
+const DEMO_MODE = (DEV2_DEMO_BUILD && !IS_PRODUCTION) || SETUP_PRACTICE;
+const storageKey = key => SETUP_PRACTICE ? (IS_PRODUCTION ? 'practice_' : 'dev_practice_') + key : DEMO_MODE ? 'dev2_demo_' + key : IS_PRODUCTION ? key : 'dev_' + key;
+if (SETUP_PRACTICE) {
+  document.title = 'Strong Start · Setup practice';
+  const banner = document.createElement('div');
+  banner.id = 'environment-banner';
+  banner.setAttribute('role', 'status');
+  banner.style.cssText = 'background:#1f4e5f;color:#fff;text-align:center;padding:7px 12px;font:700 12px system-ui;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;';
+  banner.innerHTML = '<span>SETUP PRACTICE' + (IS_PRODUCTION ? '' : ' · TESTING') + ' · Not saved to any account</span><button type="button" data-action="demoreset" style="font:700 12px system-ui;color:#1f4e5f;background:#fff;border:0;border-radius:999px;padding:4px 10px;cursor:pointer">Start setup again</button>';
+  document.body.insertBefore(banner, document.body.firstChild);
+} else if (!IS_PRODUCTION) {
   document.title = 'Strong Start · Testing';
   const banner = document.createElement('div');
   banner.id = 'environment-banner';
@@ -4042,6 +4061,9 @@ async function signOut(){
   state=defaults(); state.updatedAt=0; logs=[]; ui.tab='today'; render(); window.scrollTo(0,0); setSync();
 }
 function accountCard(){
+  if(SETUP_PRACTICE) return sec('account','Setup practice','Not saved to any account',`
+    <p class="small muted" style="margin:0">This is a practice copy for trying setup. Nothing here reaches your account, your coach or anyone else. Start setup again as often as you like.</p>
+    <div class="row"><button class="btn sm" data-action="demoreset">Start setup again</button><a class="tiny" href="./">Open the regular app</a></div>`);
   if(DEMO_MODE) return sec('account','Demo user','Exploring on this device',`
     <p class="small muted" style="margin:0">Explore with a sample plan, or change the settings to try your own. Changes stay in this browser. Cloud sync, coach messages and account tools need a real account on the regular test app.</p>
     <div class="row"><button class="btn sm" data-action="demoreset">Reset demo</button><a class="tiny" href="https://dev.strongstart.app/">Open test app with sign-in</a></div>`);
@@ -8653,6 +8675,7 @@ function usageContext(){
   const viewKey=screen+'|'+(screen.startsWith('settings')?(ui.settingsPage||''):screen.startsWith('workout')?JSON.stringify([state.draft?.step,state.draft?.guide?.i,state.draft?.guide?.s]):'');
   return {eligible,subject:AUTH.user?.id||null,screen,viewKey,version:APP_VERSION,build:APP_BUILD.id,variant:appVariant()};
 }
+if(SETUP_PRACTICE) USAGE_CONFIG.enabled=false; // practice runs are not real usage
 const USAGE=window.createUsageAnalytics?window.createUsageAnalytics(USAGE_CONFIG,usageContext):{capture(){},screen(){},press(){},choose(){},choice(){return 'no';},card(){return '';}};
 function render(){
   repairCatalogPicks();
@@ -9613,6 +9636,12 @@ function seedDemo(){
 }
 document.addEventListener('click',e=>{
   if(!DEMO_MODE || !e.target.closest('[data-action="demoreset"]')) return;
+  if(SETUP_PRACTICE){
+    confirmBox('Start setup again?','This clears the practice plan in this browser and opens setup from the first question. Your real account is not affected.','Start again',()=>{
+      fClearTimer(); state=defaults(); logs=[]; SYNC={owner:null,base:null,conflict:null,recovery:null}; ui.tab='today'; ui.qsLater=true; closeModal(); save(); render(); window.scrollTo(0,0);
+    });
+    return;
+  }
   confirmBox('Reset demo?','This clears the demo plan, weights and workout history in this browser and creates a fresh sample plan.','Reset demo',()=>{
     fClearTimer(); seedDemo(); ui.tab='today'; ui.qsLater=true; closeModal(); save(); render(); window.scrollTo(0,0);
   });
@@ -9630,7 +9659,7 @@ document.addEventListener('click',e=>{
     document.getElementById('app').innerHTML='<div class="ob"><h1>Device storage unavailable</h1><p>Your existing saved copy has been kept. Close other app tabs and reload to retry migration.</p></div>';return;
   }
   if(DEMO_MODE){
-    if(!saved || !saved.state) seedDemo();
+    if(!SETUP_PRACTICE && (!saved || !saved.state)) seedDemo();
     AUTH.ready=true; ui.qsLater=true;
   }
   if(state.block && state.places && state.places.length){ const rep=ensurePlan(); if(rep.length) save(); }
