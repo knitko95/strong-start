@@ -1082,6 +1082,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.38.3",
+    "date": "2026-12-07",
+    "title": "Body-weight moves in Edit plan",
+    "notes": [
+      "In Edit plan, Body-weight moves lists all six moves. Tap one to add it or take it out of your plan."
+    ]
+  },
+  {
     "version": "0.38.2",
     "date": "2026-12-07",
     "title": "One version of a move per workout",
@@ -5057,7 +5065,7 @@ function renderCoachPlan(){
   h+=`<section class="card stack coach-focus"><div class="row between"><h3>Focus areas</h3>${!edit?(focusHint||`<span class="small muted">${esc(focusLabel())}</span>`):''}</div>${edit?`${focusChips('setfocus',false)}${focusNotes()}`
     :coached?`<p class="small muted" style="margin:0">${esc(focusLabel())}${focusLocked()?' · set by your coach':''}</p>`
     :focusAreas().length?'':`<p class="tiny muted" style="margin:0">Balanced. Tap Edit plan to add up to two.</p>`}</section>`;
-  h+=mvPlanCard(true);
+  h+=edit&&!coachMode?mvEditCard():mvPlanCard(true);
   h+=cardioPlanCard(edit, self, coached);
   h+=state.places.length>1?placeSwitch():`<div class="row between small plan-place"><span class="muted">Exercises for</span><span>${esc(curPlace().n)}</span></div>`;
   h+=`<section class="card coach-wlist"><h3 class="coach-wlist-title">${self?'Your workouts':'Workouts'}</h3>${edit?'<p class="tiny muted" style="margin:2px 0 0">Hold any workout or exercise, then drag to reorder. Tap a workout to change its exercises.</p>':`<p class="tiny muted" style="margin:2px 0 0">Workouts follow this order whenever ${self?'you train':'they train'}.</p>`}<div data-drop-list="w">`;
@@ -6745,6 +6753,11 @@ function renderMove(){
     ${coach?`<section class="card stack plan-access"><button class="plan-switch" data-action="mvauto" data-k="${k}" role="switch" aria-checked="${st.auto!==false}"><span class="ps-text"><b>Move ${esc(coachMode.name)} up automatically</b><span class="tiny muted">${st.auto!==false?`On: ${esc(coachMode.name)} moves to the next step after hitting the target ${MV_HITS} workouts in a row.`:`Off: ${esc(coachMode.name)} stays on this step until you move them.`}</span></span><span class="ps-track" aria-hidden="true"><i></i></span></button></section><p class="tiny muted" style="margin:0">Changes here go out with your other plan changes.</p>`:`<button class="btn ghost block" data-action="mvremove" data-k="${k}">Remove ${esc(m.one)} from my plan</button>`}`;
 }
 // Settings › Goals
+// Edit plan (Dec 7, 2026): every body-weight move, tap to add or remove. Missing equipment greys a move out.
+function mvEditCard(){ const eq=new Set((state.places||[]).flatMap(p=>p.eq)), pain=state.settings.pain||[];
+  return `<section class="card stack"><h3>Body-weight moves</h3><div class="stack" style="gap:8px">${MV_ORDER.map(k=>{ const m=BW_MOVES[k], on=mvOn(k), ok=mvEquipOk(k,eq), n=on?bwCur(k):0;
+    const sub=on?(n>=m.steps.length?`${esc(mvStepName(k,n))}, adding reps`:`Step ${n} of ${m.steps.length} · ${esc(mvStepName(k,n))}`):!ok?`${esc(m.needTxt)} None in your equipment.`:m.pain&&pain.includes(m.pain)?`You marked ${esc(PAIN[m.pain].n.toLowerCase())}. ${esc(m.n)} can bother them.`:'';
+    return `<button class="opt ${on?'sel':''}" data-action="mvchip" data-k="${k}" aria-pressed="${on}" ${!ok&&!on?'aria-disabled="true" style="opacity:.55"':''}><span style="flex:1"><b>${esc(m.n)}</b>${sub?`<span class="d">${sub}</span>`:''}</span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}</div></section>`; }
 function mvSettings(){ const eq=new Set((state.places||[]).flatMap(p=>p.eq));
   return `<section class="card stack settings-fields"><b>Body-weight moves</b><p class="tiny muted" style="margin:0">Optional. Pick any you want in your plan, whether you’re working toward your first one or already doing sets.</p>
     <div class="chips">${MV_ORDER.map(k=>{ const on=mvOn(k), ok=mvEquipOk(k,eq); return `<button class="painchip ${on?'on':''}" data-action="mvchip" data-k="${k}" aria-pressed="${on}" ${!ok&&!on?'aria-disabled="true" style="opacity:.55"':''}>${esc(BW_MOVES[k].n)}</button>`; }).join('')}</div>
@@ -6804,7 +6817,7 @@ function mvAction(a,b){
     case 'mvremove': if(coachMode) return true; mvRemoveSheet(k); return true;
     case 'mvremoveok': if(coachMode) return true; state.movesPast=state.movesPast||{}; state.movesPast[k]=state.moves[k]; delete state.moves[k]; save(); closeModal(); ui.tab=ui.mvFrom==='settings'?'settings':'plan'; render(); toast(`${BW_MOVES[k].n} removed`); return true;
     case 'mvchip': if(coachMode) return true;
-      if(mvOn(k)){ ui.mvFrom='settings'; mvRemoveSheet(k); return true; }
+      if(mvOn(k)){ ui.mvFrom=ui.tab==='settings'?'settings':'plan'; mvRemoveSheet(k); return true; }
       if(!mvEquipOk(k)){ toast(`${BW_MOVES[k].needTxt} Add one in Places & equipment.`); return true; }
       if(state.movesPast&&state.movesPast[k]){ state.moves[k]={...state.movesPast[k],hits:0}; delete state.movesPast[k]; state.settings.movesAsked=true; save(); render(); toast(`${BW_MOVES[k].n} added back at ${mvStepName(k,bwCur(k))}`); return true; }
       mvAddSheet(k); return true;
