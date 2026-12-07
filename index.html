@@ -1099,6 +1099,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.38.4",
+    "date": "2026-12-07",
+    "title": "Coaches can choose each day",
+    "notes": [
+      "Coaches can pick Choose each day for a client and set what each workout focuses on, from Edit plan or Schedule & split. It goes to the client with Send changes."
+    ]
+  },
+  {
     "version": "0.38.3",
     "date": "2026-12-07",
     "title": "More choices in Edit plan",
@@ -2469,7 +2477,7 @@ function customTypes(){ const n=splitN(), have=Array.isArray(state.settings.dayT
 function customKeys(){ const used=new Set(); return customTypes().map(t=>{ const k=DAY_TYPES[t].keys.find(k=>!used.has(k))||DAY_TYPES.full.keys.find(k=>!used.has(k)); used.add(k); return k; }); }
 SPLITS.custom={days:0, d:'You picked what each workout focuses on.', get label(){ return customTypes().map(t=>DAY_TYPES[t].t).join(' / '); }, get keys(){ return customKeys(); }};
 // Picks for the extra slots, for plans made before these days existed
-function fillXtra(){ if(coachMode||!state.block||!state.block.plan) return false; const plan=state.block.plan, eqset=placeEq(homeBase()), used=new Set(Object.values(plan)); let ch=false;
+function fillXtra(){ if(!state.block||!state.block.plan) return false; const plan=state.block.plan, eqset=placeEq(homeBase()), used=new Set(Object.values(plan)); let ch=false;
   TPL.xtra.slots.forEach((slot,i)=>{ const pk='xtra.'+i; if(EX[plan[pk]]) return; const all=candidates(slot.s,eqset), e=all.find(e=>!used.has(e.id))||all[0]; if(!e) return; plan[pk]=e.id; used.add(e.id); if(state.block.orig) state.block.orig[pk]=e.id; ch=true; });
   return ch; }
 function dayAreasNote(){ const c={}; customTypes().forEach(t=>DAY_TYPES[t].a.forEach(a=>c[a]=(c[a]||0)+1));
@@ -4367,7 +4375,8 @@ function coachSchedSheet(){
     <div class="mins">${[30,45,60,75].map(m=>`<button class="min ${(s.mins||45)===m?'on':''}" data-action="setmins" data-v="${m}"><b>${m}</b><span>${MINS[m]} exercises</span></button>`).join('')}</div>
     <div><b>Workout split</b><div class="tiny muted">How their ${nDays()} days are divided up.</div></div>
     <div class="stack" style="gap:8px">${SPLITS_FOR(splitN()).map(k=>{ const o=SPLITS[k], on=splitId()===k;
-      return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="${k}" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b>${esc(o.label)}${SPLIT_DEFAULT[splitN()]===k?' <span class="chip acc">Recommended</span>':''}</b><span class="d">${esc(o.d)}</span></span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}</div>
+      return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="${k}" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b>${esc(o.label)}${SPLIT_DEFAULT[splitN()]===k?' <span class="chip acc">Recommended</span>':''}</b><span class="d">${esc(o.d)}</span></span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}${(()=>{ const on=splitId()==='custom'; return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="custom" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b>Choose each day</b><span class="d">Pick what each workout focuses on.</span></span><span class="tkb">${on?'&#10003;':''}</span></button>`; })()}</div>
+    ${dayTypesCard()}
     <p class="tiny muted" style="margin:0">A new split keeps their exercises, history and weights. Changes are included when you Send changes.</p>
     <button class="btn primary block" data-action="closemodal">Done</button></div>`);
 }
@@ -5079,7 +5088,7 @@ function renderCoachPlan(){
         :`<div class="tiny muted">Tap days to add or remove them</div><div class="coach-edays">${[1,2,3,4,5,6,0].map(d=>`<button class="${(s.days||[]).includes(d)?'on':''}" data-action="setday" data-v="${d}" aria-pressed="${(s.days||[]).includes(d)}" aria-label="${DAYL[d]}">${DAYN[d]}</button>`).join('')}</div>`}
       <div class="small"><b>Workout length</b></div><div class="coach-seg">${[30,45,60,75].map(m=>`<button class="${(s.mins||45)===m?'on':''}" data-action="setmins" data-v="${m}" aria-pressed="${(s.mins||45)===m}">${m} min</button>`).join('')}</div></section>
       <section class="card stack"><h3>Split</h3><div class="tiny muted">For ${nDays()} workouts a week</div>${SPLITS_FOR(splitN()).map(k=>{ const o=SPLITS[k], on=splitId()===k;
-        return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="${k}" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b>${esc(o.label)}${SPLIT_DEFAULT[splitN()]===k?' <span class="chip acc">Recommended</span>':''}</b><span class="d">${esc(o.d)}</span></span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}${coachMode?'':(()=>{ const on=splitId()==='custom'; return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="custom" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b>Choose each day</b><span class="d">Pick what each workout focuses on.</span></span><span class="tkb">${on?'&#10003;':''}</span></button>${dayTypesCard()}`; })()}</section>`;
+        return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="${k}" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b>${esc(o.label)}${SPLIT_DEFAULT[splitN()]===k?' <span class="chip acc">Recommended</span>':''}</b><span class="d">${esc(o.d)}</span></span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}${(()=>{ const on=splitId()==='custom'; return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="custom" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b>Choose each day</b><span class="d">Pick what each workout focuses on.</span></span><span class="tkb">${on?'&#10003;':''}</span></button>${dayTypesCard()}`; })()}</section>`;
   }
   const focusHint=coached?(focusLocked()?'':'<button class="linkbtn" data-action="planeditfocus">Change</button>'):'';
   h+=`<section class="card stack coach-focus"><div class="row between"><h3>Focus areas</h3>${!edit?(focusHint||`<span class="small muted">${esc(focusLabel())}</span>`):''}</div>${edit?`${focusChips('setfocus',false)}${focusNotes()}`
@@ -8346,7 +8355,7 @@ function levelSheet(){
 }
 function planCode(){ const s=state.settings;
   return JSON.stringify({t:'ssplan', v:1, plan:state.block.plan, orig:state.block.orig, adj:state.adj, note:(state.coach&&state.coach.note)||'', level:s.level,
-    sched:{split:s.split||splitId(), days:(s.days||[]).slice(), flex:!!s.flex, nDays:+s.nDays||nDays(), mins:+s.mins||45, order:s.order||{}}, names:state.names||{}, order:state.order||{}, custom:state.custom||{}, sugg:state.sugg||{},
+    sched:{split:s.split||splitId(), days:(s.days||[]).slice(), flex:!!s.flex, nDays:+s.nDays||nDays(), mins:+s.mins||45, order:s.order||{}, ...(splitId()==='custom'?{dayTypes:customTypes()}:{})}, names:state.names||{}, order:state.order||{}, custom:state.custom||{}, sugg:state.sugg||{},
     // Focus areas travel only when the coach changed them, so a member's own focus isn't reset by other edits.
     ...(coachMode&&coachMode.base&&JSON.stringify(coachMode.base.settings.focus||[])!==JSON.stringify(s.focus||[])?{focus:focusAreas()}:{}),
     // Cardio after lifting travels only when the coach changed it (Nov 23 2026).
@@ -8738,7 +8747,7 @@ function finishWorkout(){
 function coachActionAllowed(a,b){
   if(a==='tab') return b.dataset.tab==='settings'||TABS.some(([k])=>k===b.dataset.tab);
   if(a==='sectoggle') return (b.dataset.v||'').startsWith('plan-');
-  if(['mvopen','mvback','mvup','mvdown','mvauto','ciopen','ciseen','cisave','cinote','cinotesave','ciallseen'].includes(a)) return true;
+  if(['daytype','daytypeset','mvopen','mvback','mvup','mvdown','mvauto','ciopen','ciseen','cisave','cinote','cinotesave','ciallseen'].includes(a)) return true;
   return ['syncdetails','closemodal','coachexit','coachsendopen','coachsend','open','todayexercises','previewplan','openmap','muscle','choosemuscle','pickmuscle','musinfo','workoutmuscles','workoutmusclepick','exinfo','preplibinfo','libshowall','libopen','histrefresh','histmore','histfirst','histopen','histview','histarea','histfilter','histexopen','histreveal','swap','swapmore','swapbrowse','swapsuggest','swapload','swapclear','swapselect','swapback','swapapply','libpick','doswap','adjust','adjsave','adjreset','pickLevel','setlevel','setplace','coachsched','setflex','setday','setndays','setmins','plcafter','plcstyle','planopen','setsplit','coachrename','coachrenamesave','coachrenamereset','coachedit','coachdone','coachundo','coachredo','coachdiscard','exmore','exadd','exaddpick','exremove','expair','exunpair','baladd','warnkeep','b2bspread','simswap','coachnotessave','coachlook','setfocus','focustime','balopen','balwhy','baladdday','baladdpick','baladdall','ssideas','sspair','sspairall'].includes(a);
 }
 // Development-only configuration is replaced by build-dev; source and production stay off.
