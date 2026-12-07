@@ -294,6 +294,7 @@ h2{font-size:var(--title-lg)} h3{font-size:var(--title-sm)}
 .timer .clock{font-weight:500}
 nav.tabs{box-shadow:0 -4px 18px rgba(120,60,75,.06);border-top-color:var(--line)}
 .sheet{border-radius:24px 24px 0 0}
+.sheet>*{flex-shrink:0}
 .banner{background:var(--accent-soft);border-radius:var(--r)}
 .toast{background:var(--accent);color:var(--on-accent);border-radius:20px;text-align:center;padding:11px 18px;line-height:1.35;width:max-content;max-width:min(320px,88vw)}
 .filters select,.search,#histex{border-radius:12px}
@@ -1107,6 +1108,12 @@ const APP_RELEASES = [
     ]
   },
   {
+    "version": "0.37.3",
+    "date": "2026-12-07",
+    "title": "Swap search fixes",
+    "notes": [
+      "When you search for an exercise to swap in, you can scroll through all the results again.",
+      "Exercises whose name matches your search now come first, so searching squat shows squats before other moves that only use a squat rack."
     "version": "0.37.2",
     "date": "2026-12-04",
     "title": "Program ring fills as you go",
@@ -8534,7 +8541,7 @@ function swapGroups(L){
 }
 function swapLibraryResults(L){
   const query=(L.q||'').trim().toLowerCase();
-  return LIB.filter(e=>e.id!==L.cur&&(!L.eq||e.eq.includes(L.eq))&&(!L.body||LIB_BODY[L.body]?.[1].some(m=>EXM[e.id]?.p.includes(m)))&&(!query||(e.n+' '+e.m+' '+eqLabelList(e).join(' ')).toLowerCase().includes(query))).sort((a,b)=>a.n.localeCompare(b.n));
+  return LIB.filter(e=>e.id!==L.cur&&(!L.eq||e.eq.includes(L.eq))&&(!L.body||LIB_BODY[L.body]?.[1].some(m=>EXM[e.id]?.p.includes(m)))&&(!query||(e.n+' '+e.m+' '+eqLabelList(e).join(' ')).toLowerCase().includes(query))).sort((a,b)=>(query?(a.n.toLowerCase().includes(query)?0:1)-(b.n.toLowerCase().includes(query)?0:1):0)||a.n.localeCompare(b.n));
 }
 function renderSwapPicker(){
   const L=ui.swap;if(!L||!EX[L.cur])return;
