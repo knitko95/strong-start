@@ -81,4 +81,6 @@ Experiment changes can stay on their named branch without changing dev. Promotio
 
 Owner decision (Dec 7, 2026): this stays on dev and never goes to `main` or production.
 
-Adding `?practice` to the app address (for example `https://dev.strongstart.app/?practice`) opens a throwaway copy for going through setup repeatedly. It turns off the backend client, sign-in, feedback, coaching and usage analytics, and keeps its plan and colours in separate browser storage (`dev_practice_` on test, `practice_` on production). A banner shows **Start setup again**, which clears only the practice copy. The regular app and any signed-in account on the same browser are untouched. Leaving the query string off returns to the regular app.
+Opening `https://dev.strongstart.app/practice/` (or adding `?practice` to the test address) opens a throwaway copy for going through setup repeatedly. It turns off the backend client, sign-in, feedback, coaching and usage analytics, and keeps its plan and colours in separate browser storage (`dev_practice_` on test, `practice_` on production). A banner shows **Start setup again**, which clears only the practice copy. The regular app and any signed-in account on the same browser are untouched. Leaving the query string off returns to the regular app.
+
+The dev build writes `practice/index.html` (a copy with `<base href="../">`) and `manifest.practice.webmanifest`, so a Home Screen icon added from `/practice/` reopens practice and is named SS Practice. Neither file is part of the production build.

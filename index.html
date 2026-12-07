@@ -1760,7 +1760,7 @@ const DEV2_DEMO_BUILD = false;
 // TESTING ONLY, never release to main/live (owner decision Dec 7 2026).
 // Setup practice (?practice): a throwaway copy for trying setup over and over.
 // No sign-in, no cloud, and its own browser storage, so it never touches a real plan.
-const SETUP_PRACTICE = (()=>{ try{ return new URLSearchParams(location.search).has('practice'); }catch(e){ return false; } })();
+const SETUP_PRACTICE = (()=>{ try{ return new URLSearchParams(location.search).has('practice') || /\/practice\/(?:index\.html)?$/.test(location.pathname); }catch(e){ return false; } })();
 const DEMO_MODE = (DEV2_DEMO_BUILD && !IS_PRODUCTION) || SETUP_PRACTICE;
 const storageKey = key => SETUP_PRACTICE ? (IS_PRODUCTION ? 'practice_' : 'dev_practice_') + key : DEMO_MODE ? 'dev2_demo_' + key : IS_PRODUCTION ? key : 'dev_' + key;
 if (SETUP_PRACTICE) {

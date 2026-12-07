@@ -4,7 +4,7 @@
   const BUILD_ENV = 'auto';
   const base=new URL('./',document.currentScript.src);
   const production=BUILD_ENV==='auto'&&((base.origin==='https://strongstart.app'&&base.pathname==='/')||(base.origin==='https://knitko95.github.io'&&base.pathname==='/strong-start/'));
-  let practice=false;try{practice=new URLSearchParams(location.search).has('practice');}catch{}
+  let practice=false;try{practice=new URLSearchParams(location.search).has('practice')||/\/practice\/(?:index\.html)?$/.test(location.pathname);}catch{}
   // Setup practice keeps its own colours so trying setup never changes the real app's look.
   const key=(practice?(production?'practice_':'dev_practice_'):BUILD_ENV==='demo'?'dev2_demo_':production?'':'dev_')+'strongstart_appearance_v1';
   const root=document.documentElement;

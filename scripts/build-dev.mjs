@@ -38,7 +38,7 @@ if (!html.includes('const IS_PRODUCTION = false;') || html.includes('aybtxqsneyw
   throw new Error('Development database isolation check failed.');
 }
 // Dev-only setup practice: its own Home Screen app that always opens with ?practice.
-{const m=JSON.parse(readFileSync(path.join(out,'manifest.dev.webmanifest'),'utf8'));Object.assign(m,{name:'Strong Start Setup Practice',short_name:'SS Practice',id:'./?practice',start_url:'./?practice',background_color:'#1f4e5f',theme_color:'#1f4e5f'});writeFileSync(path.join(out,'manifest.practice.webmanifest'),JSON.stringify(m,null,2)+'\n');}
+{const m=JSON.parse(readFileSync(path.join(out,'manifest.dev.webmanifest'),'utf8'));Object.assign(m,{name:'Strong Start Setup Practice',short_name:'SS Practice',id:'./practice/',start_url:'./practice/',background_color:'#1f4e5f',theme_color:'#1f4e5f'});writeFileSync(path.join(out,'manifest.practice.webmanifest'),JSON.stringify(m,null,2)+'\n');}
 const stamped=stampApp(html,readFileSync(path.join(out,'sw.js'),'utf8'),root);
 if(target !== 'dev'){
   stamped.html=stamped.html.replace('Strong Start \u00b7 Testing','Strong Start \u00b7 '+target.toUpperCase()).replace('TESTING \u00b7 Separate test accounts and data',target.toUpperCase()+' \u00b7 Shared test data');
@@ -47,10 +47,12 @@ if(target !== 'dev'){
   writeFileSync(path.join(out,'manifest.dev.webmanifest'),JSON.stringify(manifest,null,2)+'\n');
 }
 writeFileSync(path.join(out, 'index.html'), stamped.html);
+// Dev-only setup practice also lives at /practice/ so a Home Screen icon added there always reopens practice.
+if(target==='dev'){mkdirSync(path.join(out,'practice'),{recursive:true});if(!/<head>/.test(stamped.html))throw new Error('No <head> for practice page');writeFileSync(path.join(out,'practice','index.html'),stamped.html.replace('<head>','<head>\n<base href="../">'));}
 writeFileSync(path.join(out,'sw.js'),stamped.sw);
 writeFileSync(path.join(out,'version.json'),JSON.stringify({...stamped.metadata,environment:'development'},null,2)+'\n');
 writeFileSync(path.join(out, '_headers'), assetHeaders.replace('/*\n', '/*\n  X-Robots-Tag: noindex, nofollow\n'));
-writeFileSync(path.join(out, '_redirects'), assetRedirects + '/exercise-guides/pose-review/ /exercise-guides/pose-review/index.html 200\n');
+writeFileSync(path.join(out, '_redirects'), assetRedirects + (target==='dev'?'/practice /practice/ 301\n/practice/ /practice/index.html 200\n':'') + '/exercise-guides/pose-review/ /exercise-guides/pose-review/index.html 200\n');
 writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 console.log('Built isolated development site in dist/');
 await import('./check-environments.mjs');
