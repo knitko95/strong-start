@@ -1082,6 +1082,15 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.38.1",
+    "date": "2026-12-07",
+    "title": "Warm-up fixes",
+    "notes": [
+      "If you tap Done on the last warm-up set by mistake, tap Undo on the Warm-up done message to go back to that set.",
+      "The lighter warm-up set before your first weighted exercise is skipped when earlier exercises already worked the same muscles, like jumps and squats before leg press."
+    ]
+  },
+  {
     "version": "0.38.0",
     "date": "2026-12-04",
     "title": "Choose each day",
@@ -5659,7 +5668,9 @@ function sessionExtras(d, slots){
   picks.forEach((m,i)=>{
     const opts=[m,...m.alt].filter(x=>itemOk(x,eq) && !hurtW.some(re=>re.test(x.t))); if(!opts.length) return;
     warm.push({k:'m'+i, t:opts[0].t, d:opts[0].d, alts:opts.slice(1).map(x=>({...x, why:picks.why(x)})), why:picks.why(opts[0])}); });
-  const first=slots.find(s=>usesLoad(EX[s.id]) && EX[s.id].mode==='L');
+  let first=slots.find(s=>usesLoad(EX[s.id]) && EX[s.id].mode==='L');
+  // No warm-up set when earlier exercises already worked the same muscles, e.g. jumps and squats before leg press (owner, Dec 7, 2026)
+  if(first){ const fp=new Set((EXM[first.id]||{}).p||[]); if(slots.slice(0,slots.indexOf(first)).some(s=>((EXM[s.id]||{}).p||[]).some(m=>fp.has(m)))) first=null; }
   if(first){ const tg=target(first), w=tg.w??tg.sug, ex=EX[first.id];
     const plan = [[0.5,10]];   // one set of 10 at about half the working weight (owner, feedback #1)
     plan.forEach(([f,r],i)=>warm.push({k:'r'+i, t:`Warm-up set: ${ex.n}`, d: w ? `${fmtW(snap(ex, (kgU()?w*2.2046:w)*f))} × ${r}` : `${Math.round(f*100)}% of your working weight × ${r}`, ramp:true})); }
@@ -7154,7 +7165,11 @@ function guideSetup(items,i){
 }
 function gFinishPhase(){
   const d=state.draft, G=d.guide;
-  if(G.ph==='warm'){ const slots=dSlots(), i=nextGroupStart(d,slots,-1); d.guide=null; d.step = i>=0?{ph:'ex',pk:slots[i].pk}:{ph:'cool'}; toast('Warm-up done. Nice!'); }
+  if(G.ph==='warm'){ const slots=dSlots(), i=nextGroupStart(d,slots,-1), keep=JSON.parse(JSON.stringify(G)), items=gItems('warm'), li=items.length-1, it=items[li];
+    d.guide=null; d.step = i>=0?{ph:'ex',pk:slots[i].pk}:{ph:'cool'};
+    // Tapped Done by mistake on the last warm-up set: Undo goes back to that set (Dec 7, 2026)
+    toastUndo('Warm-up done. Nice!',()=>{ const dd=state.draft; if(!dd||dd.guide||!it) return; const SS=segsFor(it), last=SS.sets&&SS.sets.length>1?SS.sets.length-1:0;
+      if(dd[it.g]) delete dd[it.g][it.k]; dd.guide={...keep,i:li,s:last,mode:SS.sets&&SS.sets.length>1?'reps':'ready',end:null}; delete dd.guide.pmode; delete dd.guide.left; dd.step={ph:'warm'}; save(); render(); window.scrollTo(0,0); }); }
   else { G.mode='end'; }
 }
 function gCompleteMove(){
