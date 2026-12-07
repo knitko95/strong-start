@@ -37,6 +37,8 @@ const html = readFileSync(path.join(out, 'index.html'), 'utf8')
 if (!html.includes('const IS_PRODUCTION = false;') || html.includes('aybtxqsneywuqxzjwoek')) {
   throw new Error('Development database isolation check failed.');
 }
+// Dev-only setup practice: its own Home Screen app that always opens with ?practice.
+{const m=JSON.parse(readFileSync(path.join(out,'manifest.dev.webmanifest'),'utf8'));Object.assign(m,{name:'Strong Start Setup Practice',short_name:'SS Practice',id:'./?practice',start_url:'./?practice',background_color:'#1f4e5f',theme_color:'#1f4e5f'});writeFileSync(path.join(out,'manifest.practice.webmanifest'),JSON.stringify(m,null,2)+'\n');}
 const stamped=stampApp(html,readFileSync(path.join(out,'sw.js'),'utf8'),root);
 if(target !== 'dev'){
   stamped.html=stamped.html.replace('Strong Start \u00b7 Testing','Strong Start \u00b7 '+target.toUpperCase()).replace('TESTING \u00b7 Separate test accounts and data',target.toUpperCase()+' \u00b7 Shared test data');

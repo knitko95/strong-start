@@ -1771,6 +1771,10 @@ if (SETUP_PRACTICE) {
   banner.style.cssText = 'background:#1f4e5f;color:#fff;text-align:center;padding:7px 12px;font:700 12px system-ui;display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;';
   banner.innerHTML = '<span>SETUP PRACTICE' + (IS_PRODUCTION ? '' : ' · TESTING') + ' · Not saved to any account</span><button type="button" data-action="demoreset" style="font:700 12px system-ui;color:#1f4e5f;background:#fff;border:0;border-radius:999px;padding:4px 10px;cursor:pointer">Start setup again</button>';
   document.body.insertBefore(banner, document.body.firstChild);
+  // Its own Home Screen app, so it keeps ?practice when opened from the icon.
+  document.querySelector('link[rel="manifest"]').href = 'manifest.practice.webmanifest';
+  document.querySelector('meta[name="apple-mobile-web-app-title"]').content = 'SS Practice';
+  document.querySelector('meta[name="application-name"]').content = 'SS Practice';
 } else if (!IS_PRODUCTION) {
   document.title = 'Strong Start · Testing';
   const banner = document.createElement('div');
