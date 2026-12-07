@@ -48,7 +48,10 @@ if(target !== 'dev'){
 }
 writeFileSync(path.join(out, 'index.html'), stamped.html);
 // Dev-only setup practice also lives at /practice/ so a Home Screen icon added there always reopens practice.
-if(target==='dev'){mkdirSync(path.join(out,'practice'),{recursive:true});if(!/<head>/.test(stamped.html))throw new Error('No <head> for practice page');writeFileSync(path.join(out,'practice','index.html'),stamped.html.replace('<head>','<head>\n<base href="../">'));}
+if(target==='dev'){mkdirSync(path.join(out,'practice'),{recursive:true});if(!/<head>/.test(stamped.html))throw new Error('No <head> for practice page');// iOS reads the Home Screen name and start page from the HTML as served, so set them here, not only in script.
+const ph=stamped.html.replace('<head>','<head>\n<base href="../">').replace('<link rel="manifest" href="manifest.webmanifest">','<link rel="manifest" href="manifest.practice.webmanifest">').replace('<meta name="apple-mobile-web-app-title" content="Strong Start">','<meta name="apple-mobile-web-app-title" content="SS Practice">').replace('<meta name="application-name" content="Strong Start">','<meta name="application-name" content="SS Practice">').replace('<title>Strong Start</title>','<title>SS Practice</title>');
+if(!ph.includes('manifest.practice.webmanifest')||!ph.includes('content="SS Practice"'))throw new Error('Practice page Home Screen tags missing');
+writeFileSync(path.join(out,'practice','index.html'),ph);}
 writeFileSync(path.join(out,'sw.js'),stamped.sw);
 writeFileSync(path.join(out,'version.json'),JSON.stringify({...stamped.metadata,environment:'development'},null,2)+'\n');
 writeFileSync(path.join(out, '_headers'), assetHeaders.replace('/*\n', '/*\n  X-Robots-Tag: noindex, nofollow\n'));
