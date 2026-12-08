@@ -1059,7 +1059,7 @@ body.dragging-plan{cursor:grabbing}
 .plan-textbtn{font-weight:700;text-decoration:none;color:var(--accent);font-size:var(--text-md);min-height:44px;padding:0 2px}
 .plan-move-meta{margin:2px 0 0}
 /* Owner request: Exercise library title stays upright and bold. */
-.px-row{border-top:1px solid var(--line)}.px-row:first-child{border-top:0}.px-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.px-head .coach-split{flex:1}.px-val{text-align:right;font-weight:400}.px-body{padding:0 0 16px;gap:10px}.plan-split-line{border-top:1px solid var(--line);padding-top:12px}.plan-light-top{border:1.5px solid var(--accent);padding:14px 18px}.plan-faq{display:flex;flex-direction:column;gap:0}.plan-q{border-top:1px solid var(--line);padding:12px 0}.plan-q:first-child{border-top:0}.plan-q>summary{font-weight:600;cursor:pointer}
+.px-row{border-top:1px solid var(--line)}.px-row:first-child{border-top:0}.px-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.px-head .coach-split{flex:0 0 auto;white-space:nowrap}.px-val{flex:1 1 auto;min-width:0;text-align:right;font-weight:400}.px-body{padding:0 0 16px;gap:10px}.plan-split-line{border-top:1px solid var(--line);padding-top:12px}.plan-light-top{border:1.5px solid var(--accent);padding:14px 18px}.plan-faq{display:flex;flex-direction:column;gap:0}.plan-q{border-top:1px solid var(--line);padding:12px 0}.plan-q:first-child{border-top:0}.plan-q>summary{font-weight:600;cursor:pointer}
 .light-date{display:flex;align-items:center;justify-content:center;width:100%;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:center;height:56px;min-height:56px;padding:0 16px;line-height:56px}.light-date::-webkit-date-and-time-value{text-align:center;margin:0;line-height:normal;min-height:0}.light-date::-webkit-datetime-edit{padding:0;display:flex;justify-content:center}.light-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}.light-list li b{display:block;font-weight:600}.light-banner{border:1.5px solid var(--accent)}#app .btn.primary.rest-start{background:#5f7f72;border-color:#5f7f72;box-shadow:none}
 </style>
 </head>
@@ -5136,11 +5136,11 @@ function renderCoachPlan(){
   const r=s.rest, rk=r&&r.kind&&r.kind!=='none'?REST_KINDS.find(x=>x[0]===r.kind):null, af=cAfterOf();
   const restVal=rk?`${rk[1].replace(' and stretching','')} · ${[1,2,3,4,5,6,0].filter(d=>(r.days||[]).includes(d)).map(d=>DAYN[d]).join(', ')||'no days picked'}`:'Just rest';
   const focusVal=focusAreas().length?focusLabel():'Balanced', cardioVal=af?`${af} min`:'Off';
-  const mk=mvKeys();
+  const mk=mvKeys(), mvVal=mk.length>2?`${BW_MOVES[mk[0]].n} +${mk.length-1} more`:mk.map(k=>BW_MOVES[k].n).join(', ');
   let x='';
   x+=pxRow('plan-x-focus','Focus areas',focusVal,edit?`${focusChips('setfocus',false)}${focusNotes()}`:coached&&!focusLocked()?'<button class="btn sm" data-action="planeditfocus">Change focus</button>':focusLocked()&&coached?'<p class="tiny muted" style="margin:0">Set by your coach.</p>':'');
-  if(edit&&!coachMode) x+=pxRow('plan-x-moves','Body-weight moves',mk.length?mk.map(k=>BW_MOVES[k].n).join(', '):'None yet',unwrapCard(mvEditCard()));
-  else if(mk.length) x+=pxRow('plan-x-moves','Body-weight moves',mk.map(k=>BW_MOVES[k].n).join(', '),`<div class="mv-card">${mk.map((k,i)=>mvRow(k,!i)).join('')}</div>`);
+  if(edit&&!coachMode) x+=pxRow('plan-x-moves','Body-weight moves',mk.length?mvVal:'None yet',unwrapCard(mvEditCard()));
+  else if(mk.length) x+=pxRow('plan-x-moves','Body-weight moves',mvVal,`<div class="mv-card">${mk.map((k,i)=>mvRow(k,!i)).join('')}</div>`);
   x+=pxRow('plan-x-cardio','Cardio after lifting',af?cardioVal+' · '+cStyleLabel(cSet()&&cSet().style):'Off',edit?unwrapCard(cardioPlanCard(true,self,coached)):'');
   const xe=edit||!canEdit;
   x+=pxRow('plan-x-rest','Rest days',restVal,!xe?'':`<p class="tiny muted" style="margin:0">Optional and short. Skipping them is fine, rest is part of the plan.${r&&r.by==='coach'&&self?' Set by your coach.':''}</p>${restInline()}`);
