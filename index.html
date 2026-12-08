@@ -32,7 +32,7 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:var(--text-lg);line-height:1.4;-webkit-text-size-adjust:100%}
 /* Keep touch gestures vertical without trapping document or sheet scrolling. */
 html{touch-action:pan-y;overflow-x:clip}
-body{padding-top:env(safe-area-inset-top,0px);overflow-wrap:anywhere}
+body{padding-top:env(safe-area-inset-top,0px);overflow-wrap:break-word}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{min-width:0;max-width:100%}
 button{cursor:pointer}
@@ -156,13 +156,13 @@ main{padding-top:16px;display:flex;flex-direction:column;gap:16px}
 .hist:first-child{border-top:0}
 .history-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:8px 0;cursor:pointer;border-radius:6px}
 .history-toggle:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
-.history-heading{display:grid;gap:6px;min-width:0;overflow-wrap:anywhere}
+.history-heading{display:grid;gap:6px;min-width:0;overflow-wrap:break-word}
 .history-action{display:flex;align-items:center;gap:6px;flex:none;color:var(--accent);font-size:var(--text-xs);font-weight:700}
 .history-arrow{font-size:var(--title-sm);line-height:1;transform:rotate(90deg)}
 .history-toggle[aria-expanded=true] .history-arrow{transform:rotate(-90deg)}
 .history-details{padding:10px 0 4px;display:grid;gap:0}
 .history-exercise{padding:14px 0;border-top:1px solid var(--line)}
-.history-exercise h4{font:700 var(--text-base) var(--body);margin:0;overflow-wrap:anywhere}
+.history-exercise h4{font:700 var(--text-base) var(--body);margin:0;overflow-wrap:break-word}
 .history-note{font-size:var(--text-xs);color:var(--muted);margin-top:4px}
 .history-sets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;list-style:none;padding:0;margin:10px 0 0;font-variant-numeric:tabular-nums}
 .history-set{background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;display:grid;align-content:start;gap:4px;font-size:var(--text-sm);min-width:0;overflow-wrap:anywhere}
@@ -342,7 +342,7 @@ body.in-setup .wrap{padding-bottom:calc(24px + var(--safe-bottom))}
 .badge{align-self:flex-start;background:var(--accent-soft);color:var(--accent);font-weight:800;font-size:var(--text-2xs);letter-spacing:var(--label-track);text-transform:uppercase;padding:5px 10px;border-radius:999px}
 .wk{display:grid;grid-template-columns:90px 1fr;gap:10px;font-size:var(--text-md);padding:8px 0;border-top:1px solid var(--line)}
 .wk b{font-family:var(--display);font-size:var(--text-lg)}
-.app-version{display:block;margin:8px auto 0;padding:10px 8px;border:0;background:none;color:var(--muted);font-size:var(--text-xs);font-weight:400;line-height:1.4;overflow-wrap:anywhere}
+.app-version{display:block;margin:8px auto 0;padding:10px 8px;border:0;background:none;color:var(--muted);font-size:var(--text-xs);font-weight:400;line-height:1.4;overflow-wrap:break-word}
 .link{border:0;background:none;padding:0;color:var(--accent);font-weight:800;font-size:var(--text-md);text-decoration:underline;text-underline-offset:3px}
 .lvl{display:block;background:var(--surface);box-shadow:var(--shadow);border:2px solid transparent;border-radius:18px;padding:12px 14px;color:var(--ink)}
 .lvl.sel{border-color:var(--accent)}
@@ -518,7 +518,7 @@ body.in-setup .wrap{padding-bottom:calc(24px + var(--safe-bottom))}
 .settings-row{display:flex;align-items:center;gap:14px;min-height:76px;width:100%;padding:16px;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;cursor:pointer}
 .settings-row:last-child{border-bottom:0}
 .settings-row-danger{color:light-dark(#a43d50,#ffacbb)}
-.settings-row-text{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:anywhere}
+.settings-row-text{display:grid;gap:4px;flex:1;min-width:0;overflow-wrap:break-word}
 .settings-row b{font-size:var(--text-lg);font-weight:700;line-height:1.35}
 .settings-row .small{font-size:var(--text-sm);line-height:1.4}
 .settings-icon{width:22px;height:22px;flex:none;color:var(--accent)}
@@ -528,10 +528,10 @@ body.in-setup .wrap{padding-bottom:calc(24px + var(--safe-bottom))}
 .settings-back{align-self:flex-start;padding-left:0}
 .settings-coaching{background:var(--accent-soft);border:1px solid var(--line);box-shadow:none}
 .settings-coaching-person{display:flex;gap:12px;align-items:center;min-width:0;flex:1}
-.settings-coaching-person h2{font-family:var(--display);font-size:var(--title-sm);margin:2px 0 0;overflow-wrap:anywhere}
+.settings-coaching-person h2{font-family:var(--display);font-size:var(--title-sm);margin:2px 0 0;overflow-wrap:break-word}
 .settings-coaching-person>.settings-icon{width:36px;height:36px}
 .settings-coaching .row.between{flex-wrap:wrap;gap:10px}
-.settings-coaching .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.settings-coaching .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;white-space:normal;overflow-wrap:break-word}
 .settings-coaching .btn.primary .settings-icon{color:inherit}
 .settings-coaching-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .settings-fields .row{flex-wrap:wrap}
@@ -543,7 +543,7 @@ body.in-setup .wrap{padding-bottom:calc(24px + var(--safe-bottom))}
 .settings-link>span:first-child{min-width:0;display:grid;gap:5px}
 .settings-link b{font-family:var(--display);font-size:var(--title-md);font-weight:600}
 .settings-link>span:last-child{font-size:var(--title-lg);color:var(--accent)}
-.sec-head .tiny{overflow-wrap:anywhere}
+.sec-head .tiny{overflow-wrap:break-word}
 .sec-body .row{flex-wrap:wrap}
 .sec-body select{max-width:100%}
 
@@ -635,7 +635,7 @@ body.in-focus #app{flex:1}
 .gringt{position:absolute;inset:16%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px}
 .gclock{font-family:var(--display);font-weight:600;font-size:50px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
 .gringw.sm .gclock{font-size:38px}
-.gsub{font-size:var(--text-xs);font-weight:800;letter-spacing:var(--label-track);text-transform:uppercase;color:var(--muted);line-height:1.25;overflow-wrap:anywhere}
+.gsub{font-size:var(--text-xs);font-weight:800;letter-spacing:var(--label-track);text-transform:uppercase;color:var(--muted);line-height:1.25;overflow-wrap:break-word}
 .gchips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%}
 .gchip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 12px;font:inherit;font-size:var(--text-md);font-weight:700;cursor:pointer;max-width:100%}
 .gchip .num{color:var(--muted);font-weight:800}
@@ -729,12 +729,12 @@ button.atile.d{cursor:pointer}
 .asection{display:flex;flex-direction:column;gap:8px;min-width:0}
 .asection+.asection{border-top:1px solid var(--line);padding-top:14px}
 .asection .prow{padding:10px 0}.asection .prow:last-child{padding-bottom:0}
-.asection .prow .pmain{overflow-wrap:anywhere}
+.asection .prow .pmain{overflow-wrap:break-word}
 .apair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
 .apair>button{min-width:0;padding:10px;border-radius:14px;background:var(--sunk);border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}
 .apair>button[aria-current="step"]{background:var(--accent-soft);border-color:var(--accent)}
 .apair .pair-label{font-size:var(--text-2xs);font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:var(--label-track)}
-.apair b{font-size:var(--text-md);line-height:1.3;overflow-wrap:anywhere}.apair small{font-size:var(--text-xs);color:var(--muted)}
+.apair b{font-size:var(--text-md);line-height:1.3;overflow-wrap:break-word}.apair small{font-size:var(--text-xs);color:var(--muted)}
 .apair-pattern{font-size:var(--text-xs);font-weight:800;text-align:center;color:var(--accent)}
 .apair-move{display:flex;flex-direction:row;gap:12px;align-items:flex-start}
 .apair-move .howbtn{padding:0 10px;font-size:var(--text-sm)}
@@ -747,7 +747,7 @@ button.atile.d{cursor:pointer}
 .workout-sheet.sheet{background:var(--bg);max-height:calc(100dvh - env(safe-area-inset-top,0px) - 16px);padding:16px 16px calc(24px + var(--safe-bottom));border-radius:24px 24px 0 0}
 .workout-sheet .focus{min-height:0}.workout-sheet .ftop{padding-top:0}
 .workout-sheet .ahead h1{font-size:var(--title-xl)}
-.aresult-next{display:flex;flex-direction:column;gap:4px}.aresult-next b{overflow-wrap:anywhere}
+.aresult-next{display:flex;flex-direction:column;gap:4px}.aresult-next b{overflow-wrap:break-word}
 .acard .fclockcard{background:none;padding:0;border-radius:0}
 .acard .fnote{box-shadow:none;padding:10px;border-radius:12px;width:100%}
 .aworkout-list{display:flex;flex-direction:column}
@@ -1059,7 +1059,7 @@ body.dragging-plan{cursor:grabbing}
 .plan-textbtn{font-weight:700;text-decoration:none;color:var(--accent);font-size:var(--text-md);min-height:44px;padding:0 2px}
 .plan-move-meta{margin:2px 0 0}
 /* Owner request: Exercise library title stays upright and bold. */
-.px-row{border-top:1px solid var(--line)}.px-row:first-child{border-top:0}.px-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.px-head .coach-split{flex:1}.px-val{text-align:right;font-weight:400}.px-body{padding:0 0 16px;gap:10px}.plan-split-line{border-top:1px solid var(--line);padding-top:12px}.plan-light-top{border:1.5px solid var(--accent);padding:14px 18px}.plan-faq{display:flex;flex-direction:column;gap:0}.plan-q{border-top:1px solid var(--line);padding:12px 0}.plan-q:first-child{border-top:0}.plan-q>summary{font-weight:600;cursor:pointer}
+.px-row{border-top:1px solid var(--line)}.px-row:first-child{border-top:0}.px-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.px-head .coach-split{flex:0 0 auto;white-space:nowrap}.px-val{flex:1 1 auto;min-width:0;text-align:right;font-weight:400}.px-body{padding:0 0 16px;gap:10px}.plan-split-line{border-top:1px solid var(--line);padding-top:12px}.plan-light-top{border:1.5px solid var(--accent);padding:14px 18px}.plan-faq{display:flex;flex-direction:column;gap:0}.plan-q{border-top:1px solid var(--line);padding:12px 0}.plan-q:first-child{border-top:0}.plan-q>summary{font-weight:600;cursor:pointer}
 .light-date{display:flex;align-items:center;justify-content:center;width:100%;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:center;height:56px;min-height:56px;padding:0 16px;line-height:56px}.light-date::-webkit-date-and-time-value{text-align:center;margin:0;line-height:normal;min-height:0}.light-date::-webkit-datetime-edit{padding:0;display:flex;justify-content:center}.light-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}.light-list li b{display:block;font-weight:600}.light-banner{border:1.5px solid var(--accent)}#app .btn.primary.rest-start{background:#5f7f72;border-color:#5f7f72;box-shadow:none}
 </style>
 </head>
@@ -1083,6 +1083,16 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.39.2",
+    "date": "2026-12-08",
+    "title": "Tidier labels",
+    "notes": [
+      "Labels on the plan page and elsewhere no longer get squeezed into one letter per line when a setting is long.",
+      "Breathing always comes last in the mobility flow.",
+      "The quick question card on Today is gone. Those settings are in Settings."
+    ]
+  },
   {
     "version": "0.39.1",
     "date": "2026-12-08",
@@ -5136,11 +5146,11 @@ function renderCoachPlan(){
   const r=s.rest, rk=r&&r.kind&&r.kind!=='none'?REST_KINDS.find(x=>x[0]===r.kind):null, af=cAfterOf();
   const restVal=rk?`${rk[1].replace(' and stretching','')} · ${[1,2,3,4,5,6,0].filter(d=>(r.days||[]).includes(d)).map(d=>DAYN[d]).join(', ')||'no days picked'}`:'Just rest';
   const focusVal=focusAreas().length?focusLabel():'Balanced', cardioVal=af?`${af} min`:'Off';
-  const mk=mvKeys();
+  const mk=mvKeys(), mvVal=mk.length>2?`${BW_MOVES[mk[0]].n} +${mk.length-1} more`:mk.map(k=>BW_MOVES[k].n).join(', ');
   let x='';
   x+=pxRow('plan-x-focus','Focus areas',focusVal,edit?`${focusChips('setfocus',false)}${focusNotes()}`:coached&&!focusLocked()?'<button class="btn sm" data-action="planeditfocus">Change focus</button>':focusLocked()&&coached?'<p class="tiny muted" style="margin:0">Set by your coach.</p>':'');
-  if(edit&&!coachMode) x+=pxRow('plan-x-moves','Body-weight moves',mk.length?mk.map(k=>BW_MOVES[k].n).join(', '):'None yet',unwrapCard(mvEditCard()));
-  else if(mk.length) x+=pxRow('plan-x-moves','Body-weight moves',mk.map(k=>BW_MOVES[k].n).join(', '),`<div class="mv-card">${mk.map((k,i)=>mvRow(k,!i)).join('')}</div>`);
+  if(edit&&!coachMode) x+=pxRow('plan-x-moves','Body-weight moves',mk.length?mvVal:'None yet',unwrapCard(mvEditCard()));
+  else if(mk.length) x+=pxRow('plan-x-moves','Body-weight moves',mvVal,`<div class="mv-card">${mk.map((k,i)=>mvRow(k,!i)).join('')}</div>`);
   x+=pxRow('plan-x-cardio','Cardio after lifting',af?cardioVal+' · '+cStyleLabel(cSet()&&cSet().style):'Off',edit?unwrapCard(cardioPlanCard(true,self,coached)):'');
   const xe=edit||!canEdit;
   x+=pxRow('plan-x-rest','Rest days',restVal,!xe?'':`<p class="tiny muted" style="margin:0">Optional and short. Skipping them is fine, rest is part of the plan.${r&&r.by==='coach'&&self?' Set by your coach.':''}</p>${restInline()}`);
@@ -8080,7 +8090,7 @@ function renderToday(){
   if(!AUTH.user && state.coach && state.coach.note) reminders+=`<details class="card today-other"><summary>Note from ${esc(coachName())}</summary><p class="small">${esc(state.coach.note)}</p></details>`;
   if(!coachMode && weighDue()) reminders+=`<button class="btn block today-reminder" data-action="tab" data-tab="weigh"><span>Weekly weigh-in</span><span class="small muted">Log it ›</span></button>`;
   reminders+=checkinCard(w)+addDayBanner(w);
-  if(pendingQs().length) reminders+=`<section class="card row between"><b>${pendingQs().length>1?pendingQs().length+' quick questions':'A quick question'}</b><button class="btn sm" data-action="cqopen">Answer</button></section>`;
+  // No catch-up questions card on Today (owner, Dec 8 2026): these settings live in Settings.
   if(!coachMode && state.setup && state.setup.paused) reminders+=`<section class="card row between"><b>Finish setting up</b><button class="btn sm" data-action="suresume">Continue</button></section>`;
   if(!coachMode && state.tips&&state.tips.firstWorkout && !historyCount()) reminders+=`<details class="card today-other"><summary>Your first workout</summary><ol class="small"><li>Tap Show workout plan to look ahead, or Start workout when you’re ready.</li><li>Log your weight and reps, then mark each set done.</li><li>Follow the rest timer. Take a break saves your place.</li></ol><button class="btn sm ghost" data-action="firstworkoutdismiss">Got it</button></details>`;
   reminders+=hsCard();
@@ -8375,7 +8385,9 @@ function lightCheck(){ if(coachMode||!state||!state.light) return false; const L
   if(ltYmd(new Date())<=L.end) return false; lightFinish(L.end); return true; }
 function extraToday(rest){ const t=ltYmd(new Date()); return (state.extra||[]).find(x=>ltYmd(x.at)===t&&!!x.rest===!!rest); }
 function lightPlan(kind,key){
-  if(kind==='mobility'){ const off=Math.floor(Date.now()/864e5)%MOBILITY_FLOW.length; return Array.from({length:8},(_,i)=>MOBILITY_FLOW[(off+i)%MOBILITY_FLOW.length]).map(([n,d])=>({n,d})); }
+  // Breathing work always closes the flow, never lands in the middle (owner, Dec 8 2026).
+  if(kind==='mobility'){ const br=MOBILITY_FLOW.filter(([n])=>/breath/i.test(n)), mv=MOBILITY_FLOW.filter(([n])=>!/breath/i.test(n)), off=Math.floor(Date.now()/864e5)%mv.length;
+    return [...Array.from({length:8-br.length},(_,i)=>mv[(off+i)%mv.length]),...br].map(([n,d])=>({n,d})); }
   if(kind==='foam') return FOAM_FLOW.map(([n,d])=>({n,d}));
   if(kind==='walk') return [{n:'Easy walk or bike',d:'10 min, easy enough to talk'},...STRETCH.full.map(x=>({n:x.replace(/\s*\(.*\)$/,''),d:(x.match(/\((.*)\)/)||[,''])[1]}))];
   if(kind==='bw'&&!key) return BW_REST.map(k=>({n:BW_EASY[k][0],d:BW_EASY[k][1]}));
@@ -9928,7 +9940,7 @@ document.addEventListener('click',e=>{
   if(state.draft && !state.setup && !state.draft.partialSaved){ ui.tab='workout'; fRestoreTimer(); }
   render();
   initRemote();
-  setTimeout(()=>{ if(pendingQs().length && !ui.qsLater && !state.draft && !$('#modal').innerHTML) newQsPopup(); },900);
+  // The catch-up questions popup no longer opens by itself (owner, Dec 8 2026); these settings live in Settings.
   if(!storageOk) toast('This browser is not saving data. Use Settings > Backup.');
 })();
 </script>
