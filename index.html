@@ -2847,9 +2847,9 @@ const WARM = {
 const STRETCH = {
   push:['Doorway chest stretch (30 s per side)','Overhead triceps stretch (30 s per side)','Cross-body shoulder stretch (30 s per side)','Child\'s pose (45 s)','Neck side stretch (20 s per side)'],
   pull:['Lat stretch holding a post (30 s per side)','Biceps wall stretch (30 s per side)','Child\'s pose (45 s)','Seated twist (30 s per side)','Cat-cow, slow (30 s)'],
-  legs:['Standing quad stretch, hold a rail (30 s per side)','Seated hamstring stretch (45 s)','Figure-4 glute stretch, lying down (30 s per side)','Butterfly stretch (45 s)','Calf stretch on a wall (30 s per side)'],
+  legs:['Standing quad stretch, hold a rail (30 s per side)','Seated hamstring stretch (30 s per side)','Figure-4 glute stretch, lying down (30 s per side)','Butterfly stretch (45 s)','Calf stretch on a wall (30 s per side)'],
   upper:['Doorway chest stretch (30 s per side)','Lat stretch holding a post (30 s per side)','Cross-body shoulder stretch (30 s per side)','Overhead triceps stretch (30 s per side)','Child\'s pose (45 s)'],
-  full:['Standing quad stretch, hold a rail (30 s per side)','Seated hamstring stretch (45 s)','Doorway chest stretch (30 s per side)','Lat stretch holding a post (30 s per side)','Child\'s pose (45 s)'],
+  full:['Standing quad stretch, hold a rail (30 s per side)','Seated hamstring stretch (30 s per side)','Doorway chest stretch (30 s per side)','Lat stretch holding a post (30 s per side)','Child\'s pose (45 s)'],
 };
 
 /* ---------------- State ---------------- */
@@ -5712,7 +5712,7 @@ function rollItem(tool,area){ const sp=(tool==='ball'?BALL_SPOTS:ROLL_SPOTS)[are
 const COOL_WALK = [{t:'Easy walk', d:'3–5 min, let your heart rate come down'},{t:'Easy bike', d:'3–5 min, no resistance', eq:['bike','airbike']},{t:'Slow elliptical', d:'3–5 min', eq:['ellip']}];
 // Stretches picked from the muscles the workout actually trained
 const STRETCH_BY_MUSCLE = [
-  ['quads','Standing quad stretch','30 s per side, hold a rail'],['hamstrings','Seated hamstring stretch','45 s'],['glutes','Figure-4 glute stretch','30 s per side, lying down'],
+  ['quads','Standing quad stretch','30 s per side, hold a rail'],['hamstrings','Seated hamstring stretch','30 s per side'],['glutes','Figure-4 glute stretch','30 s per side, lying down'],
   ['hip_flexors','Half-kneeling hip flexor stretch','30 s per side'],['adductors','Butterfly stretch','45 s'],['abductors','Lying cross-body glute stretch','30 s per side'],['calves','Calf stretch on a wall','30 s per side'],
   ['chest','Doorway chest stretch','30 s per side'],['lats','Lat stretch holding a post','30 s per side'],['upper_back','Thread the needle','30 s per side'],['rear_delts','Cross-body shoulder stretch','30 s per side'],
   ['front_delts','Hands-behind-back chest opener','30 s'],['side_delts','Cross-body shoulder stretch','30 s per side'],['triceps','Overhead triceps stretch','30 s per side'],['biceps','Biceps wall stretch','30 s per side'],
@@ -7180,6 +7180,7 @@ function repSetsFor(it){
   const d=(it.d||'').trim(); let m;
   const one=(n,unit,note)=>({sets:[{n:+n,unit,label:''}],note:note||'',rest:0});
   if((m=d.match(/^(\d+) × (\d+)( steps each way)?(?:, (.+))?$/))) return {sets:Array.from({length:+m[1]},()=>({n:+m[2],unit:m[3]?'steps each way':'reps',label:''})),note:m[4]||'',rest:10,sum:`${m[1]} sets of ${m[2]}${m[3]||''}`};
+  if((m=d.match(/^(\d+) × (\d+) per (side|leg|arm)$/))){ const w=m[3]==='side'?'side':m[3]; return {sets:Array.from({length:+m[1]*2},(_,i)=>({n:+m[2],unit:'reps',label:`Set ${Math.floor(i/2)+1} · ${i%2?'second':'first'} ${w}`})),note:'',rest:10,sum:`${m[1]} sets of ${m[2]} per ${w}`}; }
   if((m=d.match(/^(\d+) easy sets of (\d+)$/))) return {sets:Array.from({length:+m[1]},()=>({n:+m[2],unit:'reps',label:''})),note:'easy',rest:10,sum:`${m[1]} easy sets of ${m[2]}`};
   if((m=d.match(/^(\d+) forward, (\d+) back$/))) return {sets:[{n:+m[1],unit:'reps',label:'Forward'},{n:+m[2],unit:'reps',label:'Backward'}],note:'',rest:0,sum:`${m[1]} forward, ${m[2]} backward`};
   if((m=d.match(/^(\d+) each way per side$/))) return {sets:[{n:+m[1],unit:'each way',label:'First side'},{n:+m[1],unit:'each way',label:'Second side'}],note:'',rest:0,sum:d};
@@ -7543,7 +7544,7 @@ const MOVE_HOW = {
  'Lying cross-body glute stretch':['Lying on your back on a mat','Pull one knee across your body toward the opposite shoulder.','Switch sides.',''],
  'Neck side stretch':['Anywhere','Tip one ear toward your shoulder.','Let the other shoulder relax down.','Switch sides.'],
  'Overhead triceps stretch':['Anywhere','Reach one arm overhead and bend the elbow so your hand drops behind your head.','Gently press the elbow with your other hand.','Switch sides.'],
- 'Seated hamstring stretch':['Sitting on the floor or a bench','One or both legs straight out.','Sit tall and lean forward from your hips until you feel the back of your legs.',''],
+ 'Seated hamstring stretch':['Sitting on the floor or a bench','One leg straight out, the other bent with the foot against your inner thigh. Then switch legs.','Sit tall and lean forward from your hips until you feel the back of your legs.',''],
  'Standing quad stretch':['Beside a wall or rail to hold','Hold on and pull one heel toward your glute.','Keep your knees together.','Switch sides.'],
  'Wrist flexor and extensor stretch':['Anywhere','Arm straight, gently pull your fingers back.','Then point them down and pull gently.','Switch hands.'],
 };
@@ -8402,7 +8403,7 @@ const LIGHT_LENS=[['today','Just today'],['week','This week'],['2w','2 weeks'],[
 const LIGHT_WHY=[['sick','Getting over being sick'],['surgery','Coming back after surgery or injury'],['sore','Sore or worn out'],['travel','Traveling'],['busy','Busy week']];
 const REST_KINDS=[['none','Nothing, just rest','Rest days stay empty.'],['mobility','Mobility and stretching','A gentle flow for hips, back and shoulders. About 15 min.'],['recovery','Recovery','An easy walk or bike, then light stretching. About 20 min.'],['bw','Easy body weight','A short no-equipment circuit, kept easy. About 15 min.'],['mix','Mix it up','A different one of these each rest day.']];
 const REST_OTHER=[['mobility','Mobility flow','15 min · gentle stretching and joint movement'],['recovery','Recovery','20 min · easy walk or bike, then light stretching'],['bw','Easy body weight','15 min · short circuit, kept easy'],['foam','Foam rolling','10 min · legs, back and hips']];
-const MOBILITY_FLOW=[['Cat-cow','8 slow rounds'],['Child’s pose with side reach','45 sec each side'],['90/90 hip switches','6 each side'],['Thread the needle','6 each side'],['Glute bridge hold','3 × 20 sec'],['Half-kneeling hip flexor stretch','45 sec each side'],['Wall slides','2 × 8'],['Open books lying on your side','6 each side'],['World’s greatest stretch','4 each side'],['Bird dog','6 each side, slow'],['Seated hamstring stretch','45 sec'],['Figure-4 glute stretch','45 sec each side'],['Box breathing lying down','2 min']];
+const MOBILITY_FLOW=[['Cat-cow','8 slow reps'],['Child’s pose with side reach','45 sec each side'],['90/90 hip switches','6 each side'],['Thread the needle','6 each side'],['Glute bridge hold','3 × 20 sec'],['Half-kneeling hip flexor stretch','45 sec each side'],['Wall slides','2 × 8'],['Open books lying on your side','6 each side'],['World’s greatest stretch','4 each side'],['Bird dog','6 each side, slow'],['Seated hamstring stretch','30 sec each side'],['Figure-4 glute stretch','45 sec each side'],['Box breathing lying down','2 min']];
 const FOAM_FLOW=[['Foam roll quads','45 sec each leg'],['Foam roll hamstrings','45 sec each leg'],['Foam roll glutes','45 sec each side'],['Foam roll calves','30 sec each leg'],['Foam roll upper back','60 sec'],['Foam roll lats','45 sec each side']];
 const BW_EASY={squat:['Chair squat','2 × 10'],sl_knee:['Split squat holding a chair','2 × 8 each leg'],quad_iso:['Wall sit','2 × 20 sec'],hinge:['Bodyweight good morning','2 × 10'],glute:['Glute bridge','2 × 12'],ham_iso:['Glute bridge march','2 × 6 each leg'],sl_hip:['Single-leg reach holding a chair','2 × 6 each leg'],lateral:['Side step-outs','2 × 10 each side'],adab:['Side-lying leg raise','2 × 10 each side'],calf:['Calf raises holding a wall','2 × 12'],push_h:['Incline push-up on a counter','2 × 8'],push_2:['Wall push-up','2 × 10'],push_v:['Wall slides','2 × 10'],shoulder_iso:['Arm circles','2 × 20 sec'],tri:['Wall push-up, elbows in','2 × 8'],pull_v:['Prone Y raises','2 × 8'],pull_h:['Towel row on a door','2 × 10'],pull_2:['Prone T raises','2 × 8'],rear:['Reverse snow angels','2 × 8'],bi:['Towel curl against your foot','2 × 10 each arm'],core:['Dead bug','2 × 6 each side'],rot:['Bird dog','2 × 6 each side']};
 const BW_REST=['squat','push_h','pull_h','glute','core','rot'];
