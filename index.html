@@ -1059,6 +1059,7 @@ body.dragging-plan{cursor:grabbing}
 .plan-textbtn{font-weight:700;text-decoration:none;color:var(--accent);font-size:var(--text-md);min-height:44px;padding:0 2px}
 .plan-move-meta{margin:2px 0 0}
 /* Owner request: Exercise library title stays upright and bold. */
+.light-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}.light-list li b{display:block;font-weight:600}.light-banner{border:1.5px solid var(--accent)}#app .btn.primary.rest-start{background:#5f7f72;border-color:#5f7f72;box-shadow:none}
 </style>
 </head>
 <body>
@@ -1081,6 +1082,16 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.39.0",
+    "date": "2026-12-07",
+    "title": "Go light and rest days",
+    "notes": [
+      "Go light for a while: recovery, mobility or body-weight workouts for a day or a few weeks. Your plan, weights and progress stay as they are, and your program picks up where you left off.",
+      "Rest days can suggest something light, like a mobility flow, an easy walk and stretch, or foam rolling. Always optional.",
+      "Light and rest-day sessions are saved in your history only. Coaches can set both from a client's plan."
+    ]
+  },
   {
     "version": "0.38.4",
     "date": "2026-12-07",
@@ -4395,6 +4406,8 @@ function coachChanges(){
   if(JSON.stringify(o.focus||[])!==JSON.stringify(s.focus||[])) out.push('Focus: '+focusLabel());
   if(cardioCoachKey(o)!==cardioCoachKey(s)) out.push(cAfterOf(s)?`Cardio after lifting: ${cAfterOf(s)} min (${cStyleLabel(s.cardio&&s.cardio.style)})`:'Cardio after lifting: off');
   if(!!o.planOpen!==!!s.planOpen) out.push(s.planOpen?'Plan editing turned on':'Plan editing turned off');
+  if(JSON.stringify(b.light||null)!==JSON.stringify(state.light||null)){ const L=state.light; out.push(L&&ltYmd(new Date())<=L.end?`Light stretch: ${LIGHT_KINDS[L.kind].tag} until ${ltFmt(L.end)}`:'Light stretch ended'); }
+  if(s.rest&&JSON.stringify([(o.rest||{}).kind||null,(o.rest||{}).days||[]])!==JSON.stringify([s.rest.kind,s.rest.days||[]])){ const rk=REST_KINDS.find(x=>x[0]===s.rest.kind); out.push('Rest days: '+(s.rest.kind==='none'?'just rest':rk[1]+' on '+[1,2,3,4,5,6,0].filter(d=>s.rest.days.includes(d)).map(d=>DAYN[d]).join(', '))); }
   out.push(...mvCoachChanges(b));
   out.push(...workoutEditChanges(b));
   const sg=new Set([...Object.keys(b.sugg||{}),...Object.keys(state.sugg||{})]);
@@ -5077,6 +5090,7 @@ function renderCoachPlan(){
     :focusAreas().length?'':`<p class="tiny muted" style="margin:0">Balanced. Tap Edit plan to add up to two.</p>`}</section>`;
   h+=edit&&!coachMode?mvEditCard():mvPlanCard(true);
   h+=cardioPlanCard(edit, self, coached);
+  h+=lightPlanCards(edit, self);
   h+=state.places.length>1?placeSwitch():`<div class="row between small plan-place"><span class="muted">Exercises for</span><span>${esc(curPlace().n)}</span></div>`;
   h+=`<section class="card coach-wlist"><h3 class="coach-wlist-title">${self?'Your workouts':'Workouts'}</h3>${edit?'<p class="tiny muted" style="margin:2px 0 0">Hold any workout or exercise, then drag to reorder. Tap a workout to change its exercises.</p>':`<p class="tiny muted" style="margin:2px 0 0">Workouts follow this order whenever ${self?'you train':'they train'}.</p>`}<div data-drop-list="w">`;
   keys.forEach((k,j)=>{
@@ -5258,7 +5272,7 @@ function renderHistory(){
   const groups=historyData(),view=ui.histView||'sessions';
   if(!groups.some(g=>g.id===ui.histExercise))ui.histExercise=null;
   const query=(ui.histQuery||'').trim().toLowerCase(),filter=ui.histFilter||'all',matches=groups.filter(g=>g.name.toLowerCase().includes(query)&&(filter==='all'||g.area===filter));
-  return `<section class="stack"><div><div class="eyebrow">${historyCount()} session${historyCount()===1?'':'s'} logged</div><h1>Progress</h1></div></section>${historyProgressCard(groups)}${historySwitch([['sessions','Sessions'],['exercises','Exercises']],view,'histview','Progress views')}${view==='sessions'?`<section class="card"><h3 style="margin-bottom:6px">Sessions</h3><div>${logs.map(historySession).join('')||'<p class="muted small">No sessions yet.</p>'}</div>${historyPageButtons()}</section>`:`<input class="search" type="search" id="histquery" aria-label="Search all logged exercises" placeholder="Search all logged exercises" value="${esc(ui.histQuery||'')}">${historySwitch([['all','All'],['upper','Upper body'],['lower','Lower body']],filter,'histfilter','Exercise filters')}<section class="card"><h3 style="margin-bottom:6px">Exercises</h3>${matches.map(historyExerciseGroup).join('')||'<p class="small muted" role="status">No exercises match. Try another search or filter.</p>'}</section>`}`;
+  return `<section class="stack"><div><div class="eyebrow">${historyCount()} session${historyCount()===1?'':'s'} logged</div><h1>Progress</h1></div></section>${historyProgressCard(groups)}${historySwitch([['sessions','Sessions'],['exercises','Exercises']],view,'histview','Progress views')}${view==='sessions'?`${extrasCard()}<section class="card"><h3 style="margin-bottom:6px">Sessions</h3><div>${logs.map(historySession).join('')||'<p class="muted small">No sessions yet.</p>'}</div>${historyPageButtons()}</section>`:`<input class="search" type="search" id="histquery" aria-label="Search all logged exercises" placeholder="Search all logged exercises" value="${esc(ui.histQuery||'')}">${historySwitch([['all','All'],['upper','Upper body'],['lower','Lower body']],filter,'histfilter','Exercise filters')}<section class="card"><h3 style="margin-bottom:6px">Exercises</h3>${matches.map(historyExerciseGroup).join('')||'<p class="small muted" role="status">No exercises match. Try another search or filter.</p>'}</section>`}`;
 }
 function sparkChart(pts,label){
   if(pts.length<1) return '<p class="muted small">No sets logged yet.</p>';
@@ -7962,25 +7976,26 @@ function renderToday(){
   const exercisesOpen=ui.todayExercises===mainKey;
   const slots=draft?dSlots():sessionSlots(mainKey), completion=draft?workoutCompletion(draft):null;
   const finished=!draft?todayCompletedWorkout():null;
-  const restDay=!draft&&!finished&&!isFlex()&&!trainDays().includes(new Date().getDay());
+  const restDay=!draft&&!finished&&!isFlex()&&!trainDays().includes(new Date().getDay()), LT=!draft&&!!lightOn();
   const date=nextTrainingDate(), planned=date.getTime()===dayStart(new Date()).getTime()?'Today':date.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
   let h=ringsCard(w,keys,wl,{L});
   if(finished){
     const count=(finished.entries||[]).length, recap=[finished.name,finished.dur!=null?finished.dur+' min':null,count?count+' exercise'+(count===1?'':'s'):null].filter(Boolean).join(' · ');
     h+=`<section class="card today-status today-finished" role="status"><div class="eyebrow">✓ Finished today</div><h2>Today’s workout complete</h2><p class="small">${esc(recap)}</p><p class="small muted">Your workout is saved.</p></section>`;
-  } else if(restDay) h+=`<section class="card today-status today-rest"><h2>A day to recharge</h2><p class="small muted">No workout scheduled today.</p><p class="small">Next planned: ${esc(planned)}</p></section>`;
+  } else if(restDay&&!LT) h+=restDayCard(planned);
+  h+=lightBackCard();
   const X=draft?draft._x||sessionExtras(draft,slots):null,mins=X?X.min+Math.round(liftSec(slots)/60)+X.coolMin:totalMinutes(mainKey);
   const location=placeSwitch();
   if(location) h+=`<div class="today-location" aria-label="Training location">${location}</div>`;
   const coverage=workoutMuscles(slots),schedule=draft?(draft.partialSaved?'Partly finished':'Workout paused'):isFlex()?'Any day':planned;
-  h+=`<section class="card stack today-workout"><div class="today-head"><div class="today-schedule"><span class="eyebrow">${draft?'In progress':finished||restDay?'Next workout':'Up next'}</span><span class="tiny muted" aria-hidden="true">·</span><span class="today-schedule-note">${esc(schedule)}</span></div><span class="today-len num" aria-label="About ${mins} minutes"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>~${mins} min</span></div>
+  if(LT) h+=lightCards(mainKey); else h+=`<section class="card stack today-workout"><div class="today-head"><div class="today-schedule"><span class="eyebrow">${draft?'In progress':finished||restDay?'Next workout':'Up next'}</span><span class="tiny muted" aria-hidden="true">·</span><span class="today-schedule-note">${esc(schedule)}</span></div><span class="today-len num" aria-label="About ${mins} minutes"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>~${mins} min</span></div>
     <div class="today-workout-summary"><div class="today-workout-copy"><h1>${esc(t.name)}</h1><p class="muted">${esc(workoutMuscleSummary(coverage))}</p></div><button type="button" class="today-muscle-preview" data-action="workoutmuscles" data-key="${esc(mainKey)}" aria-label="View muscles worked in ${esc(t.name)}" aria-haspopup="dialog">${bodySVG('f',coverage.color)}${bodySVG('b',coverage.color)}</button></div>
     ${placeNote([mainKey])}
     ${draft?`<div class="today-resume"><p><b>${completion.completed} of ${completion.planned} sets complete</b></p><p class="small muted">Next: ${esc(todayResumeNext(draft,slots))}</p><div class="today-resume-meter" aria-hidden="true"><span style="width:${completion.planned?Math.min(100,100*completion.completed/completion.planned):0}%"></span></div></div>`:''}
     <button class="today-exercises-toggle" data-action="todayexercises" data-key="${mainKey}" aria-expanded="${exercisesOpen}" aria-controls="today-exercises"><span>${exercisesOpen?'Hide workout plan':'Show workout plan'}</span><span aria-hidden="true">${exercisesOpen?'▴':'▾'}</span></button>
     <div id="today-exercises" class="today-exercises"${exercisesOpen?'':' hidden'}>${exercisesOpen?renderWorkoutPlan(mainKey,slots,draft):''}</div>
     ${coachMode?`<button class="btn block" data-action="open" data-key="${mainKey}">View workout</button>`:draft?`<button class="btn primary block today-start" data-action="resume">${draft.partialSaved?'Resume remaining sets':'Resume workout'}</button>`:finished?`<button class="btn block today-start" data-action="open" data-key="${mainKey}">View next workout</button>`:`<button class="btn primary block today-start" data-action="fbegin" data-key="${mainKey}">Start workout</button>`}
-    ${draft&&coachMode?'<p class="tiny muted" style="margin:0">Plan updates wait until this workout is finished or discarded.</p>':''}</section>`;
+    ${draft&&coachMode?'<p class="tiny muted" style="margin:0">Plan updates wait until this workout is finished or discarded.</p>':''}${!draft&&!finished&&!coachMode?'<button class="linkbtn plan-textbtn go-light-link" style="align-self:center" data-action="ltopen">Not feeling 100%? Go light for a while</button>':''}</section>`;
   h+=coachUpdateCard()+cmCoachCard(true);
   const others=keys.filter(k=>k!==mainKey);
   if(others.length) h+=`<details class="card today-other"><summary>Other workouts</summary><div class="stack" style="margin-top:12px">${others.map(k=>{
@@ -8258,6 +8273,153 @@ function levelSheet(){
     ${LEVEL_ORDER.map(k=>{ const o=LEVELS[k]; return `<button class="lvl ${lvl()===k?'sel':''}" data-action="setlevel" data-v="${k}" style="text-align:left;width:100%"><div class="h"><b>${o.n}</b></div><div class="small muted">${o.d}</div><div class="more"><span><b>First weeks:</b> ${o.first}</span></div></button>`; }).join('')}
     <button class="btn ghost" data-action="closemodal">Close</button>`);
 }
+/* ---------------- Go light and rest-day sessions (owner request Dec 7 2026) ----------------
+   Kept apart from the program: never changes the plan, weights, records, next workout, the weekly
+   ring or program weeks. Sessions are saved in state.extra and shown in Progress history only.
+   A light stretch pauses the program: when it ends, block.start moves on by the whole weeks it lasted. */
+const LIGHT_KINDS={recovery:{t:'Recovery',tag:'Recovery',d:'Your usual moves, lighter weights, fewer sets, longer rests. Should feel easy.'},mobility:{t:'Mobility and stretching',tag:'Mobility',d:'Gentle stretches and joint movement. No weights, about 20 min.'},bw:{t:'Body weight only',tag:'Body weight',d:'No equipment. Easier versions of your moves you can do anywhere.'}};
+const LIGHT_LENS=[['today','Just today'],['week','This week'],['2w','2 weeks'],['date','Pick an end date']];
+const LIGHT_WHY=[['sick','Getting over being sick'],['surgery','Coming back after surgery or injury'],['sore','Sore or worn out'],['travel','Traveling'],['busy','Busy week']];
+const REST_KINDS=[['none','Nothing, just rest','Rest days stay empty.'],['mobility','Mobility and stretching','A gentle flow for hips, back and shoulders. About 15 min.'],['recovery','Recovery','An easy walk or bike, then light stretching. About 20 min.'],['bw','Easy body weight','A short no-equipment circuit, kept easy. About 15 min.'],['mix','Mix it up','A different one of these each rest day.']];
+const REST_OTHER=[['mobility','Mobility flow','15 min · gentle stretching and joint movement'],['recovery','Recovery','20 min · easy walk or bike, then light stretching'],['bw','Easy body weight','15 min · short circuit, kept easy'],['foam','Foam rolling','10 min · legs, back and hips']];
+const MOBILITY_FLOW=[['Cat-cow','8 slow rounds'],['Child’s pose with side reach','45 sec each side'],['90/90 hip switches','6 each side'],['Thread the needle','6 each side'],['Glute bridge hold','3 × 20 sec'],['Half-kneeling hip flexor stretch','45 sec each side'],['Wall slides','2 × 8'],['Open books lying on your side','6 each side'],['World’s greatest stretch','4 each side'],['Bird dog','6 each side, slow'],['Seated hamstring stretch','45 sec'],['Figure-4 glute stretch','45 sec each side'],['Box breathing lying down','2 min']];
+const FOAM_FLOW=[['Foam roll quads','45 sec each leg'],['Foam roll hamstrings','45 sec each leg'],['Foam roll glutes','45 sec each side'],['Foam roll calves','30 sec each leg'],['Foam roll upper back','60 sec'],['Foam roll lats','45 sec each side']];
+const BW_EASY={squat:['Chair squat','2 × 10'],sl_knee:['Split squat holding a chair','2 × 8 each leg'],quad_iso:['Wall sit','2 × 20 sec'],hinge:['Bodyweight good morning','2 × 10'],glute:['Glute bridge','2 × 12'],ham_iso:['Glute bridge march','2 × 6 each leg'],sl_hip:['Single-leg reach holding a chair','2 × 6 each leg'],lateral:['Side step-outs','2 × 10 each side'],adab:['Side-lying leg raise','2 × 10 each side'],calf:['Calf raises holding a wall','2 × 12'],push_h:['Incline push-up on a counter','2 × 8'],push_2:['Wall push-up','2 × 10'],push_v:['Wall slides','2 × 10'],shoulder_iso:['Arm circles','2 × 20 sec'],tri:['Wall push-up, elbows in','2 × 8'],pull_v:['Prone Y raises','2 × 8'],pull_h:['Towel row on a door','2 × 10'],pull_2:['Prone T raises','2 × 8'],rear:['Reverse snow angels','2 × 8'],bi:['Towel curl against your foot','2 × 10 each arm'],core:['Dead bug','2 × 6 each side'],rot:['Bird dog','2 × 6 each side']};
+const BW_REST=['squat','push_h','pull_h','glute','core','rot'];
+const ltYmd=d=>{ const x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
+const ltDate=s=>{ const [y,m,d]=String(s).split('-').map(Number); return new Date(y,m-1,d); };
+const ltAdd=(s,n)=>{ const d=ltDate(s); d.setDate(d.getDate()+n); return ltYmd(d); };
+const ltFmt=s=>ltDate(s).toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
+const ltDays=(a,b)=>Math.round((ltDate(b)-ltDate(a))/864e5);
+function lightOn(){ const L=state&&state.light, t=ltYmd(new Date()); return L&&LIGHT_KINDS[L.kind]&&L.start&&L.end&&t>=L.start&&t<=L.end?L:null; }
+function lightEndFor(len,start){ if(len==='today') return start; const d=ltDate(start).getDay(); const toSun=(7-d)%7||7; return ltAdd(start, toSun+(len==='2w'?7:0)); }
+// When a light stretch is over: the program picks up where it left off, a week later per light week.
+function lightFinish(end){ const L=state.light; if(!L) return; const from=state.block&&state.block.start&&ltYmd(state.block.start)>L.start?ltYmd(state.block.start):L.start, days=Math.max(0,ltDays(from,end)+1), weeks=Math.round(days/7);
+  if(weeks>0&&state.block&&state.block.start){ const s=new Date(state.block.start); s.setDate(s.getDate()+weeks*7); state.block.start=dayStart(s).toISOString(); }
+  state.lightBack={kind:L.kind,weeks,start:L.start,end,at:Date.now()}; delete state.light; }
+function lightCheck(){ if(coachMode||!state||!state.light) return false; const L=state.light;
+  if(!LIGHT_KINDS[L.kind]||!L.start||!L.end){ delete state.light; return true; }
+  if(ltYmd(new Date())<=L.end) return false; lightFinish(L.end); return true; }
+function extraToday(rest){ const t=ltYmd(new Date()); return (state.extra||[]).find(x=>ltYmd(x.at)===t&&!!x.rest===!!rest); }
+function lightPlan(kind,key){
+  if(kind==='mobility'){ const off=Math.floor(Date.now()/864e5)%MOBILITY_FLOW.length; return Array.from({length:8},(_,i)=>MOBILITY_FLOW[(off+i)%MOBILITY_FLOW.length]).map(([n,d])=>({n,d})); }
+  if(kind==='foam') return FOAM_FLOW.map(([n,d])=>({n,d}));
+  if(kind==='walk') return [{n:'Easy walk or bike',d:'10 min, easy enough to talk'},...STRETCH.full.map(x=>({n:x.replace(/\s*\(.*\)$/,''),d:(x.match(/\((.*)\)/)||[,''])[1]}))];
+  if(kind==='bw'&&!key) return BW_REST.map(k=>({n:BW_EASY[k][0],d:BW_EASY[k][1]}));
+  const slots=(key?sessionSlots(key):[]).filter(s=>s&&EX[s.id]);
+  if(kind==='bw'){ const seen=new Set(); return slots.map(s=>{ const ex=EX[s.id], b=BW_EASY[(s.cfg&&s.cfg.s)||ex.slots[0]]||BW_EASY[ex.slots.find(x=>BW_EASY[x])];
+    if(!b||seen.has(b[0])) return null; seen.add(b[0]); return {n:b[0],d:b[1]+' · instead of '+ex.n}; }).filter(Boolean); }
+  return slots.map(s=>{ const t=target(s), ex=t.ex, w=t.w??t.sug, lw=w!=null&&+w>0&&usesLoad(ex)?snap(ex,(kgU()?+w*2.2046:+w)*0.6):null, reps=t.unit==='sec'?t.lo+' sec':String(t.lo);
+    return {n:ex.n,d:`2 × ${reps}${lw!=null?(+lw<+w?` · ${fmtW(lw)} (usually ${fmtW(w)})`:` · ${fmtW(w)}, already light`):''} · 2 min rest`}; });
+}
+function lightCards(mainKey){
+  const L=lightOn(); if(!L) return ''; const k=LIGHT_KINDS[L.kind], t=ltYmd(new Date()), len=ltDays(L.start,L.end)+1, day=ltDays(L.start,t)+1;
+  const note={recovery:'Lighter weights here don’t count toward records, and your weights won’t step up until you’re back.',mobility:'No weights. Each workout is a gentle 20-minute flow.',bw:'Easier, no-equipment versions of your moves. You can do these anywhere.'}[L.kind];
+  const who=coachMode?esc(coachMode.name):'', done=!coachMode&&extraToday(false);
+  let h=`<section class="card stack light-banner"><div class="row between"><span class="eyebrow">Light ${len>1?'week':'day'} · ${esc(k.tag)}</span>${len>1?`<span class="tiny muted">Day ${day} of ${len}</span>`:''}</div>
+    <p style="margin:0">${len>1?`${coachMode?who+' is taking':'Taking'} it easy until <b>${ltFmt(L.end)}</b>. ${coachMode?'Their':'Your'} program picks up again ${ltFmt(ltAdd(L.end,1))}.`:`${coachMode?who+' is taking':'Taking'} it easy today. ${coachMode?'Their':'Your'} program picks up again tomorrow.`}</p>
+    <p class="tiny muted" style="margin:0">${note}${L.by==='coach'&&!coachMode?' Set by your coach.':''}</p>
+    <div class="row" style="gap:8px"><button class="btn sm ghost" data-action="ltopen">Change</button><button class="btn sm ghost" data-action="ltend">End early</button></div></section>`;
+  const items=lightPlan(L.kind,mainKey), title=L.kind==='mobility'?'Mobility flow':tplOf(mainKey).name, mins=L.kind==='mobility'?20:L.kind==='bw'?25:30;
+  h+=`<section class="card stack light-workout"><div class="today-head"><div class="today-schedule"><span class="eyebrow">${done?'✓ Done today':'Today'}</span></div><span class="today-len num">~${mins} min</span></div>
+    <div><span class="chip acc">${esc(k.tag)} version</span><h1 style="margin:8px 0 0">${esc(title)}</h1></div>
+    <ol class="light-list">${items.map(x=>`<li><b>${esc(x.n)}</b><span class="tiny muted">${esc(x.d)}</span></li>`).join('')}</ol>
+    ${coachMode?'':`<button class="btn primary block today-start" data-action="ltrun" data-kind="${L.kind}" data-key="${esc(mainKey)}">${done?'Do it again':'Start '+(L.kind==='mobility'?'mobility flow':L.kind==='recovery'?'recovery workout':'workout')}</button>`}
+    <p class="tiny muted" style="margin:0">Saved in history only. It never changes ${coachMode?'their':'your'} plan, weights or program progress.</p>
+    ${coachMode?'':`<button class="linkbtn plan-textbtn" style="align-self:center" data-action="open" data-key="${esc(mainKey)}">Do ${esc(tplOf(mainKey).name)} as normal instead</button>`}</section>`;
+  return h;
+}
+function lightBackCard(){ const B=state.lightBack; if(coachMode||!B||lightOn()) return '';
+  if(Date.now()-(B.at||0)>4*864e5){ return ''; }
+  const n=(state.extra||[]).filter(x=>!x.rest&&ltYmd(x.at)>=(B.start||B.end)&&ltYmd(x.at)<=B.end).length;
+  return `<section class="card stack light-back"><span class="eyebrow">Welcome back</span><h2 style="margin:0">Your program is back</h2><p class="muted" style="margin:0">${n?`You did ${n} light session${n===1?'':'s'}. Nice. `:''}You pick up exactly where you left off, with the same weights as before.</p>
+    <div class="row" style="gap:8px"><button class="btn primary sm" data-action="ltbackok">Back to my program</button><button class="btn sm ghost" data-action="ltmore">One more light week</button></div></section>`; }
+function restKindToday(){ const r=state.settings.rest; if(!r||!r.kind||r.kind==='none') return null; if(!(r.days||[]).includes(new Date().getDay())) return null;
+  return r.kind!=='mix'?r.kind:['mobility','recovery','bw'][Math.floor(Date.now()/864e5)%3]; }
+const REST_INFO={mobility:['Mobility flow',15,'Loosens up hips, back and shoulders.'],recovery:['Recovery',20,'An easy walk or bike, then light stretching.'],bw:['Easy body weight',15,'A short no-equipment circuit, kept easy.'],foam:['Foam rolling',10,'Legs, back and hips.']};
+function restDayCard(planned){
+  const base=`<section class="card today-status today-rest"><h2>A day to recharge</h2><p class="small muted">No workout scheduled today.</p><p class="small">Next planned: ${esc(planned)}</p></section>`;
+  const t=ltYmd(new Date()); if(ui.rdSkip===t) return base;
+  const k=(ui.rdPick&&ui.rdPick.d===t&&ui.rdPick.k)||restKindToday(); if(!k||!REST_INFO[k]) return base;
+  const [title,mins,d]=REST_INFO[k], done=!coachMode&&extraToday(true), items=lightPlan(k==='recovery'?'walk':k,null);
+  return `<section class="card stack rest-session"><div class="row between"><span class="eyebrow">${done?'✓ Done today':'Today · Rest day'}</span><span class="today-len num">~${mins} min</span></div>
+    <h1 style="margin:0">${esc(title)}</h1><p class="muted" style="margin:0">Optional. ${esc(d)}</p>
+    <details class="today-other"><summary class="small"><b>See the moves</b> <span class="tiny muted">${items.length} moves</span></summary><ol class="light-list">${items.map(x=>`<li><b>${esc(x.n)}</b><span class="tiny muted">${esc(x.d)}</span></li>`).join('')}</ol></details>
+    ${coachMode?'':`<button class="btn primary block rest-start" data-action="ltrun" data-kind="${k}" data-rest="1">${done?'Do it again':'Start '+esc(title.toLowerCase())}</button>
+    <div class="row" style="justify-content:center;gap:16px"><button class="linkbtn small" data-action="rdother">Do something else</button><button class="linkbtn small" data-action="rdskip">Just rest today</button></div>`}
+    <p class="tiny muted" style="margin:0">Next workout: ${esc(planned)}.</p></section>`;
+}
+const ltOpt=(on,act,v,t,d,dis)=>`<button class="opt ${on?'sel':''}" data-action="${act}" data-v="${v}" aria-pressed="${on}" style="padding:12px 14px" ${dis?'disabled':''}><span style="flex:1"><b>${esc(t)}</b>${d?`<span class="d">${esc(d)}</span>`:''}</span><span class="tkb">${on?'&#10003;':''}</span></button>`;
+const ltChip=(on,act,v,t,dis)=>`<button class="painchip ${on?'on':''}" data-action="${act}" data-v="${v}" aria-pressed="${on}" ${dis?'disabled style="opacity:.4"':''}>${esc(t)}</button>`;
+function lightSheet(){
+  const D=ui.lt, today=ltYmd(new Date()), end=D.len==='date'?(D.end||ltAdd(today,6)):lightEndFor(D.len,today), who=coachMode?coachMode.name:null, has=!!lightOn();
+  modal(`<div><div class="eyebrow">${who?'Coach · '+esc(who):'Go light'}</div><h2>${who?'A light stretch for '+esc(who):'Take it easy for a while'}</h2><p class="muted small" style="margin:6px 0 0">${who?esc(who)+' gets lighter workouts for a while. Their plan, weights and progress stay as they are and come back on their own.':'Your plan, weights and progress stay as they are. Your program comes back on its own when this ends.'}</p></div>
+    <div class="stack" style="gap:8px"><b class="small">What kind of workouts?</b>${Object.entries(LIGHT_KINDS).map(([k,o])=>ltOpt(D.kind===k,'ltkind',k,o.t,o.d)).join('')}</div>
+    <div class="stack" style="gap:8px"><b class="small">For how long?</b><div class="chips">${LIGHT_LENS.map(([k,t])=>ltChip(D.len===k,'ltlen',k,t)).join('')}</div>
+      ${D.len==='date'?`<label class="field2" for="ltdate"><span class="flabel">Last light day</span><input id="ltdate" class="in" type="date" data-ltdate min="${today}" max="${ltAdd(today,62)}" value="${end}"></label>`:''}
+      <p class="tiny muted" style="margin:0">Back to ${who?'their':'your'} program on <b>${ltFmt(ltAdd(end,1))}</b>.</p></div>
+    <div class="stack" style="gap:8px"><b class="small">Why? <span class="muted" style="font-weight:400">(optional${who?'':', for you and your coach'})</span></b><div class="chips">${LIGHT_WHY.map(([k,t])=>ltChip(D.why===k,'ltwhy',k,t)).join('')}</div></div>
+    <p class="tiny muted" style="margin:0;padding:10px 12px;border-radius:12px;background:var(--soft,rgba(155,77,98,.08))">If a doctor gave ${who?'them':'you'} limits, follow those first. Stop any move that hurts.</p>
+    <button class="btn primary block" data-action="ltgo"${D.kind?'':' disabled'}>${has?'Save changes':who?'Start light stretch for '+esc(who):'Start light '+(D.len==='today'?'day':'week')}</button>`); }
+function lightOpen(){ const L=lightOn()||state.light; ui.lt=L?{kind:L.kind,len:'date',end:L.end,why:L.why||null}:{kind:'recovery',len:'week',why:null}; lightSheet(); }
+function restSheet(first){
+  const D=ui.rd, train=isFlex()?[]:trainDays(), who=coachMode?coachMode.name:null;
+  modal(`<div><div class="eyebrow">${first?'One more thing':'Rest days'}</div><h2>Something light on ${who?'their':'your'} days off?</h2><p class="muted small" style="margin:6px 0 0">Always optional. It never changes ${who?'their':'your'} workouts or progress on the plan.${first?' You can change this anytime in Plan.':''}</p></div>
+    <div class="stack" style="gap:8px"><b class="small">What should we suggest?</b>${REST_KINDS.map(([k,t,d])=>ltOpt(D.kind===k,'rdkind',k,t,d)).join('')}</div>
+    ${D.kind!=='none'?`<div class="stack" style="gap:8px"><b class="small">Which days?</b><div class="chips">${[1,2,3,4,5,6,0].map(d=>ltChip(D.days.includes(d),'rdday',d,DAYN[d],train.includes(d))).join('')}</div>${train.length?'<p class="tiny muted" style="margin:0">Faded days are workout days.</p>':''}</div>`:''}
+    <button class="btn primary block" data-action="rdsave">Save</button>`); }
+function restDefaultDays(){ const t=isFlex()?[]:trainDays(); return [1,2,3,4,5,6,0].filter(d=>!t.includes(d)); }
+function restOpen(first){ const r=state.settings.rest; ui.rd={kind:(r&&r.kind)||'none',days:((r&&r.days&&r.days.length)?r.days:restDefaultDays()).slice()}; restSheet(first); }
+function ltRunSheet(){ const R=ui.lr;
+  modal(`<div><div class="eyebrow">${esc(R.sub)}</div><h2>${esc(R.title)}</h2><p class="small muted" style="margin:4px 0 0">Go at an easy pace. Stop any move that hurts.</p></div>
+    <div class="stack" style="gap:8px">${R.items.map((x,i)=>ltOpt(!!R.done[i],'lttick',i,x.n,x.d)).join('')}</div>
+    <p class="tiny muted" style="margin:0">Tap each move when you finish it. Saved in your history only.</p>
+    <button class="btn primary block" data-action="ltfinish">Finish</button>`); }
+function lightPlanCards(edit,self){
+  const L=lightOn(), r=state.settings.rest, rk=r&&r.kind&&r.kind!=='none'?REST_KINDS.find(x=>x[0]===r.kind):null;
+  const rsum=rk?`${rk[1].replace(' and stretching','')} · ${(r.days||[]).length===7?'every day':[1,2,3,4,5,6,0].filter(d=>(r.days||[]).includes(d)).map(d=>DAYN[d]).join(', ')||'no days picked'}`:'Just rest';
+  return `<section class="card stack plan-light"><div class="row between"><h3>Go light</h3><span class="small muted">${L?`${esc(LIGHT_KINDS[L.kind].tag)} until ${ltFmt(L.end)}`:'Off'}</span></div>
+    <p class="tiny muted" style="margin:0">Recovery, mobility or body-weight workouts for a while, for when ${self?'you’re':'they’re'} sick, sore or coming back from time off. ${self?'Your':'Their'} program waits and picks up where it left off.</p>
+    <div class="row" style="gap:8px"><button class="btn sm" data-action="ltopen">${L?'Change':'Go light'}</button>${L?'<button class="btn sm ghost" data-action="ltend">End early</button>':''}</div></section>
+    <section class="card stack plan-rest"><div class="row between"><h3>Rest days</h3><span class="small muted">${esc(rsum)}</span></div>
+    <p class="tiny muted" style="margin:0">Optional and short. Skipping them is fine, rest is part of the plan.${r&&r.by==='coach'&&self?' Set by your coach.':''}</p>
+    <div class="row"><button class="btn sm" data-action="rdopen">Change</button></div></section>`; }
+function extrasCard(){ const X=state.extra||[]; if(!X.length) return '';
+  const lab=x=>x.rest?'Rest day':'Light day';
+  return `<details class="card today-other history-extras"><summary>Light and rest-day sessions <span class="small muted">(${X.length})</span></summary><p class="tiny muted" style="margin:8px 0 0">Kept separate from your program. They don’t count toward workouts, records or weights.</p><div class="stack" style="gap:6px;margin-top:10px">${X.slice(0,60).map(x=>`<div class="row between small"><span><b>${esc(x.title)}</b><br><span class="tiny muted">${esc(lab(x))} · ${x.done} of ${x.of} moves${x.mins?` · ${x.mins} min`:''}</span></span><span class="tiny muted">${new Date(x.at).toLocaleDateString([], {month:'short',day:'numeric'})}</span></div>`).join('')}</div></details>`; }
+function lightAction(a,b){
+  const D=ui.lt, today=ltYmd(new Date());
+  switch(a){
+    case 'ltopen': lightOpen(); return true;
+    case 'ltkind': D.kind=b.dataset.v; lightSheet(); return true;
+    case 'ltlen': D.len=b.dataset.v; if(D.len==='date'&&!D.end) D.end=ltAdd(today,6); lightSheet(); return true;
+    case 'ltwhy': D.why=D.why===b.dataset.v?null:b.dataset.v; lightSheet(); return true;
+    case 'ltgo': { if(!D.kind) return true; const end=D.len==='date'?(D.end&&D.end>=today?D.end:today):lightEndFor(D.len,today), cur=lightOn();
+      state.light={kind:D.kind,start:cur?cur.start:today,end:end>ltAdd(today,62)?ltAdd(today,62):end,why:D.why||null,by:coachMode?'coach':'me'}; delete state.lightBack;
+      save(); closeModal(); ui.tab=coachMode?ui.tab:'today'; render(); toast(coachMode?'Send your changes to apply it':'Light '+(state.light.end===today?'day':'week')+' started'); return true; }
+    case 'ltend': confirmBox('End the light stretch?', coachMode?'Their program picks up again today, where it left off.':'Your program picks up again today, where you left off.','End it',()=>{
+        const L=state.light; if(!L) return; if(coachMode) state.light={...L,end:L.start>today?L.start:ltAdd(today,-1)}; else lightFinish(ltAdd(today,-1)); save(); closeModal(); render(); }); return true;
+    case 'ltbackok': delete state.lightBack; save(); render(); return true;
+    case 'ltmore': { const B=state.lightBack||{}; ui.lt={kind:B.kind||'recovery',len:'week',why:null}; delete state.lightBack; lightSheet(); return true; }
+    case 'ltrun': { const kind=b.dataset.kind, rest=!!b.dataset.rest, key=b.dataset.key, src=rest&&kind==='recovery'?'walk':kind;
+      const items=lightPlan(src,rest?null:key); if(!items.length){ toast('Nothing to show for this one yet'); return true; }
+      const title=rest?REST_INFO[kind][0]:kind==='mobility'?'Mobility flow':(LIGHT_KINDS[kind].tag+' · '+tplOf(key).name);
+      ui.lr={kind,rest,title,sub:rest?'Rest day':'Light '+(LIGHT_KINDS[kind]?LIGHT_KINDS[kind].tag.toLowerCase():'')+' workout',items,done:[],t0:Date.now()}; ltRunSheet(); return true; }
+    case 'lttick': { const i=+b.dataset.v; ui.lr.done[i]=!ui.lr.done[i]; ltRunSheet(); return true; }
+    case 'ltfinish': { const R=ui.lr, n=R.done.filter(Boolean).length; if(!n){ toast('Tap the moves you did first'); return true; }
+      state.extra=[{id:'x'+Date.now().toString(36),at:new Date().toISOString(),kind:R.kind,rest:R.rest,title:R.title,done:n,of:R.items.length,mins:Math.max(1,Math.round((Date.now()-R.t0)/60000))},...(state.extra||[])].slice(0,200);
+      ui.lr=null; save(); closeModal(); render(); toast('Nice work. Saved in your history.'); return true; }
+    case 'rdopen': restOpen(false); return true;
+    case 'rdkind': ui.rd.kind=b.dataset.v; if(ui.rd.kind!=='none'&&!ui.rd.days.length) ui.rd.days=restDefaultDays(); restSheet(); return true;
+    case 'rdday': { const d=+b.dataset.v, i=ui.rd.days.indexOf(d); if(i>=0) ui.rd.days.splice(i,1); else ui.rd.days.push(d); restSheet(); return true; }
+    case 'rdsave': state.settings.rest={kind:ui.rd.kind,days:ui.rd.kind==='none'?[]:ui.rd.days.slice().sort(),by:coachMode?'coach':'me'}; save(); closeModal(); render(); if(coachMode) toast('Send your changes to apply it'); return true;
+    case 'rdother': modal(`<div><div class="eyebrow">Rest day</div><h2>What sounds good today?</h2></div><div class="stack" style="gap:8px">${REST_OTHER.map(([k,t,d])=>ltOpt(false,'rdpick',k,t,d)).join('')}</div><p class="tiny muted" style="margin:0">Saved as a rest-day session in your history. It doesn’t count as a workout and won’t change your weights.</p>`); return true;
+    case 'rdpick': ui.rdPick={d:today,k:b.dataset.v}; ui.rdSkip=null; closeModal(); render(); return true;
+    case 'rdskip': ui.rdSkip=today; render(); toast('Enjoy your rest day'); return true;
+  }
+  return false;
+}
+document.addEventListener('change',e=>{ if(e.target&&e.target.matches&&e.target.matches('[data-ltdate]')&&ui.lt){ ui.lt.end=e.target.value; lightSheet(); } });
 function planCode(){ const s=state.settings;
   return JSON.stringify({t:'ssplan', v:1, plan:state.block.plan, orig:state.block.orig, adj:state.adj, note:(state.coach&&state.coach.note)||'', level:s.level,
     sched:{split:s.split||splitId(), days:(s.days||[]).slice(), flex:!!s.flex, nDays:+s.nDays||nDays(), mins:+s.mins||45, order:s.order||{}, ...(splitId()==='custom'?{dayTypes:customTypes()}:{})}, names:state.names||{}, order:state.order||{}, custom:state.custom||{}, sugg:state.sugg||{},
@@ -8268,7 +8430,10 @@ function planCode(){ const s=state.settings;
     // Plan editing switch (Nov 24 2026): sent only when the coach changed it.
     ...(coachMode&&coachMode.base&&!!coachMode.base.settings.planOpen!==!!s.planOpen?{open:!!s.planOpen}:{}),
     // Body-weight moves (Dec 4 2026): step and automatic move-ups, sent only when the coach changed them.
-    ...(coachMode&&coachMode.base&&JSON.stringify(mvCoachKey(coachMode.base))!==JSON.stringify(mvCoachKey(state))?{moves:mvCoachKey(state)}:{})}); }
+    ...(coachMode&&coachMode.base&&JSON.stringify(mvCoachKey(coachMode.base))!==JSON.stringify(mvCoachKey(state))?{moves:mvCoachKey(state)}:{}),
+    // Light stretch and rest-day suggestions (Dec 7 2026): sent only when the coach changed them.
+    ...(coachMode&&coachMode.base&&JSON.stringify(coachMode.base.light||null)!==JSON.stringify(state.light||null)?{light:state.light?{kind:state.light.kind,start:state.light.start,end:state.light.end,why:state.light.why||null}:null}:{}),
+    ...(coachMode&&coachMode.base&&s.rest&&JSON.stringify((coachMode.base.settings.rest||{}).kind||null)+JSON.stringify((coachMode.base.settings.rest||{}).days||[])!==JSON.stringify(s.rest.kind)+JSON.stringify(s.rest.days||[])?{rest:{kind:s.rest.kind,days:s.rest.days||[]}}:{})}); }
   function cardioCoachKey(st){ const c=st.cardio||{}; return JSON.stringify([c.after==null?null:+c.after, c.style||'walk']); }
 // Bring older saved data up to date
 function migrate(st){
@@ -8639,6 +8804,7 @@ function finishWorkout(){
 function coachActionAllowed(a,b){
   if(a==='tab') return b.dataset.tab==='settings'||TABS.some(([k])=>k===b.dataset.tab);
   if(a==='sectoggle') return (b.dataset.v||'').startsWith('plan-');
+  if(['ltopen','ltkind','ltlen','ltwhy','ltgo','ltend','rdopen','rdkind','rdday','rdsave'].includes(a)) return true;
   if(['daytype','daytypeset','mvopen','mvback','mvup','mvdown','mvauto','ciopen','ciseen','cisave','cinote','cinotesave','ciallseen'].includes(a)) return true;
   return ['syncdetails','closemodal','coachexit','coachsendopen','coachsend','open','todayexercises','previewplan','openmap','muscle','choosemuscle','pickmuscle','musinfo','workoutmuscles','workoutmusclepick','exinfo','preplibinfo','libshowall','libopen','histrefresh','histmore','histfirst','histopen','histview','histarea','histfilter','histexopen','histreveal','swap','swapmore','swapbrowse','swapsuggest','swapload','swapclear','swapselect','swapback','swapapply','libpick','doswap','adjust','adjsave','adjreset','pickLevel','setlevel','setplace','coachsched','setflex','setday','setndays','setmins','plcafter','plcstyle','planopen','setsplit','coachrename','coachrenamesave','coachrenamereset','coachedit','coachdone','coachundo','coachredo','coachdiscard','exmore','exadd','exaddpick','exremove','expair','exunpair','baladd','warnkeep','b2bspread','simswap','coachnotessave','coachlook','setfocus','focustime','balopen','balwhy','baladdday','baladdpick','baladdall','ssideas','sspair','sspairall'].includes(a);
 }
@@ -8657,6 +8823,10 @@ const USAGE=window.createUsageAnalytics?window.createUsageAnalytics(USAGE_CONFIG
 function render(){
   repairCatalogPicks();
   if(fixDupPicks()) save();
+  if(lightCheck()) save();
+  // New members get asked once what they'd like on rest days (owner decision Dec 7 2026).
+  if(!coachMode&&state&&state.onboarded&&state.block&&!state.draft&&ui.tab==='today'&&state.settings&&state.settings.rest===undefined){
+    state.settings.rest={kind:'none',days:[],asked:1}; save(); setTimeout(()=>{ if(!document.querySelector('#modal .sheet')) restOpen(true); },500); }
   if(state&&state.settings&&state.settings.split==='custom'&&state.block&&!coachMode&&!state.draft&&fillXtra()) save();
   coachTrack();
   renderApp();
@@ -9306,6 +9476,7 @@ document.addEventListener('click', async e=>{
     if(!ready){toast('Your history could not be checked. Keep this page open and retry.');return;}
     if(a==='fbegin'&&ui.tab==='today'&&!state.draft&&b.dataset.key!==nextWorkoutKey()){render();toast('Your next workout has updated. Choose Start again.');return;}
   }
+  if((a.startsWith('lt')||a.startsWith('rd'))&&lightAction(a,b)) return;
   if(a==='firstworkoutdismiss'){ state.tips.firstWorkout=false; save(); render(); return; }
   if(a==='releasenotes'){ releaseNotes(b.dataset.v||APP_VERSION); return; }
   if(a==='syncdetails'){ syncDetails(); return; }
