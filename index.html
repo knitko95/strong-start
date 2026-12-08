@@ -8489,7 +8489,9 @@ function lightCheck(){ if(coachMode||!state||!state.light) return false; const L
   if(ltYmd(new Date())<=L.end) return false; lightFinish(L.end); return true; }
 function extraToday(rest){ const t=ltYmd(new Date()); return (state.extra||[]).find(x=>ltYmd(x.at)===t&&!!x.rest===!!rest); }
 function lightPlan(kind,key){
-  if(kind==='mobility'){ const off=Math.floor(Date.now()/864e5)%MOBILITY_FLOW.length; return Array.from({length:8},(_,i)=>MOBILITY_FLOW[(off+i)%MOBILITY_FLOW.length]).map(([n,d])=>({n,d})); }
+  // Breathing work always closes the flow, never lands in the middle (owner, Dec 8 2026).
+  if(kind==='mobility'){ const br=MOBILITY_FLOW.filter(([n])=>/breath/i.test(n)), mv=MOBILITY_FLOW.filter(([n])=>!/breath/i.test(n)), off=Math.floor(Date.now()/864e5)%mv.length;
+    return [...Array.from({length:8-br.length},(_,i)=>mv[(off+i)%mv.length]),...br].map(([n,d])=>({n,d})); }
   if(kind==='foam') return FOAM_FLOW.map(([n,d])=>({n,d}));
   if(kind==='walk') return [{n:'Easy walk or bike',d:'10 min, easy enough to talk'},...STRETCH.full.map(x=>({n:x.replace(/\s*\(.*\)$/,''),d:(x.match(/\((.*)\)/)||[,''])[1]}))];
   if(kind==='bw'&&!key) return BW_REST.map(k=>({n:BW_EASY[k][0],d:BW_EASY[k][1]}));
