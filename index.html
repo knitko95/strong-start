@@ -1076,6 +1076,7 @@ body.dragging-plan{cursor:grabbing}
 .plan-textbtn{font-weight:700;text-decoration:none;color:var(--accent);font-size:var(--text-md);min-height:44px;padding:0 2px}
 .plan-move-meta{margin:2px 0 0}
 /* Owner request: Exercise library title stays upright and bold. */
+.px-row{border-top:1px solid var(--line)}.px-row:first-child{border-top:0}.px-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.px-head .coach-split{flex:1}.px-val{text-align:right;font-weight:400}.px-body{padding:0 0 16px;gap:10px}.plan-split-line{border-top:1px solid var(--line);padding-top:12px}.plan-light-top{border:1.5px solid var(--accent);padding:14px 18px}.plan-faq{display:flex;flex-direction:column;gap:0}.plan-q{border-top:1px solid var(--line);padding:12px 0}.plan-q:first-child{border-top:0}.plan-q>summary{font-weight:600;cursor:pointer}
 .light-date{display:block;width:100%;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:center;min-height:52px}.light-date::-webkit-date-and-time-value{text-align:center}.light-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}.light-list li b{display:block;font-weight:600}.light-banner{border:1.5px solid var(--accent)}#app .btn.primary.rest-start{background:#5f7f72;border-color:#5f7f72;box-shadow:none}
 </style>
 </head>
@@ -5111,30 +5112,18 @@ function renderPlanExercises(slots, simple=false, opt={}){
 // One plan layout for every view: the member's own app, people coaching themselves, and a coach viewing a client.
 function renderCoachPlan(){
   const keys=weekKeys(), ds=trainDays(), next=nextWorkoutKey(), s=state.settings, edit=planEditOn(), self=!coachMode, coached=self&&!coachSelf()&&!s.planOpen, canEdit=!coached;
+  // Plan page order (owner, Dec 7 2026): workouts, schedule, muscles, extras, then why and help.
+  // Edit plan keeps the same order; each setting is a row that opens on tap so only one is open at a time.
   let h=`<section class="coach-plan-head"><div><div class="eyebrow">Week ${Math.min(weekNum(),PROGRAM.blockLen)} of ${PROGRAM.blockLen} · ${esc(LEVELS[lvl()].n)}</div><h1>${self?'Your plan':esc(coachMode.name)+'’s plan'}</h1></div>${edit||!canEdit?'':'<button class="coach-editbtn" data-action="coachedit">✎ Edit plan</button>'}</section>`;
   h+=planAccessCard(self, coached, edit);
-  if(!edit){
-    h+=`<section class="card stack plan-schedule" aria-label="Schedule"><h3>Schedule</h3><p class="small muted" style="margin:0">${nDays()} workouts a week · ${s.mins||45} min each</p>
-      ${isFlex()?`<p class="small plan-flex" style="margin:0">Any days that work for ${self?'you':'them'}</p>`:`<div class="coach-vdays" role="list" aria-label="Planned training days">${[1,2,3,4,5,6,0].map(d=>`<span role="listitem" class="${ds.includes(d)?'on':''}" aria-label="${DAYL[d]}: ${ds.includes(d)?'training day':'not scheduled'}">${DAYN[d]}</span>`).join('')}</div>`}</section>
-      <section class="card stack"><h3>Split</h3><div><b class="coach-split">${esc(SPLITS[splitId()].label)}</b><div class="small muted">${esc(SPLITS[splitId()].d)}</div></div></section>`;
-  } else {
-    h+=`<section class="card stack" aria-label="Schedule"><h3>Schedule</h3>
-      <div class="seg wide" role="group" aria-label="Schedule type"><button data-action="setflex" data-v="0" aria-pressed="${!isFlex()}">Set days</button><button data-action="setflex" data-v="1" aria-pressed="${isFlex()}">Days change</button></div>
-      ${isFlex()?`<div class="coach-seg">${[2,3,4,5].map(n=>`<button class="${nDays()===n?'on':''}" data-action="setndays" data-v="${n}" aria-pressed="${nDays()===n}">${n} days</button>`).join('')}</div>`
-        :`<div class="tiny muted">Tap days to add or remove them</div><div class="coach-edays">${[1,2,3,4,5,6,0].map(d=>`<button class="${(s.days||[]).includes(d)?'on':''}" data-action="setday" data-v="${d}" aria-pressed="${(s.days||[]).includes(d)}" aria-label="${DAYL[d]}">${DAYN[d]}</button>`).join('')}</div>`}
-      <div class="small"><b>Workout length</b></div><div class="coach-seg">${[30,45,60,75].map(m=>`<button class="${(s.mins||45)===m?'on':''}" data-action="setmins" data-v="${m}" aria-pressed="${(s.mins||45)===m}">${m} min</button>`).join('')}</div></section>
-      <section class="card stack"><h3>Split</h3><div class="tiny muted">For ${nDays()} workouts a week</div>${SPLITS_FOR(splitN()).map(k=>{ const o=SPLITS[k], on=splitId()===k;
-        return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="${k}" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b>${esc(o.label)}${SPLIT_DEFAULT[splitN()]===k?' <span class="chip acc">Recommended</span>':''}</b><span class="d">${esc(o.d)}</span></span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}${(()=>{ const on=splitId()==='custom'; return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="custom" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b>Choose each day</b><span class="d">Pick what each workout focuses on.</span></span><span class="tkb">${on?'&#10003;':''}</span></button>${dayTypesCard()}`; })()}</section>`;
-  }
-  const focusHint=coached?(focusLocked()?'':'<button class="linkbtn" data-action="planeditfocus">Change</button>'):'';
-  h+=`<section class="card stack coach-focus"><div class="row between"><h3>Focus areas</h3>${!edit?(focusHint||`<span class="small muted">${esc(focusLabel())}</span>`):''}</div>${edit?`${focusChips('setfocus',false)}${focusNotes()}`
-    :coached?`<p class="small muted" style="margin:0">${esc(focusLabel())}${focusLocked()?' · set by your coach':''}</p>`
-    :focusAreas().length?'':`<p class="tiny muted" style="margin:0">Balanced. Tap Edit plan to add up to two.</p>`}</section>`;
-  h+=edit&&!coachMode?mvEditCard():mvPlanCard(true);
-  h+=cardioPlanCard(edit, self, coached);
-  h+=lightPlanCards(edit, self);
-  h+=state.places.length>1?placeSwitch():`<div class="row between small plan-place"><span class="muted">Exercises for</span><span>${esc(curPlace().n)}</span></div>`;
-  h+=`<section class="card coach-wlist"><h3 class="coach-wlist-title">${self?'Your workouts':'Workouts'}</h3>${edit?'<p class="tiny muted" style="margin:2px 0 0">Hold any workout or exercise, then drag to reorder. Tap a workout to change its exercises.</p>':`<p class="tiny muted" style="margin:2px 0 0">Workouts follow this order whenever ${self?'you train':'they train'}.</p>`}<div data-drop-list="w">`;
+  const L=lightOn();
+  if(L) h+=`<section class="card row between plan-light-top"><span><span class="eyebrow">Light ${ltDays(L.start,L.end)>0?'week':'day'} · ${esc(LIGHT_KINDS[L.kind].tag)}</span><br><span class="small">Until ${ltFmt(L.end)}. ${self?'Your':'Their'} program picks up ${ltFmt(ltAdd(L.end,1))}.</span></span><button class="btn sm ghost" data-action="ltopen">Change</button></section>`;
+  // Workouts, with where the exercises are for
+  const place=state.places.length>1?placeSwitch():`<div class="row between small plan-place"><span class="muted">Exercises for</span><span>${esc(curPlace().n)}</span></div>`;
+  let w='';
+  {
+    let h='';
+  h+=`<section class="card coach-wlist"><h3 class="coach-wlist-title">${self?'Your workouts':'Workouts'}</h3>${place}${edit?'<p class="tiny muted" style="margin:2px 0 0">Hold any workout or exercise, then drag to reorder. Tap a workout to change its exercises.</p>':`<p class="tiny muted" style="margin:2px 0 0">Workouts follow this order whenever ${self?'you train':'they train'}.</p>`}<div data-drop-list="w">`;
   keys.forEach((k,j)=>{
     const t=tplOf(k), ss=sessionSlots(k), id='plan-'+k, open=!!ui.open?.[id], renamed=t.name!==tplDefaultName(k);
     h+=`<div class="coach-wrow${!edit&&k===next?' coach-next':''}"${edit?` data-drag="w" data-k="${k}"`:''}><div class="coach-whead" data-action="sectoggle" data-v="${id}">${edit?gripBtn('w','Move '+t.name):''}<span class="plan-number" aria-hidden="true">${j+1}</span>
@@ -5144,10 +5133,75 @@ function renderCoachPlan(){
       ${open?`<div class="stack sec-body">${renderPlanExercises(ss,false,{edit,key:k})}</div>`:''}</div>`;
   });
   h+='</div></section>';
+    w=h;
+  }
+  h+=w;
+  // Schedule: days and length plus the split
+  const dayLine=isFlex()?`${nDays()} days a week, any days`:trainDays().map(d=>DAYN[d]).join(', ');
+  if(!edit){
+    h+=`<section class="card stack plan-schedule" aria-label="Schedule"><div class="row between"><h3>Schedule</h3><span class="small muted">${nDays()} workouts · ${s.mins||45} min</span></div>
+      ${isFlex()?`<p class="small plan-flex" style="margin:0">Any days that work for ${self?'you':'them'}</p>`:`<div class="coach-vdays" role="list" aria-label="Planned training days">${[1,2,3,4,5,6,0].map(d=>`<span role="listitem" class="${ds.includes(d)?'on':''}" aria-label="${DAYL[d]}: ${ds.includes(d)?'training day':'not scheduled'}">${DAYN[d]}</span>`).join('')}</div>`}
+      <div class="plan-split-line"><b class="coach-split">${esc(SPLITS[splitId()].label)}</b><div class="small muted">${esc(SPLITS[splitId()].d)}</div></div></section>`;
+  } else {
+    let h='';
+    h+=`<section class="card stack" aria-label="Schedule"><h3>Schedule</h3>
+      <div class="seg wide" role="group" aria-label="Schedule type"><button data-action="setflex" data-v="0" aria-pressed="${!isFlex()}">Set days</button><button data-action="setflex" data-v="1" aria-pressed="${isFlex()}">Days change</button></div>
+      ${isFlex()?`<div class="coach-seg">${[2,3,4,5].map(n=>`<button class="${nDays()===n?'on':''}" data-action="setndays" data-v="${n}" aria-pressed="${nDays()===n}">${n} days</button>`).join('')}</div>`
+        :`<div class="tiny muted">Tap days to add or remove them</div><div class="coach-edays">${[1,2,3,4,5,6,0].map(d=>`<button class="${(s.days||[]).includes(d)?'on':''}" data-action="setday" data-v="${d}" aria-pressed="${(s.days||[]).includes(d)}" aria-label="${DAYL[d]}">${DAYN[d]}</button>`).join('')}</div>`}
+      <div class="small"><b>Workout length</b></div><div class="coach-seg">${[30,45,60,75].map(m=>`<button class="${(s.mins||45)===m?'on':''}" data-action="setmins" data-v="${m}" aria-pressed="${(s.mins||45)===m}">${m} min</button>`).join('')}</div></section>
+      <section class="card stack"><h3>Split</h3><div class="tiny muted">For ${nDays()} workouts a week</div>${SPLITS_FOR(splitN()).map(k=>{ const o=SPLITS[k], on=splitId()===k;
+        return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="${k}" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b>${esc(o.label)}${SPLIT_DEFAULT[splitN()]===k?' <span class="chip acc">Recommended</span>':''}</b><span class="d">${esc(o.d)}</span></span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}${(()=>{ const on=splitId()==='custom'; return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="custom" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b>Choose each day</b><span class="d">Pick what each workout focuses on.</span></span><span class="tkb">${on?'&#10003;':''}</span></button>${dayTypesCard()}`; })()}</section>`;
+
+    const parts=h.split('<section class="card stack"><h3>Split</h3>');
+    const schedIn=unwrapCard(parts[0]), splitIn=unwrapCard('<section class="card stack"><h3>Split</h3>'+parts.slice(1).join('<section class="card stack"><h3>Split</h3>'));
+    h='';
+    w=`<section class="card stack plan-schedule" aria-label="Schedule"><h3>Schedule</h3>${pxRow('plan-x-days','Days and length',`${dayLine} · ${s.mins||45} min`,schedIn)}${pxRow('plan-x-split','Split',SPLITS[splitId()].label,splitIn)}</section>`;
+  }
+  if(edit) h+=w;
   // Muscles this week (Dec 4, 2026): the weekly sets chart, then the body map, in one section
   h+=sec('plan-muscles','Muscles this week',canEdit?balanceSummary():'',(canEdit?balanceCard(self?'you':coachMode.name,true):'')+renderMuscleMap(undefined,true),'plan-sec');
+  // Extras: focus areas, body-weight moves, cardio after lifting, rest days and Go light
+  const r=s.rest, rk=r&&r.kind&&r.kind!=='none'?REST_KINDS.find(x=>x[0]===r.kind):null, af=cAfterOf();
+  const restVal=rk?`${rk[1].replace(' and stretching','')} · ${[1,2,3,4,5,6,0].filter(d=>(r.days||[]).includes(d)).map(d=>DAYN[d]).join(', ')||'no days picked'}`:'Just rest';
+  const focusVal=focusAreas().length?focusLabel():'Balanced', cardioVal=af?`${af} min`:'Off';
+  const mk=mvKeys();
+  let x='';
+  x+=pxRow('plan-x-focus','Focus areas',focusVal,edit?`${focusChips('setfocus',false)}${focusNotes()}`:coached&&!focusLocked()?'<button class="btn sm" data-action="planeditfocus">Change focus</button>':focusLocked()&&coached?'<p class="tiny muted" style="margin:0">Set by your coach.</p>':'');
+  if(edit&&!coachMode) x+=pxRow('plan-x-moves','Body-weight moves',mk.length?mk.map(k=>BW_MOVES[k].n).join(', '):'None yet',unwrapCard(mvEditCard()));
+  else if(mk.length) x+=pxRow('plan-x-moves','Body-weight moves',mk.map(k=>BW_MOVES[k].n).join(', '),`<div class="mv-card">${mk.map((k,i)=>mvRow(k,!i)).join('')}</div>`);
+  x+=pxRow('plan-x-cardio','Cardio after lifting',af?cardioVal+' · '+cStyleLabel(cSet()&&cSet().style):'Off',edit?unwrapCard(cardioPlanCard(true,self,coached)):'');
+  x+=pxRow('plan-x-rest','Rest days',restVal,`<p class="tiny muted" style="margin:0">Optional and short. Skipping them is fine, rest is part of the plan.${r&&r.by==='coach'&&self?' Set by your coach.':''}</p>${restInline()}`);
+  x+=pxRow('plan-x-light','Go light',L?`${LIGHT_KINDS[L.kind].tag} until ${ltFmt(L.end)}`:'Off',`<p class="tiny muted" style="margin:0">Recovery, mobility or body-weight workouts for a while, for when ${self?'you’re':'they’re'} sick, sore or coming back from time off. ${self?'Your':'Their'} program waits and picks up where it left off.</p><div class="row" style="gap:8px"><button class="btn sm" data-action="ltopen">${L?'Change':'Go light'}</button>${L?'<button class="btn sm ghost" data-action="ltend">End early</button>':''}</div>`);
+  const sumBits=[`Focus: ${focusAreas().length?focusLabel().toLowerCase():'balanced'}`,`Cardio: ${af?af+' min':'off'}`,`Rest days: ${rk?rk[1].replace(' and stretching','').toLowerCase():'just rest'}`];
+  if(L) sumBits.push('Going light');
+  h+=sec('plan-extras','Extras',sumBits.join(' · '),`<div class="plan-xrows">${x}</div>`,'plan-sec');
   if(!self) return h+coachNotesCard();
-  return h+whyCard().replace('<details class="why"','<details class="why plan-tt"')+`<details class="why plan-help plan-tt"><summary>Plan help</summary><div class="why-body"><p class="small" style="margin:0">Machine taken or a move doesn’t feel right? Tap Swap for a similar one. Adjust changes sets, reps, rest, recovery, or weight.</p><p class="small" style="margin:0">Workouts repeat in order, even when you start midweek or miss a day. Times include warm-up and cool-down; optional cardio adds extra time.</p></div></details>`;
+  return h+whyCard().replace('<details class="why"','<details class="why plan-tt"')+planHelpCard();
+}
+// Strips a card's outer section and title so its controls can sit inside a Plan row.
+function unwrapCard(html){ return String(html||'').trim().replace(/^<section[^>]*>/,'').replace(/<\/section>$/,'').trim().replace(/^<div class="row between"><h3>[\s\S]*?<\/h3>[\s\S]*?<\/div>/,'').replace(/^<h3[^>]*>[\s\S]*?<\/h3>/,''); }
+// One Plan row: a bold label and its current setting; tap to open what's inside, if anything.
+function pxRow(id,title,val,inner){ const open=!!(ui.open||{})[id];
+  if(!inner) return `<div class="px-row"><div class="px-head"><b class="coach-split">${esc(title)}</b><span class="small muted px-val">${esc(val)}</span></div></div>`;
+  return `<div class="px-row"><button class="px-head" data-action="sectoggle" data-v="${id}" aria-expanded="${open}"><b class="coach-split">${esc(title)}</b><span class="small muted px-val">${esc(val)}</span><span class="prof-chev" aria-hidden="true">${open?'▴':'▾'}</span></button>${open?`<div class="stack px-body">${inner}</div>`:''}</div>`; }
+// Rest days set right in the Plan row
+function restInline(){ const r=state.settings.rest||{kind:'none',days:[]}, train=isFlex()?[]:trainDays(), days=r.days||[];
+  return `<div class="chips">${REST_KINDS.map(([k,t])=>`<button class="painchip ${r.kind===k?'on':''}" data-action="rdikind" data-v="${k}" aria-pressed="${r.kind===k}">${esc(t.replace(' and stretching',''))}</button>`).join('')}</div>
+    ${r.kind&&r.kind!=='none'?`<b class="small">Which days</b><div class="chips">${[1,2,3,4,5,6,0].map(d=>`<button class="painchip ${days.includes(d)?'on':''}" data-action="rdiday" data-v="${d}" aria-pressed="${days.includes(d)}" ${train.includes(d)?'disabled style="opacity:.4"':''}>${DAYN[d]}</button>`).join('')}</div>${train.length?'<p class="tiny muted" style="margin:0">Faded days are workout days.</p>':''}`:''}`; }
+// Plan help (owner, Dec 7 2026): common questions, each opening to a short answer.
+function planHelpCard(){
+  const coached=hasCoach()&&!coachSelf();
+  const qa=[
+    ['What if I miss a day?','Nothing is lost. Your workouts stay in order, so you just do the next one whenever you train next.'],
+    ['When do my weights go up?','When you hit the top of the rep range on every set, the next workout suggests a little more weight. Marking a move “too easy” or “too hard” adjusts it sooner.'],
+    ['How do I swap an exercise?','Tap Swap on Today or during a workout, for a machine that’s taken or a move that doesn’t feel right. You can swap it for today only or for the rest of your program.'],
+    ['What do the muscle colors mean?','In Muscles this week, “on target” means that muscle is getting enough work this week, “building” means it’s getting some but could use more, and “not enough” means it’s barely being worked.'],
+    ['How do I change my days or workout length?','Tap Edit plan, then Schedule. Your workouts adjust to fit the new days and time.'],
+    ['Not feeling 100%?','Use Go light in Extras for recovery, mobility or body-weight workouts for a while, and Rest days for something light on your days off. Neither one changes your program, weights or progress.'],
+    ['What happens after 6 weeks?','You get a fresh program to keep things moving. Your weights and history carry over.'],
+  ];
+  if(coached) qa.push(['Who can change my plan?','Your coach. You can always swap, skip and change weights during a workout. Want something changed for good? Message your coach.']);
+  return `<details class="why plan-help plan-tt"><summary>Plan help</summary><div class="why-body plan-faq">${qa.map(([q,a])=>`<details class="plan-q"><summary>${esc(q)}</summary><p class="small" style="margin:6px 0 0">${esc(a)}</p></details>`).join('')}</div></details>`;
 }
 function renderPlan(){ return renderCoachPlan(); }
 // Plan editing switch (owner decision Nov 24 2026): off by default for everyone with a coach; the coach turns it on or off.
@@ -8577,6 +8631,8 @@ function lightAction(a,b){
     case 'rdsave': state.settings.rest={kind:ui.rd.kind,days:ui.rd.kind==='none'?[]:ui.rd.days.slice().sort(),by:coachMode?'coach':'me'}; save(); closeModal(); render(); if(coachMode) toast('Send your changes to apply it'); return true;
     case 'rdother': modal(`<div><div class="eyebrow">Rest day</div><h2>What sounds good today?</h2></div><div class="stack" style="gap:8px">${REST_OTHER.map(([k,t,d])=>ltOpt(false,'rdpick',k,t,d)).join('')}</div><p class="tiny muted" style="margin:0">Saved as a rest-day session in your history. It doesn’t count as a workout and won’t change your weights.</p>`); return true;
     case 'rdpick': ui.rdPick={d:today,k:b.dataset.v}; ui.rdSkip=null; closeModal(); render(); return true;
+    case 'rdikind': { const r=state.settings.rest||{kind:'none',days:[]}; const k=b.dataset.v; state.settings.rest={kind:k,days:k==='none'?[]:(r.days&&r.days.length?r.days:restDefaultDays()),by:coachMode?'coach':'me'}; save(); render(); return true; }
+    case 'rdiday': { const r=state.settings.rest||{kind:'mobility',days:[]}, d=+b.dataset.v, days=(r.days||[]).slice(), i=days.indexOf(d); if(i>=0) days.splice(i,1); else days.push(d); state.settings.rest={...r,days:days.sort(),by:coachMode?'coach':'me'}; save(); render(); return true; }
     case 'rdtoggle': ui.restOpen=ui.restOpen===today?null:today; render(); return true;
     case 'rdskip': ui.rdSkip=today; render(); toast('Enjoy your rest day'); return true;
   }
@@ -8981,7 +9037,7 @@ function finishWorkout(){
 function coachActionAllowed(a,b){
   if(a==='tab') return b.dataset.tab==='settings'||TABS.some(([k])=>k===b.dataset.tab);
   if(a==='sectoggle') return (b.dataset.v||'').startsWith('plan-');
-  if(['ltopen','ltkind','ltlen','ltwhy','ltgo','ltend','rdopen','rdkind','rdday','rdsave','rdtoggle'].includes(a)) return true;
+  if(['ltopen','ltkind','ltlen','ltwhy','ltgo','ltend','rdopen','rdkind','rdday','rdsave','rdtoggle','rdikind','rdiday'].includes(a)) return true;
   if(['daytype','daytypeset','mvopen','mvback','mvup','mvdown','mvauto','ciopen','ciseen','cisave','cinote','cinotesave','ciallseen'].includes(a)) return true;
   return ['syncdetails','closemodal','coachexit','coachsendopen','coachsend','open','todayexercises','previewplan','openmap','muscle','choosemuscle','pickmuscle','musinfo','workoutmuscles','workoutmusclepick','exinfo','preplibinfo','libshowall','libopen','histrefresh','histmore','histfirst','histopen','histview','histarea','histfilter','histexopen','histreveal','swap','swapmore','swapbrowse','swapsuggest','swapload','swapclear','swapselect','swapback','swapapply','libpick','doswap','adjust','adjsave','adjreset','pickLevel','setlevel','setplace','coachsched','setflex','setday','setndays','setmins','plcafter','plcstyle','planopen','setsplit','coachrename','coachrenamesave','coachrenamereset','coachedit','coachdone','coachundo','coachredo','coachdiscard','exmore','exadd','exaddpick','exremove','expair','exunpair','baladd','warnkeep','b2bspread','simswap','coachnotessave','coachlook','setfocus','focustime','balopen','balwhy','baladdday','baladdpick','baladdall','ssideas','sspair','sspairall'].includes(a);
 }
