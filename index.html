@@ -3087,9 +3087,17 @@ function rawSlots(key){
     let at=out.length; for(let j=out.length-1;j>=0;j--){ if(['core','carry','iso'].includes(out[j].cfg.role)) at=j; else break; }
     out.splice(at,0,applyAdj({...x,g:0,focusFor:area})); }
   bwInsert(key,out,seen);
+  if(!(state.order&&Array.isArray(state.order[key])&&state.order[key].length)) autoOrder(out);
   out.forEach((x,i)=>{ x.g=i; x.label=String(i+1); });
   return fitSlots(customPairs(key,out));
 }
+// Order the app picks (owner, Dec 9 2026): jumps, then body-weight goal moves while fresh, then the
+// hardest compound lifts, then lighter compound and accessory moves, small-muscle moves, carries, and abs last.
+// Within a group the plan's own order stays. Only for workouts nobody has reordered or edited.
+const ROLE_RANK={jump:0,main:2,main2:3,acc:4,'':4,iso:5,carry:6,core:7};
+function slotRank(x){ const ex=EX[x.id], r=(x.cfg&&x.cfg.role)||'', abs=r==='core'||!!(ex&&ex.slots.length&&ex.slots.every(s=>s==='core'||s==='rot'));
+  if(abs) return 7; if(x.mv||(x.cfg&&x.cfg.mv)) return 1; return ROLE_RANK[r]??4; }
+function autoOrder(out){ const ranked=out.map((x,i)=>[x,slotRank(x),i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).map(a=>a[0]); out.splice(0,out.length,...ranked); }
 // Chosen supersets: the second move goes right after the first and shares its group.
 function customPairs(key,out){
   const c=customOf(key), pairs=c&&Array.isArray(c.pairs)?c.pairs:[]; if(!pairs.length) return out;
@@ -9410,7 +9418,17 @@ function customEnsure(key){
   let c=customOf(key); if(!c||!Array.isArray(c.list)){ c={...(c||{}), list:sessionSlots(key).map(x=>x.pk)}; state.custom[key]=c; }
   c.add=Array.isArray(c.add)?c.add:[]; c.pairs=Array.isArray(c.pairs)?c.pairs:[]; return c;
 }
+// Reordering locks in the moves and supersets showing now, so a moved exercise never drops out
+// when the workout is fitted to the time again, and an existing superset is never undone by it.
+function orderFreeze(key){
+  const cur=sessionSlots(key), c=customEnsure(key);
+  cur.forEach(x=>{ if(!c.list.includes(x.pk)&&!(c.add||[]).some(a=>a&&a.pk===x.pk)&&!String(x.pk).startsWith('mv.')) c.list.push(x.pk); });
+  for(let i=0;i<cur.length-1;i++){ const a=cur[i], b=cur[i+1];
+    if(a.cfg.ssLen>1&&b.cfg.ssLen>1&&a.g===b.g&&!c.pairs.some(p=>Array.isArray(p)&&(p.includes(a.pk)||p.includes(b.pk)))) c.pairs.push([a.pk,b.pk]); }
+  return c;
+}
 function exOrderSet(key,pks){
+  orderFreeze(key);
   state.order=state.order&&typeof state.order==='object'?state.order:{}; state.order[key]=pks;
   // A chosen superset only stays when its two moves are still next to each other.
   const c=customOf(key); if(c&&Array.isArray(c.pairs)) c.pairs=c.pairs.filter(p=>Array.isArray(p)&&pks.indexOf(p[1])===pks.indexOf(p[0])+1);
@@ -9757,7 +9775,7 @@ document.addEventListener('click', async e=>{
     case 'setvariety': state.settings.variety=b.dataset.v; save(); render(); toast('Takes effect when your next 6-week program starts'); break;
     case 'addcardio': state.settings.cardio=Object.assign(cSet()||{style:'walk',jog:'none',adj:0},{after:10}); save(); render(); toast('Added 10 min of cardio. Change or turn it off anytime in Settings.'); break;
     case 'ordmv': { const k=b.dataset.key, sl=sessionSlots(k).map(x=>x.pk), i=sl.indexOf(b.dataset.pk), j=i+(+b.dataset.dir);
-      if(i<0||j<0||j>=sl.length) break; [sl[i],sl[j]]=[sl[j],sl[i]]; state.order=state.order||{}; state.order[k]=sl; if(state.draft&&state.draft.key===k){ state.draft._x=null; lockShape(state.draft,true); } save(); render(); reorderSheet(k); break; }
+      if(i<0||j<0||j>=sl.length) break; [sl[i],sl[j]]=[sl[j],sl[i]]; exOrderSet(k,sl); if(state.draft&&state.draft.key===k){ state.draft._x=null; lockShape(state.draft,true); } save(); render(); reorderSheet(k); break; }
     case 'ordreset': { const k=b.dataset.key; if(state.order) delete state.order[k]; if(state.draft&&state.draft.key===k){ state.draft._x=null; lockShape(state.draft,true); } save(); render(); reorderSheet(k); break; }
     case 'muscle': selectMuscle(b.dataset.m); break;
     case 'choosemuscle': musclePicker(); break;
