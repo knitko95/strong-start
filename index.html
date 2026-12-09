@@ -8229,11 +8229,12 @@ function renderToday(){
   const restDay=!draft&&!finished&&!isFlex()&&!trainDays().includes(new Date().getDay()), LT=!draft&&!!lightOn();
   const date=nextTrainingDate(), planned=date.getTime()===dayStart(new Date()).getTime()?'Today':date.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
   let h=ringsCard(w,keys,wl,{L});
+  // Welcome back after a light stretch: always above today's card (owner, Dec 9 2026)
+  h+=lightBackCard();
   if(finished){
     const count=(finished.entries||[]).length, recap=[finished.name,finished.dur!=null?finished.dur+' min':null,count?count+' exercise'+(count===1?'':'s'):null].filter(Boolean).join(' · ');
     h+=`<section class="card today-status today-finished" role="status"><div class="eyebrow">✓ Finished today</div><h2>Today’s workout complete</h2><p class="small">${esc(recap)}</p><p class="small muted">Your workout is saved.</p></section>`;
   } else if(restDay&&!LT) h+=restDayCard(planned);
-  h+=lightBackCard();
   const X=draft?draft._x||sessionExtras(draft,slots):null,mins=X?X.min+Math.round(liftSec(slots)/60)+X.coolMin:totalMinutes(mainKey);
   const location=placeSwitch();
   if(location) h+=`<div class="today-location" aria-label="Training location">${location}</div>`;
