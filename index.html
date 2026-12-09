@@ -1919,6 +1919,15 @@ Machine Ab Crunch|mc|core|S|Abs|2|L|0|Exhale hard at the bottom.
 Barbell Rollout|bb|core|S|Anti-extension core|2|R|0|Kneeling, roll the bar out with ribs tucked.
 Weighted Decline Sit-Up|bn|core|S|Abs|2|B|0|Hold a plate at the chest, control the way down.
 Dead Bug|bw|core|S|Anti-extension core|2|R|0|Low back pressed down, opposite arm and leg reach.
+Crunch|bw|core|S|Abs|2|R|0|Knees bent, feet flat, hands lightly behind your head. Curl your head and shoulders off the floor with your abs, then lower slowly.
+Reverse Crunch|bw|core|S|Lower abs|2|R|0|Lie on your back with your knees bent at 90°. Curl your hips off the floor toward your ribs, then lower slowly without swinging.
+Sit-Up|bw|core|S|Abs, hip flexors|2|R|0|Knees bent, feet flat. Curl up one part of your back at a time until you're sitting tall, then roll down slowly.
+Bicycle Crunch|bw|rot|S|Obliques, abs|2|R|0|Shoulders off the floor, hands lightly behind your head. Bring one elbow toward the opposite knee as the other leg straightens, then switch. Each side counts as one rep.
+Alternating Heel Touch|bw|rot|S|Obliques|2|R|0|Lie on your back with knees bent and shoulders lifted. Reach side to side to touch each heel. Each side counts as one rep.
+Bodyweight Russian Twist|bw|rot|S|Obliques|2|R|0|Sit leaning back with your chest tall and knees bent, heels down or lifted. Turn your shoulders side to side. Each side counts as one rep.
+Side Plank Hip Dip|bw|rot|S|Obliques|2|R|1|Side plank on your elbow. Lower your hip toward the floor, then lift it back up past straight.
+Flutter Kicks|bw|core|S|Lower abs, hip flexors|2|T|0|Lower back pressed into the floor, legs straight and low. Kick your legs up and down in small, quick movements.
+V-Up|bw|core|S|Abs|2|R|0|Lie flat with arms overhead. Lift your arms and legs together to meet over your hips, then lower with control.
 Plank|bw|core|S|Core|2|T|0|Elbows under shoulders, body in one straight line. Squeeze glutes and quads without letting your hips sag.
 Side Plank|bw|core|F|Obliques, glute med|2|T|1|Elbow under shoulder, feet stacked or staggered. Lift your hips into a straight line without rolling forward or back.
 Copenhagen Plank|bn|core,adab|F|Adductors, obliques|2|T|1|Top leg on the bench, bottom leg off the floor.
@@ -6900,9 +6909,9 @@ const BW_MOVES={
 };
 const MV_ORDER=['pull','chin','push','dip','legraise','slsquat'];
 // New exercises that only belong in a body-weight progression (the plan never picks them on its own).
-// Library moves added Dec 9 2026 so no-equipment plans can train every major muscle. Their demonstrations come later
+// Library moves added Dec 9 2026 so no-equipment plans can train every major muscle (legs, calves, abs). Their demonstrations come later
 // (wall sit shows the warm-up's wall sit until then); the written steps work without one.
-const NO_DEMO_YET=new Set(['bodyweight-reverse-lunge','wall-sit','bodyweight-calf-raise','single-leg-calf-raise-on-a-step','single-leg-glute-bridge','sliding-leg-curl']);
+const NO_DEMO_YET=new Set(['crunch','reverse-crunch','sit-up','bicycle-crunch','alternating-heel-touch','bodyweight-russian-twist','side-plank-hip-dip','flutter-kicks','v-up','bodyweight-reverse-lunge','wall-sit','bodyweight-calf-raise','single-leg-calf-raise-on-a-step','single-leg-glute-bridge','sliding-leg-curl']);
 const BW_ONLY=new Set(['dead-hang','scap-pull-ups','flexed-arm-hang','negative-pull-up','band-assisted-pull-up','pull-up','negative-chin-up','band-assisted-chin-up','wall-push-up','counter-push-up','bench-push-up','knee-push-up','negative-push-up','push-up','dip-support-hold','negative-dip','dip','lying-leg-raise','bodyweight-split-squat','bodyweight-step-up','single-leg-box-squat','assisted-single-leg-squat','single-leg-squat']);
 // Added without a demonstration; the owner adds 2D demonstrations later.
 const BW_NODEMO=new Set([...BW_ONLY].filter(id=>!['dead-hang','scap-pull-ups'].includes(id)));
@@ -9545,7 +9554,9 @@ function balBest(S,W,F,days,opts={}){
   if(opts.not) opts.not.forEach(id=>used.add(id));
   const short=(opts.only||BAL_KS).filter(k=>W[k]<F[k]).sort((a,b)=>(F[b]-W[b])-(F[a]-W[a])), roomOf={};
   let best=null;
-  const consider=(o,W2)=>{ if(BAL_KS.some(k=>W[k]>=F[k]&&W2[k]<F[k])) return;
+  // No change may push another group under its minimum, except to give a group with no work at all its first move,
+  // as long as the other group keeps at least three quarters of its minimum.
+  const consider=(o,W2)=>{ if(BAL_KS.some(k=>W[k]>=F[k]&&W2[k]<F[k]&&!(o.zero&&W2[k]>=F[k]*0.75))) return;
     const gain=D-balDeficit(W2,F)+0.05*(Ex-balExcess(W2))+0.02*o.sc+(o.newDay?0.3:0)-(o.kind==='add'?0.05:0); if(gain<=0.05) return;
     if(!best||gain>best.gain) best={...o,gain,W2}; };
   for(const g of short.slice(0,opts.one?1:3)){
@@ -9556,9 +9567,11 @@ function balBest(S,W,F,days,opts={}){
       // Not a close version of a move already in that workout (two chest flies, say)
       const sg=SIMILAR_OF[e.id], simN=sg?S[key].filter(x=>SIMILAR_OF[x.id]===sg).length:0;
       if(roomOf[key]==null) roomOf[key]=mins-(opts.minsOf?opts.minsOf(key):workoutMins(key));
-      if(roomOf[key]>=balMoveMin(add.cfg)&&!simN){ const W2={...W}; for(const k in ca) W2[k]+=ca[k]; consider({kind:'add',key,e,sc,newDay},W2); }
-      for(const v of S[key]){ if(!(opts.victim||balVictim)(v)||simN>(SIMILAR_OF[v.id]===sg?1:0)) continue; const W2={...W}, cv=balContrib(v), cn=balContrib(add,v.cfg.sets);
-        for(const k in cv) W2[k]-=cv[k]; for(const k in cn) W2[k]+=cn[k]; consider({kind:'swap',key,e,sc,v,newDay},W2); }
+      if(roomOf[key]>=balMoveMin(add.cfg)&&!simN){ const W2={...W}; for(const k in ca) W2[k]+=ca[k]; consider({kind:'add',key,e,sc,newDay,zero:W[g]===0},W2); }
+      for(const v of S[key]){ if(!(opts.victim||balVictim)(v)||simN>(SIMILAR_OF[v.id]===sg?1:0)) continue;
+        // A swap may not make the workout longer than the time it has (longer rests on the new move count)
+        const extra=v.cfg.sets*((add.cfg.rest||60)-(v.cfg.rest||60)); if(extra>0&&roomOf[key]*60<extra) continue; const W2={...W}, cv=balContrib(v), cn=balContrib(add,v.cfg.sets);
+        for(const k in cv) W2[k]-=cv[k]; for(const k in cn) W2[k]+=cn[k]; consider({kind:'swap',key,e,sc,v,newDay,zero:W[g]===0},W2); }
     }
   }
   return best;
@@ -9571,14 +9584,14 @@ function balancePlan(){
   state.block.bal={sig:balSig(),days:{}};
   const F=balFloors(), keys=weekKeys(), days=keys.filter(k=>!customList(k)); if(!days.length) return;
   const S=Object.fromEntries(keys.map(k=>[k,sessionSlots(k)])); let W=balWeek(S), skip=new Set(), n=0;
-  for(let it=0; it<16 && balDeficit(W,F)>0.01; it++){
+  for(let it=0, done=0; it<40 && done<16 && balDeficit(W,F)>0.01; it++){
     const b=balBest(S,W,F,days,{skip}); if(!b) break;
-    const B=state.block.bal.days[b.key]=state.block.bal.days[b.key]||{rep:{},add:[]};
+    const B=state.block.bal.days[b.key]=state.block.bal.days[b.key]||{rep:{},add:[]}, m0=workoutMins(b.key);
     while(plan['bx.'+n]) n++; const pk='bx.'+n; plan[pk]=b.e.id;
     if(b.kind==='add') B.add.push(pk); else B.rep[b.v.pk]=pk;
     const before=balDeficit(W,F), S2={...S,[b.key]:sessionSlots(b.key)}, W2=balWeek(S2);
     // Check the real workout (time limits can change it); keep the change only if the week got better
-    if(balDeficit(W2,F)<before-0.01&&!BAL_KS.some(k=>W[k]>=F[k]&&W2[k]<F[k])){ S[b.key]=S2[b.key]; W=W2; }
+    if(balDeficit(W2,F)<before-0.01&&!BAL_KS.some(k=>W[k]>=F[k]&&W2[k]<F[k]*(b.zero?0.75:1))&&workoutMins(b.key)<=Math.max((state.settings.mins||45)+1,m0)){ S[b.key]=S2[b.key]; W=W2; done++; }
     else { if(b.kind==='add') B.add.pop(); else delete B.rep[b.v.pk]; delete plan[pk]; skip.add(b.key+'|'+b.e.id); }
   }
 }

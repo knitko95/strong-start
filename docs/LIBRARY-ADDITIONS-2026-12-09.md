@@ -1,5 +1,7 @@
 # No-equipment library additions (2026-12-09)
 
+Two owner requests on December 9, 2026: first seven leg and calf moves, then the floor ab moves people would expect, so no-equipment plans can train abs and obliques too.
+
 **Source of request:** owner decision on December 9, 2026: add the moves the library was missing so plans with little or no equipment don't neglect quads, hamstrings, glutes or calves. **Scope:** seven catalog entries in `LIB_RAW` (`index.html`), their app IDs and written cues. **Check scope:** pages below were found by web search on 2026-12-09 and compared from their published excerpts for movement match, set-up and the main facts used in each cue. They were not read in full, and no video or image was reviewed. This is a related/same-movement association, not individual clinical validation.
 
 | Exercise | App ID | Coverage | Sources (publisher, page) | Facts checked against the app cue | Gaps |
@@ -12,9 +14,25 @@
 | Single-Leg Glute Bridge | `single-leg-glute-bridge` | Same movement | Hinge Health, [How to do a single-leg bridge](https://www.hingehealth.com/gb/en/resources/articles/leg-bridge/); NASM, [Floor Bridge](https://www.nasm.org/resource-center/exercise-library/floor-bridge) (related, two legs) | Glutes and hamstrings as the main muscles; one leg planted; lower range is an easier option | Sources differ on the free leg (straight vs knee bent); the app says straight |
 | Sliding Leg Curl | `sliding-leg-curl` | Same movement | The Prehab Guys, [progressive hamstring strengthening using sliders](https://library.theprehabguys.com/vimeo-video/progressive-hamstring-strengthening-using-sliders); Rowing Stronger, [Slider hamstring curls](https://rowingstronger.substack.com/p/exercise-spotlight-slider-hamstring) | Smooth floor and a slider (a towel works), hips up in a bridge, slide the heels out and back | Pages show sliders; a towel on a smooth floor is the app's no-equipment substitute |
 
+## Ab additions (second request, same day)
+
+| Exercise | App ID | Coverage | Sources (publisher, page) | Facts checked against the app cue | Gaps |
+| --- | --- | --- | --- | --- | --- |
+| Crunch | `crunch` | Same movement | ACE, [abdominal exercise study (2001)](https://www.acefitness.org/about-ace/press-room/press-releases/246/american-council-on-exercise-ace-sponsored-study-reveals-best-and-worst-abdominal-exercises/) (traditional crunch is its baseline) | Bent knees, head and shoulders curl up | The study measures muscle activity; it is not a technique guide |
+| Reverse Crunch | `reverse-crunch` | Same movement | ACE study above; MIT Medical, [Exercises for abdominals and core](https://health.mit.edu/sites/default/files/Exercises_for_Abdominals_and_Core.pdf) | Hips curl toward the ribs, lower slowly | Start position (knees at 90°) is the app's choice |
+| Sit-Up | `sit-up` | Related only | General ab-exercise lists; ACE study's crunch variations | Curl up, roll down slowly | No same-movement page from a professional publisher reviewed |
+| Bicycle Crunch | `bicycle-crunch` | Same movement | ACE, [Supine Bicycle Crunches](https://www.acefitness.org/resources/everyone/exercise-library/241/supine-bicycle-crunches/); MIT Medical guide above | Hands behind the head, elbow toward the opposite knee, alternate | Rep counting (each side = one) is the app's choice |
+| Alternating Heel Touch | `alternating-heel-touch` | Same movement | BarBend, [heel touches](https://barbend.com/heel-touches); MasterClass, [heel touch guide](https://www.masterclass.com/articles/heel-touches-exercise-guide) | Face up, knees bent, reach side to side, alternate | Consumer publishers only |
+| Bodyweight Russian Twist | `bodyweight-russian-twist` | Related only | NSCA/Volt, [core finisher](https://dxpprod.nsca.com/contentassets/cbf08e0d1f9547e49bab1470377d7be5/volt_core_level_1_finisher.pdf) (medicine-ball version) | Lean back, turn side to side | Source uses a medicine ball; app version is body weight only |
+| Side Plank Hip Dip | `side-plank-hip-dip` | Same movement | Muscle & Strength, [side plank with hip dip](https://www.muscleandstrength.com/exercises/side-plank-with-hip-dip) | Side plank, lower and lift the hip; choose an easier version if the spine can't stay neutral | Consumer publisher only |
+| Flutter Kicks | `flutter-kicks` | Same movement | NSCA/Volt core finisher above | Legs straight, torso still, timed 30–60 s | App default hold is its own timed-move default |
+| V-Up | `v-up` | Related only | Exercise.com trainer roundup (NASM CPT quote); Bodybuilding.com database ("Jackknife sit-up, also known as V-up") | Arms and legs meet over the hips | Not reviewed against a professional exercise-library page |
+
+All nine use body weight only and count toward core (abs for crunch-type moves, obliques for twisting and side moves). The neck and lower-back cautions already cover crunches, sit-ups and V-ups by name (`PAIN` patterns).
+
 ## App behaviour
 
-- All seven use body weight only, so every training place can use them. Wall sit is timed. The two single-leg moves are done one side at a time.
+- All sixteen additions use body weight only, so every training place can use them. Wall sit is timed. The two single-leg moves are done one side at a time.
 - They count toward weekly sets the same way as other moves for their movement pattern (see `countOf()`): squat and lunge = quads and glutes; bridge = glutes (hamstrings half); leg curl = hamstrings; calf raises = calves.
 - Demonstrations come later (`NO_DEMO_YET` in `index.html`). Bodyweight Squat already had one. Wall sit shows the warm-up's wall-sit demonstration until its own is made.
 - No third-party instructions, images or video were copied. The cues are the app's own wording.

@@ -32,20 +32,21 @@ const chrome=process.env.CHROME_PATH||(process.platform==='win32'?'C:/Program Fi
     const keys=weekKeys(),after=keys.map(k=>workoutMins(k)),short=balShortList().map(x=>x.k);
     const B=state.block.bal;state.block.bal={days:{}};const before=keys.map(k=>workoutMins(k));state.block.bal=B;
     const W=balWeek(Object.fromEntries(keys.map(k=>[k,sessionSlots(k)])));
-    rows.push({sp,n:keys.length,mins,pl,mv,goal,short,longer:after.some((m,i)=>m>Math.max(mins+1,before[i])),zero:BAL_KS.filter(k=>W[k]===0)});
+    rows.push({sp,n:keys.length,mins,pl,mv,goal,short,detail:BAL_KS.some(k=>k!=='core'&&W[k]===0)?keys.map(k=>k+' '+workoutMins(k)+'m: '+sessionSlots(k).map(x=>EX[x.id].n+'/'+x.cfg.role+'/'+x.cfg.rest).join(', ')).join(' || ')+' BAL '+JSON.stringify(state.block.bal.days):'',longer:after.some((m,i)=>m>Math.max(mins+1,before[i])),after,before,zero:BAL_KS.filter(k=>W[k]===0)});
    }
    return rows;});
   const share=(rows,f)=>rows.filter(f).length/rows.length;
   const met=x=>!x.short.length, roomy=x=>x.n>=3&&x.mins>=45&&x.pl!=='any';
-  assert.equal(plans.filter(x=>x.longer).length,0,'Balancing made a workout run past its time');
+  assert.equal(plans.filter(x=>x.longer).length,0,'Balancing made a workout run past its time: '+JSON.stringify(plans.filter(x=>x.longer).slice(0,3)));
   for(const goal of ['lose','strong','health']) assert(share(plans.filter(x=>x.goal===goal&&roomy(x)),met)>=0.95,`${goal}: 3+ days of 45+ minutes with equipment should meet every weekly minimum`);
   assert(share(plans.filter(x=>x.goal==='muscle'&&roomy(x)),met)>=0.8,'muscle: 3+ days of 45+ minutes with equipment should meet every weekly minimum');
   assert(share(plans.filter(x=>x.n>=4&&x.mins>=60&&x.pl!=='any'),met)>=0.98,'4+ days of 60+ minutes with equipment should meet every weekly minimum');
   const zero=plans.filter(x=>roomy(x)&&x.zero.some(k=>k!=='core'));
-  assert.equal(zero.length,0,'A major muscle gets no work at all: '+zero.slice(0,3).map(x=>`${x.goal} ${x.sp} ${x.pl} ${x.mins}: ${x.zero}`).join('; '));
+  assert.equal(zero.length,0,'A major muscle gets no work at all: '+zero.slice(0,3).map(x=>`${x.goal} ${x.sp} ${x.pl} ${x.mins}: ${x.zero} ${x.detail}`).join('; '));
   // No-equipment plans train legs now that the library has bodyweight squats, lunges, calf raises, bridges and leg curls
   const any=plans.filter(x=>x.pl==='any'&&x.n>=3&&x.mins>=45);
-  for(const k of ['quads','hamstrings','glutes','calves']) assert(share(any,x=>!x.short.includes(k))>=0.9,`No-equipment plans leave ${k} under its minimum`);
+  // ...and abs, now that it has crunches, reverse crunches, bicycle crunches and other floor moves
+  for(const k of ['quads','hamstrings','glutes','calves','core']) assert(share(any,x=>!x.short.includes(k))>=0.9,`No-equipment plans leave ${k} under its minimum`);
 
   // 2. A new short plan opens "Your plan is ready"; "Make it 45 min" rebalances. Older programs get no popup.
   await page.evaluate(()=>{state=defaults();state.setup=null;state.onboarded=true;logs=[];const s=state.settings;s.goals=['muscle'];s.split='fb2';s.days=[1,4];s.mins=30;s.rest={kind:'none',days:[]};s.sound=false;
