@@ -2044,6 +2044,7 @@ Glute-Ham Raise|mc|ham_iso|S|Hamstrings, glutes|2|B|0|Knees just behind the pad.
 Leg Extension|mc|quad_iso|S|Quads|2|L|0|Pause at the top, slow lowering.
 Single-Leg Extension|mc|quad_iso|S|Quads|2|L|1|Same seat set-up, one leg at a time.
 Sissy Squat|bw|quad_iso|S|Quads|2|B|0|Hold a post, knees travel forward, hips stay extended.
+Wall Sit|bw|quad_iso|S|Quads|2|T|0|Back flat against a wall, slide down until your knees are bent about 90° and over your ankles, then hold.
 Reverse Nordic|bw|quad_iso|S|Quads, hip flexors|2|R|0|Kneel tall, lean back with straight hips.
 Peterson Step-Up|db,bn|quad_iso|S|Quads, knee control|2|L|1|Low step, heel stays up, knee drives forward.
 Hip Adduction Machine|mc|adab|F|Adductors|2|L|0|Pause with the pads together.
@@ -2058,6 +2059,8 @@ Leg Press Calf Raise|mc|calf|S|Calves|2|L|0|Balls of the feet on the plate edge.
 Single-Leg Dumbbell Calf Raise|db|calf|S|Calves|2|L|1|Stand on a step, hold a post for balance.
 Barbell Calf Raise|bb|calf|S|Calves|2|L|0|Toes on a plate, straight knees.
 Tibialis Raise|bw|calf|S|Shins (tibialis)|2|R|0|Back against a wall, lift the toes high.
+Bodyweight Calf Raise|bw|calf|S|Calves|2|R|0|Stand tall with a hand on a wall, rise as high as you can onto the balls of your feet, pause 1 s, then lower slowly.
+Single-Leg Calf Raise on a Step|bw|calf|S|Calves|2|R|1|Ball of one foot on a step or stair, hold a rail. Let the heel sink below the step, then rise as high as you can.
 Box Step-Up|bx,db|sl_knee,sl_hip|S|Quads, glutes|2|L|1|Whole foot on the box, drive through the heel, control the step down.
 Lateral Box Step-Up|bx,db|lateral|F|Glute med, quads|2|L|1|Stand beside the box, step up sideways; don't push off the floor foot.
 Crossover Box Step-Up|bx,db|lateral|T|Glutes, adductors|2|L|1|Step across your body onto the box, then stand tall.
@@ -2100,6 +2103,8 @@ Mini-Band Lateral Walk|bd|adab|F|Glute med|2|R|0|Band above the knees, quarter s
 Mini-Band Monster Walk|bd|adab|F|Glute med, glutes|2|R|0|Walk forward and out on the diagonal, knees pushed out.
 Banded Clamshell|bd|adab|T|Glute med, hip rotators|2|R|1|Side-lying, feet together, open the top knee.
 Banded Glute Bridge|bd|glute|S|Glutes|2|R|0|Band above the knees, push them out as you bridge.
+Single-Leg Glute Bridge|bw|glute|S|Glutes, hamstrings|2|R|1|Lie on your back with one foot planted and the other leg straight. Push through the planted heel and lift your hips level, then lower slowly.
+Sliding Leg Curl|bw|ham_iso|S|Hamstrings, glutes|2|R|0|Lie on your back with your heels on a towel on a smooth floor. Lift your hips, slide your heels out slowly, then pull them back in with your hips up.
 Band Pull-Through|bd|hinge,glute|S|Glutes, hamstrings|2|R|0|Anchor low behind you, hinge and snap the hips forward.
 Band Good Morning|bd|hinge|S|Hamstrings, low back|2|R|0|Band under the feet and across the upper back, not the neck. Soft knees, push your hips back with your spine steady.
 Prone Band Hamstring Curl|bd|ham_iso|S|Hamstrings|2|R|0|Anchor the band low, face-down, curl the heels to the glutes.
@@ -2172,7 +2177,9 @@ Dip Support Hold|dp|tri|S|Triceps, chest, shoulders|2|T|0|Arms straight on the b
 Negative Dip|dp|tri,push_2|S|Triceps, lower chest|2|R|0|Start at the top and lower yourself for about 5 seconds until your elbows reach 90 degrees; step back up.
 Dip|dp|tri,push_2|S|Triceps, lower chest|1|B|0|Slight forward lean; lower until your elbows reach about 90 degrees, then press up.
 Lying Leg Raise|bw|core|S|Abs, hip flexors|2|R|0|Lower back pressed into the floor; lower your legs slowly and stop before your back arches.
+Bodyweight Squat|bw|squat|S|Quads, glutes|2|R|0|Feet about shoulder-width, sit your hips back and down with your knees tracking over your toes, then stand tall.
 Bodyweight Split Squat|bw|sl_knee|S|Quads, glutes|2|R|1|Long stance, drop the back knee straight down, push through the front foot.
+Bodyweight Reverse Lunge|bw|sl_knee|S|Quads, glutes|2|R|1|Step one foot back and lower the back knee toward the floor, then push through the front heel to stand.
 Bodyweight Step-Up|bn|sl_knee,sl_hip|S|Quads, glutes|2|R|1|Whole foot on the bench; drive through the top heel without pushing off the bottom foot.
 Single-Leg Box Squat|bn|sl_knee|S|Quads, glutes, balance|2|R|1|Sit back to a box or bench on one leg and stand up without pushing off the other foot.
 Assisted Single-Leg Squat|bw|sl_knee|S|Quads, glutes, balance|2|R|1|Hold a post or doorframe and lower on one leg as deep as you can control.
@@ -2573,9 +2580,20 @@ function rampN(){ return 1; }
 function rampSec(arr){ return arr.some(s=>EX[s.id]&&usesLoad(EX[s.id])&&EX[s.id].mode==='L') ? rampN()*60 : 0; }
 function liftSec(arr){ return arr.reduce((a,s)=>a+slotSec(s),0)+rampSec(arr); }
 // The shortest rest that still serves the goal: strength main lifts keep 90–120 s, other main lifts 60–75 s, the rest 45 s.
-function restFloor(x){ const heavy=hasGoal('strong')||hasGoal('sport'), short=budget().mins<=30; return x.cfg.role==='main'?(heavy?(lvl()==='up'?120:90):short?60:75):x.cfg.role==='main2'?(heavy?90:60):45; }
+function restFloor(x){ const heavy=hasGoal('strong')||hasGoal('sport'), short=budget().mins<=30; return x.cfg.role==='main'?(heavy?(lvl()==='up'?120:90):short?60:75):x.cfg.role==='main2'?(heavy?90:60):['iso','core'].includes(x.cfg.role)&&!heavy?30:45; }
+// Supersets the app sets up even when there's time (owner decision Dec 9 2026): two smaller moves that use
+// different main muscles go back to back. Main lifts, jumps and body-weight goal moves stay on their own.
+function pairEasy(out){
+  const small=x=>!/^main/.test(x.cfg.role)&&x.cfg.role!=='jump'&&!x.mv&&!x.cfg.mv&&!x.chosenPair&&!x.paired;
+  for(let j=1;j<out.length;j++){ const a=out[j-1], b=out[j];
+    if(!small(a)||!small(b)||a.g===b.g||(j>1&&out[j-2].g===a.g)) continue;
+    if(ssCompete(a.id,b.id)||!canSuperset(EX[a.id],EX[b.id])) continue;
+    out=out.map((x,k)=>k===j?{...x,g:a.g,paired:true}:x); j++; }
+  return out;
+}
 function fitSlots(out,keepAll=false){
   const lim=budget().lift*60, over=a=>liftSec(finalize(a))>lim+30;
+  if(!keepAll) out=pairEasy(out);
   if(!over(out)) return out;
   // A workout someone edited keeps every move they chose: only sets and rests shorten.
   if(keepAll){ const A=x=>(state.adj&&state.adj[x.pk])||{};
@@ -2592,14 +2610,15 @@ function fitSlots(out,keepAll=false){
     if(canSuperset(EX[a.id],EX[b.id])){ out=out.map((x,k)=>k===j?{...x,g:a.g,paired:true}:x); j--; } } };
   pairUp(false);
   // 3. Shorter rests: main lifts keep 75 s+ (90–120 s when the goal is strength), others 45 s+
-  const heavy=hasGoal('strong')||hasGoal('sport'), short=budget().mins<=30, floor=x=>x.cfg.role==='main'?(heavy?(lvl()==='up'?120:90):short?60:75):x.cfg.role==='main2'?(heavy?90:60):45;
+  const heavy=hasGoal('strong')||hasGoal('sport'), floor=restFloor;
   for(let k=0;k<8 && over(out);k++) out=out.map(x=>A(x).rest!=null?x:{...x,cfg:{...x.cfg,rest:Math.max(floor(x), x.cfg.rest-15)}});
   pairUp(true);
   // 4. 30-minute workouts keep at least 4 moves: the last smaller move drops to 2 sets first
   const minN = budget().mins<=30 ? 4 : 3;
   if(minN===4 && over(out)){ for(let j=out.length-1;j>=0;j--) if(!isMain(out[j]) && A(out[j]).sets==null){ out=out.map((x,k)=>k===j?{...x,cfg:{...x.cfg,sets:Math.min(2,x.cfg.sets)}}:x); break; } }
   // 5. Last resort: fewer exercises (accessories go first)
-  while(out.length>minN && over(out)){ let i=-1; for(let j=out.length-1;j>=0;j--) if(!isMain(out[j])){ i=j; break; } if(i<0) i=out.length-1;
+  // (balance moves the app added for a light muscle go last)
+  while(out.length>minN && over(out)){ let i=-1; for(let j=out.length-1;j>=0;j--) if(!isMain(out[j])&&!out[j].bal){ i=j; break; } if(i<0) for(let j=out.length-1;j>=0;j--) if(!isMain(out[j])){ i=j; break; } if(i<0) i=out.length-1;
     const g=out[i].g; out.splice(i,1); out=out.map(x=>x.g===g&&x.paired?{...x,g:x.g+0.5,paired:false}:x); }
   return out;
 }
@@ -2691,8 +2710,9 @@ function cfgFor(slot){
     rest = L==='up'?(st?180:150):L==='regular'?(st?150:120):90; if(L==='up') sets=4; }
   else if(r==='main2'){ [lo,hi]= st ? (L==='up'?[5,8]:[6,10]) : [8,12]; rest = L==='up'?120:L==='regular'?90:75; }
   else if(r==='acc'){ [lo,hi]= st?[8,12]:[10,15]; rest=60; }
-  else if(r==='iso'){ [lo,hi]=[12,15]; rest=45; }
-  else if(r==='core'){ [lo,hi]=[8,12]; rest=45; }
+  // Small moves rest 30 s (owner decision Dec 9 2026); a strength goal keeps 45 s
+  else if(r==='iso'){ [lo,hi]=[12,15]; rest=st?45:30; }
+  else if(r==='core'){ [lo,hi]=[8,12]; rest=st?45:30; }
   else if(r==='carry'){ [lo,hi]= L==='up'?[30,45]:[20,30]; rest=60; }
   else if(r==='jump'){ [lo,hi]=[3,5]; rest=60; }
   if(lose && r!=='main' && r!=='jump') rest=Math.max(30,rest-15);
@@ -2857,6 +2877,7 @@ function newBlock(){
   state.block = {n:(state.block?state.block.n+1:1), start:dayStart(new Date()).toISOString(), plan:generatePlan(prev), catalogFix:1};
   state.block.orig = {...state.block.plan};
   state.weekModes={}; state.draft=null; state.adj={}; state.levelDismiss=null; state.checkin=null; state.easeUntil=0;
+  balancePlan(); state.block.orig = {...state.block.plan};
 }
 // Place switch: swap what this place can't do for the closest match it can
 function placeSub(pk, id, cfg){
@@ -3114,6 +3135,8 @@ function rawSlots(key){
   // Easy extras (core, small muscles, carries) used only if a long workout has spare time
   const fam=t.core?['pull','push','xtra','legsA','legsB']:t.fam||{upper:['push','pull'],push:['push','pull'],pull:['pull','push'],legs:['legsA','legsB']}[t.kind]||['push','pull','legsA','legsB'], roles=t.core?['core','carry']:['core','iso','carry'];
   fam.forEach(k=>TPL[k].slots.forEach((sl,i)=>{ const r=`${k}.${i}`; if(roles.includes(sl.role) && !refs.includes(r)) refs.push(r); }));
+  // Balance swaps the app chose for this workout (balancePlan): a move for a light muscle takes another move's place
+  const BX=balDay(key); if(BX&&BX.rep) refs=refs.map(r=>BX.rep[r]||r);
   // The person's own exercise order for this workout (Reorder on the preview)
   const ord=state.order&&state.order[key]; if(ord&&ord.length){ const pos=r=>{ const i=ord.indexOf(r); return i<0?1000:i; }; refs=refs.map((r,i)=>[r,i]).sort((x,y)=>pos(x[0])-pos(y[0])||x[1]-y[1]).map(x=>x[0]); }
   const out=[], seen=new Set(); let g=0;
@@ -3129,7 +3152,11 @@ function rawSlots(key){
   for(const area of focusAreas()){ const fx=focusExtra(key,area,out); if(!fx||seen.has(fx.id)) continue; if(state.block&&!state.block.plan[fx.pk]) state.block.plan[fx.pk]=fx.id; const x=baseSlot(fx.pk,fx.id); if(!x) continue; seen.add(x.id);
     let at=out.length; for(let j=out.length-1;j>=0;j--){ if(['core','carry','iso'].includes(out[j].cfg.role)) at=j; else break; }
     out.splice(at,0,applyAdj({...x,g:0,focusFor:area})); }
-  bwInsert(key,out,seen);
+  // Balance adds: only chosen when the workout had room for them
+  if(BX&&Array.isArray(BX.add)) for(const pk of BX.add){ const x=baseSlot(pk); if(!x||seen.has(x.id)) continue; seen.add(x.id);
+    let at=out.length; for(let j=out.length-1;j>=0;j--){ if(['core','carry','iso'].includes(out[j].cfg.role)) at=j; else break; }
+    out.splice(at,0,applyAdj({...x,g:0,bal:true})); }
+  bwInsert(key,out,seen,true);
   if(!(state.order&&Array.isArray(state.order[key])&&state.order[key].length)) autoOrder(out);
   out.forEach((x,i)=>{ x.g=i; x.label=String(i+1); });
   return fitSlots(customPairs(key,out));
@@ -3152,7 +3179,7 @@ function customPairs(key,out){
 // One planned exercise before the workout is fitted to the time budget
 function baseSlot(pk,fid){
   if(typeof pk==='string'&&pk.startsWith('mv.')) return bwSlot(pk.slice(3));
-  const [k,i]=pk.split('.'), wAdd=k==='w'&&state.draft&&state.draft.adds&&state.draft.adds[pk], added=k==='x'&&addedSlot(pk), fxId=k==='fx'&&(planId(pk)||fid), slot=wAdd?wAdd.slot:added?added.slot:fxId&&EX[fxId]?focusSlotFor(fxId):TPL[k]&&TPL[k].slots[+i]; if(!slot||typeof slot!=='object') return null;
+  const [k,i]=pk.split('.'), wAdd=k==='w'&&state.draft&&state.draft.adds&&state.draft.adds[pk], added=k==='x'&&addedSlot(pk), fxId=(k==='fx'||k==='bx')&&(planId(pk)||fid), slot=wAdd?wAdd.slot:added?added.slot:fxId&&EX[fxId]?focusSlotFor(fxId):TPL[k]&&TPL[k].slots[+i]; if(!slot||typeof slot!=='object') return null;
   const id=wAdd?wAdd.id:fxId||planId(pk)||(added&&added.id); if(!id || !EX[id]) return null;
   const cfg=cfgFor(slot), ps=placeSub(pk,id,cfg); if(ps==='') return null;
   const x={pk, cfg, id: ps||id}; if(ps) x.placeFrom=id;
@@ -5535,6 +5562,7 @@ function buildPlanFromSetup(){
   const n = state.block ? (hasBlockHistory(state.block.n) ? state.block.n+1 : state.block.n) : 1;
   state.block = {n, start:dayStart(new Date()).toISOString(), plan:generatePlan(prev,{keepAll:!!prev})};
   applyStylePref(); state.block.orig={...state.block.plan}; state.block.ease=true; state.adj={}; state.checkin=null; state.easeUntil=0; state.draft=null;
+  balancePlan(); state.block.orig={...state.block.plan}; state.block.bal.fresh=1;
 }
 // Change one part of setup from the plan page, then come straight back
 const EDIT_PARTS = [['about','About you',a=>a.name||'Name, age, weight'],['goal','Goals',a=>a.goals.map(g=>GOALS[g].n).join(' + ')],['places','Where you train',a=>a.places.map(p=>PLACE_TYPES[p.k].n).join(', ')],
@@ -6422,7 +6450,7 @@ function exHowTo(ex){
   const steps=[];
   steps.push(ex.cue);
   // A timer also measures moving exercises; throws do not have jump landings.
-  const hold = /^(Plank|Side Plank|Copenhagen Plank|Hollow Body Hold|BOSU Side Plank)$/.test(ex.n);
+  const hold = /^(Plank|Side Plank|Copenhagen Plank|Hollow Body Hold|BOSU Side Plank|Wall Sit)$/.test(ex.n);
   const ballistic = /^(Push Press|Kettlebell Swing|Kettlebell Snatch|Kettlebell Clean and Press|Dumbbell Jump Squat)$/.test(ex.n);
   if(ex.mode==='T') steps.push(hold
     ? 'Hold the position and breathe steadily. Stop when your form slips.'
@@ -6872,6 +6900,9 @@ const BW_MOVES={
 };
 const MV_ORDER=['pull','chin','push','dip','legraise','slsquat'];
 // New exercises that only belong in a body-weight progression (the plan never picks them on its own).
+// Library moves added Dec 9 2026 so no-equipment plans can train every major muscle. Their demonstrations come later
+// (wall sit shows the warm-up's wall sit until then); the written steps work without one.
+const NO_DEMO_YET=new Set(['bodyweight-reverse-lunge','wall-sit','bodyweight-calf-raise','single-leg-calf-raise-on-a-step','single-leg-glute-bridge','sliding-leg-curl']);
 const BW_ONLY=new Set(['dead-hang','scap-pull-ups','flexed-arm-hang','negative-pull-up','band-assisted-pull-up','pull-up','negative-chin-up','band-assisted-chin-up','wall-push-up','counter-push-up','bench-push-up','knee-push-up','negative-push-up','push-up','dip-support-hold','negative-dip','dip','lying-leg-raise','bodyweight-split-squat','bodyweight-step-up','single-leg-box-squat','assisted-single-leg-squat','single-leg-squat']);
 // Added without a demonstration; the owner adds 2D demonstrations later.
 const BW_NODEMO=new Set([...BW_ONLY].filter(id=>!['dead-hang','scap-pull-ups'].includes(id)));
@@ -6899,7 +6930,7 @@ function tplRefs(w){ return TPL[w]?TPL[w].slots.map((_,i)=>`${w}.${i}`):(DERIVED
 function mvDays(k){ const m=BW_MOVES[k], keys=weekKeys();
   const has=keys.filter(w=>tplRefs(w).some(r=>{ const [a,i]=r.split('.'); return TPL[a]&&TPL[a].slots[+i]&&TPL[a].slots[+i].s===m.slot; }));
   return (has.length?has:keys.filter(w=>m.kinds.includes((tplOf(w)||{}).kind))).slice(0,2); }
-function bwInsert(key,out,seen){
+function bwInsert(key,out,seen,app){
   const keys=mvKeys(); if(!keys.length) return;
   let added=false;
   for(const k of keys){
@@ -6909,6 +6940,8 @@ function bwInsert(key,out,seen){
     // First, while fresh (after a jump if the workout has one)
     let at=0; while(at<out.length&&out[at].cfg.role==='jump') at++;
     out.splice(at,0,s); added=true;
+    // In workouts the app builds, the goal move takes the place of an isolation move for the same main muscle (dips replace a triceps move)
+    if(app){ const mm=countOf(x.id).m, ii=out.findIndex(y=>y!==s&&!y.mv&&y.cfg.role==='iso'&&countOf(y.id).m.some(q=>mm.includes(q))); if(ii>=0){ seen.delete(out[ii].id); out.splice(ii,1); } }
     // Later steps are real work for those muscles: if time runs short, they take the place of a move for the same muscles
     if(bwCur(k)>BW_MOVES[k].early && liftSec(finalize(out))>budget().lift*60+30){
       const ai=out.findIndex(y=>y!==s&&!y.mv&&y.cfg.s===BW_MOVES[k].slot); if(ai>=0){ seen.delete(out[ai].id); out.splice(ai,1); } }
@@ -8933,7 +8966,7 @@ function similarity(a,b){
   return ov*2 + (a.pl===b.pl?1:0) + (primeEq(a)===primeEq(b)?0.75:0) + (a.uni===b.uni?0.5:0) + (a.t===b.t?0.5:0) + (a.mode===b.mode?0.5:0);
 }
 // Any exercise can be swapped, including ones added to the plan (x.) or during the workout (w.) and focus moves (fx.) (owner, Nov 28, 2026).
-function swappablePk(pk){ const [k,i]=(pk||'').split('.'); if(k==='mv') return !!bwStepId(i); return !!(TPL[k]?.slots[+i]||(k==='x'&&addedSlot(pk))||(k==='w'&&state.draft?.adds?.[pk])||(k==='fx'&&planId(pk))); }
+function swappablePk(pk){ const [k,i]=(pk||'').split('.'); if(k==='mv') return !!bwStepId(i); return !!(TPL[k]?.slots[+i]||(k==='x'&&addedSlot(pk))||(k==='w'&&state.draft?.adds?.[pk])||((k==='fx'||k==='bx')&&planId(pk))); }
 function swapSheet(pk){
   if(!swappablePk(pk))return;
   const inW=!!(!coachMode&&ui.tab==='workout'&&state.draft?.sets[pk]);
@@ -9108,9 +9141,13 @@ function render(){
   if(!coachMode&&state&&state.onboarded&&state.block&&!state.draft&&ui.tab==='today'&&state.settings&&state.settings.rest===undefined){
     state.settings.rest={kind:'none',days:[],asked:1}; save(); setTimeout(()=>{ if(!document.querySelector('#modal .sheet')) restOpen(true); },500); }
   if(state&&state.settings&&state.settings.split==='custom'&&state.block&&!coachMode&&!state.draft&&fillXtra()) save();
+  balEnsure();
+  const restoring=!!(edHost().edit&&edHost().edit.restoring);
   coachTrack();
   renderApp();
   planWarnCheck();
+  balEditCheck(restoring);
+  if(!coachMode&&state&&state.block&&state.block.bal&&state.block.bal.fresh&&!state.setup) setTimeout(()=>{ if(!$('#modal .sheet')) balReadyCheck(); },700);
   if(coachMode&&$('#modal .coach-sched')) coachSchedSheet();
   window.StrongStartPoseDemos?.hydratePreviews(document.querySelector('#app'),APP_ENV);
   USAGE.screen();
@@ -9448,7 +9485,8 @@ function balFocusSet(){ return new Set(focusAreas().flatMap(a=>BAL_FOCUS[a]||[])
 function weekBalance(){
   const slots=weekKeys().flatMap(k=>sessionSlots(k).map(s=>({s,k}))).filter(x=>EXM[x.s.id]), F=balFocusSet(), mode=balMode();
   const count=t=>{ let v=0; const days=new Set(); for(const {s,k} of slots){ const c=countOf(s.id);
-      if(t(c.m,s.id)){ v+=s.cfg.sets; days.add(k); } else if(t(c.h,s.id)){ v+=s.cfg.sets*0.5; days.add(k); } } return {sets:Math.round(v),days:days.size,ds:days}; };
+      const n=s.cfg.sets*balMvShare(s);
+      if(t(c.m,s.id)){ v+=n; days.add(k); } else if(t(c.h,s.id)){ v+=n*0.5; days.add(k); } } return {sets:Math.round(v),days:days.size,ds:days}; };
   // Core stability work (planks, Pallof presses, carries): listed, not counted as sets.
   const stabSlots=slots.filter(({s})=>countOf(s.id).stab), stabNames=[...new Set(stabSlots.map(({s})=>EX[s.id].n))], stabDays=new Set(stabSlots.map(({k})=>k));
   return BAL_TREE.map(([area,gs])=>[area,gs.map(([k,n,ms,body,kids])=>{ let {sets,days}=count(m=>ms.some(x=>m.includes(x))); const focus=F.has(k), [lo,hi]=focus?[15,25]:[10,20];
@@ -9462,6 +9500,160 @@ function weekBalance(){
 const BAL_SUM={ok:'on target',build:'building',min:'not enough',high:'high volume',stab:'stability only',stabwarn:'stability only',twice:'2× a week or more',once:'once a week',none:'not trained'};
 function balanceSummary(){ const c={}; try{ weekBalance().forEach(([,gs])=>gs.forEach(g=>{ const t=BAL_SUM[g.zone]; if(t) c[t]=(c[t]||0)+1; })); }catch(e){ return ''; }
   return [...new Set(Object.values(BAL_SUM))].filter(t=>c[t]).map(t=>`${c[t]} ${t}`).join(' · '); }
+/* ---------------- Balanced plans (owner decisions Dec 9 2026) ----------------
+   The plans the app builds give every major muscle a weekly minimum, even the shortest plans. The app swaps moves
+   (a light muscle's move takes the place of a move for a muscle with plenty) and adds one only when the workout
+   has room, so workout length stays respected. Coaches and members can still change anything: if an edit drops
+   a muscle under its minimum, a popup offers a fix, an undo, or keeping the change. */
+const BAL_T1=['chest','back','shoulders','quads','hamstrings','glutes'], BAL_T2=['biceps','triceps','calves','core'], BAL_KS=[...BAL_T1,...BAL_T2];
+// Goal-aware weekly minimums (sets): building muscle highest; losing weight, strength and athletic goals next; feeling healthier lowest.
+// Focus muscles get 2 more. About 4 sets a week is the least that shows measurable growth (see weekBalance).
+function balFloors(){
+  const [a,b]=hasGoal('muscle')?[8,4]:(hasGoal('lose')||hasGoal('strong')||hasGoal('sport'))?[6,3]:[4,2], F=balFocusSet(), o={};
+  BAL_T1.forEach(k=>o[k]=a+(F.has(k)?2:0)); BAL_T2.forEach(k=>o[k]=b+(F.has(k)?2:0)); return o; }
+const balMs=k=>{ const g=balGroup(k); return g?g[2]:[]; };
+// Body-weight goal steps (negatives, assisted versions) count half: they build the skill more than the muscle.
+function balMvShare(x){ const c=x&&x.cfg; return (x&&x.mv||c&&c.mv)&&c&&c.custom?0.5:1; }
+// What one move adds to each group's weekly sets: main muscle a full set, supporting muscle half.
+// Core stability (planks, carries) counts toward core for every goal except building muscle.
+function balContrib(x,sets){
+  const c=countOf(x.id), n=(sets!=null?sets:x.cfg.sets)*balMvShare(x), o={};
+  for(const k of BAL_KS){ const ms=balMs(k);
+    if(c.m.some(m=>ms.includes(m))) o[k]=n; else if(c.h.some(m=>ms.includes(m))) o[k]=n*0.5;
+    else if(k==='core'&&c.stab&&!hasGoal('muscle')) o[k]=n; }
+  return o; }
+function balWeek(S){ const W=Object.fromEntries(BAL_KS.map(k=>[k,0]));
+  for(const key in S) for(const x of S[key]) if(EXM[x.id]){ const c=balContrib(x); for(const k in c) W[k]+=c[k]; } return W; }
+const balUnder=(W,F,k)=>Math.round(W[k])<F[k];
+function balDeficit(W,F){ let d=0; for(const k in F) d+=(BAL_T1.includes(k)?1:0.8)*Math.max(0,F[k]-W[k]); return d; }
+function balExcess(W){ const F=balFocusSet(); let d=0; for(const k of BAL_KS) d+=Math.max(0,W[k]-(F.has(k)?25:20)); return d; }
+function balDay(key){ const B=state.block&&state.block.bal; return B&&B.days&&B.days[key]||null; }
+// Moves that mainly train a group, that the person can do where they train and haven't got this week
+function balCands(k,used){
+  const ms=balMs(k), eqset=placeEq(homeBase()), L=lvl();
+  return LIB.filter(e=>{ if(!EXM[e.id]||BW_ONLY.has(e.id)||used.has(e.id)||!allowed(e)||!hasEq(e,eqset)||e.slots.includes('jump')||e.slots.includes('carry')||countPower(e)) return false;
+      if(!countOf(e.id).m.some(m=>ms.includes(m))) return false; return ['acc','iso','core','main2'].includes(focusSlotFor(e.id).role); })
+    .map(e=>({e,sc:(ms.includes(countOf(e.id).m[0])?0.5:0)+(STARTER.has(e.id)?(L==='start'?0.6:0.2):0)+prefBonus(e)-(ADV.test(e.n)?1:0)-(e.uni?0.15:0)+(['mc','cb'].includes(primeEq(e))&&L==='start'?0.3:0)}))
+    .sort((a,b)=>b.sc-a.sc||a.e.n.localeCompare(b.e.n)).slice(0,6).map(x=>({e:x.e,sc:x.sc})); }
+// A move the balance pass may give up: not a main lift, jump, body-weight goal, focus extra or the person's own choice
+const balVictim=x=>!/^main/.test(x.cfg.role)&&x.cfg.role!=='jump'&&!x.mv&&!x.cfg.mv&&/^(push|pull|legsA|legsB|xtra)\.\d+$/.test(x.pk);
+const balMoveMin=cfg=>Math.ceil(cfg.sets*(40+cfg.rest)/60)+1;
+// Find the best single swap or add for the groups under their minimum. S: each workout's moves. days: workouts it may change.
+function balBest(S,W,F,days,opts={}){
+  const mins=state.settings.mins||45, used=new Set(Object.values(S).flat().map(x=>x.id)), D=balDeficit(W,F), Ex=balExcess(W), skip=opts.skip||new Set();
+  if(opts.not) opts.not.forEach(id=>used.add(id));
+  const short=(opts.only||BAL_KS).filter(k=>W[k]<F[k]).sort((a,b)=>(F[b]-W[b])-(F[a]-W[a])), roomOf={};
+  let best=null;
+  const consider=(o,W2)=>{ if(BAL_KS.some(k=>W[k]>=F[k]&&W2[k]<F[k])) return;
+    const gain=D-balDeficit(W2,F)+0.05*(Ex-balExcess(W2))+0.02*o.sc+(o.newDay?0.3:0)-(o.kind==='add'?0.05:0); if(gain<=0.05) return;
+    if(!best||gain>best.gain) best={...o,gain,W2}; };
+  for(const g of short.slice(0,opts.one?1:3)){
+    const fits=BAL_FITS[g]||[]; let ds=days.filter(k=>fits.includes((tplOf(k)||{}).kind)); if(!ds.length) ds=days.slice();
+    for(const {e,sc} of balCands(g,used)) for(const key of ds){
+      if(skip.has(key+'|'+e.id)) continue;
+      const add={id:e.id,cfg:cfgFor(focusSlotFor(e.id))}, ca=balContrib(add), newDay=!S[key].some(x=>(balContrib(x)[g]||0)>0);
+      // Not a close version of a move already in that workout (two chest flies, say)
+      const sg=SIMILAR_OF[e.id], simN=sg?S[key].filter(x=>SIMILAR_OF[x.id]===sg).length:0;
+      if(roomOf[key]==null) roomOf[key]=mins-(opts.minsOf?opts.minsOf(key):workoutMins(key));
+      if(roomOf[key]>=balMoveMin(add.cfg)&&!simN){ const W2={...W}; for(const k in ca) W2[k]+=ca[k]; consider({kind:'add',key,e,sc,newDay},W2); }
+      for(const v of S[key]){ if(!(opts.victim||balVictim)(v)||simN>(SIMILAR_OF[v.id]===sg?1:0)) continue; const W2={...W}, cv=balContrib(v), cn=balContrib(add,v.cfg.sets);
+        for(const k in cv) W2[k]-=cv[k]; for(const k in cn) W2[k]+=cn[k]; consider({kind:'swap',key,e,sc,v,newDay},W2); }
+    }
+  }
+  return best;
+}
+// The person's setup at the time of the last balance pass; a change to any of these balances the plan again.
+function balSig(){ const s=state.settings; return JSON.stringify([splitId(),weekKeys(),s.mins||45,goals(),focusAreas(),lvl(),[...placeEq(homeBase())].sort(),state.block&&state.block.n,mvKeys(),s.tstyle||'']); }
+function balancePlan(){
+  if(!state.block) return; const plan=state.block.plan;
+  Object.keys(plan).filter(pk=>pk.startsWith('bx.')).forEach(pk=>{ if(!Object.values(state.custom||{}).some(c=>c&&Array.isArray(c.list)&&c.list.includes(pk))){ delete plan[pk]; if(state.adj) delete state.adj[pk]; } });
+  state.block.bal={sig:balSig(),days:{}};
+  const F=balFloors(), keys=weekKeys(), days=keys.filter(k=>!customList(k)); if(!days.length) return;
+  const S=Object.fromEntries(keys.map(k=>[k,sessionSlots(k)])); let W=balWeek(S), skip=new Set(), n=0;
+  for(let it=0; it<16 && balDeficit(W,F)>0.01; it++){
+    const b=balBest(S,W,F,days,{skip}); if(!b) break;
+    const B=state.block.bal.days[b.key]=state.block.bal.days[b.key]||{rep:{},add:[]};
+    while(plan['bx.'+n]) n++; const pk='bx.'+n; plan[pk]=b.e.id;
+    if(b.kind==='add') B.add.push(pk); else B.rep[b.v.pk]=pk;
+    const before=balDeficit(W,F), S2={...S,[b.key]:sessionSlots(b.key)}, W2=balWeek(S2);
+    // Check the real workout (time limits can change it); keep the change only if the week got better
+    if(balDeficit(W2,F)<before-0.01&&!BAL_KS.some(k=>W[k]>=F[k]&&W2[k]<F[k])){ S[b.key]=S2[b.key]; W=W2; }
+    else { if(b.kind==='add') B.add.pop(); else delete B.rep[b.v.pk]; delete plan[pk]; skip.add(b.key+'|'+b.e.id); }
+  }
+}
+// Rebalance when the setup changed (days, length, goals, focus, equipment). Not while a coach previews someone's plan.
+function balEnsure(){ if(coachMode||!state||!state.block||state.setup) return; const B=state.block.bal; if(B&&B.sig===balSig()) return;
+  // Programs from before balancing keep their moves until the next program or a change to the setup
+  if(!B){ state.block.bal={sig:balSig(),days:{},legacy:1}; return; }
+  try{ balancePlan(); state.block.bal.fresh=1; }catch(e){ console.warn('balance',e); } }
+// Groups still under their minimum after the app balanced the plan (short plans can't fit everything)
+function balShortList(){ const F=balFloors(), keys=weekKeys(), W=balWeek(Object.fromEntries(keys.map(k=>[k,sessionSlots(k)]))); return BAL_KS.filter(k=>balUnder(W,F,k)).map(k=>({k,sets:Math.round(W[k]),min:F[k]})); }
+const balName=k=>(balGroup(k)||[0,k])[1].replace(' & hips','');
+function balNames(ks){ const n=ks.map(balName); return n.length<2?n.join(''):n.slice(0,-1).join(', ')+' and '+n[n.length-1]; }
+// "Your plan is ready": after the app builds or rebalances a plan, when some groups are still under their minimum.
+// Edits don't bring it back (they get the edit popup instead).
+function balReadyCheck(){
+  const B=state&&state.block&&state.block.bal;
+  if(coachMode||!B||!B.fresh||state.setup||state.draft||selfEditOn()||$('#modal .sheet')) return;
+  delete B.fresh; const L=balShortList(); if(L.length) balReadyOpen(L); }
+function balReadyOpen(L){
+  const s=state.settings, nd=weekKeys().length, mins=s.mins||45, low=new Set(L.map(x=>x.k)), ok=BAL_KS.filter(k=>!low.has(k));
+  const names=ks=>{ const t=balNames(ks).toLowerCase(); return t.charAt(0).toUpperCase()+t.slice(1); };
+  const rows=(ok.length?`<div class="small"><b>Covered:</b> ${esc(balNames(ok).toLowerCase())}</div>`:'')
+    +L.map(x=>`<div class="row between small" style="gap:12px"><span>${esc(balName(x.k))}</span><b style="flex:none;color:var(--accent)">${x.sets} of ${x.min} sets</b></div>`).join('');
+  const more=[mins<75?`<button class="btn sm" data-action="balmore" data-v="mins">Make it ${mins+15} min</button>`:'',canAddDay()?'<button class="btn sm" data-action="balmore" data-v="day">Add a day</button>':''].filter(Boolean).join('');
+  modal(`<div><div class="eyebrow">Your plan is ready</div><h2>${nd} workout${nd>1?'s':''} a week · ${mins} min</h2></div>
+    <div class="stack" style="gap:8px">${rows}</div>
+    <p class="small muted" style="margin:0">${nd} workout${nd>1?'s':''} of ${mins} minutes covers your main muscles first. ${esc(names(L.map(x=>x.k)))} ${L.length>1?'get':'gets'} fewer sets a week than we recommend.${more?' Add time or a day to cover '+(L.length>1?'them':'it')+' fully, now or anytime in Plan.':''}</p>
+    ${more?`<div class="row" style="gap:8px;flex-wrap:wrap">${more}</div>`:''}
+    <button class="btn primary block" data-action="closemodal">Looks good</button>`);
+}
+function canAddDay(){ const s=state.settings; return !coachMode&&!!SPLITS[splitId()]&&weekKeys().length<5&&(s.flex||(s.days||[]).length<6); }
+// Edit popup (owner decision Dec 9 2026): an edit by a coach, or by a member in Edit plan, drops a group under its minimum.
+function balEditCheck(restoring){
+  const H=coachMode||ui, editing=planEditOn()||selfEditOn();
+  if(!state.block||!editing){ H.balEd=null; return; }
+  const snap=coachSnap(); if(H.balEd&&H.balEd.snap===snap) return;
+  const keys=weekKeys(), S=Object.fromEntries(keys.map(k=>[k,sessionSlots(k)])), W=balWeek(S), F=balFloors(), ids=new Set(Object.values(S).flat().map(x=>x.id));
+  const prev=H.balEd; H.balEd={snap,W,ids,S}; if(!prev||restoring) return;
+  const dropped=BAL_KS.filter(k=>!balUnder(prev.W,F,k)&&balUnder(W,F,k));
+  if(!dropped.length) return;
+  const gone=[...prev.ids].filter(id=>!ids.has(id)), came=[...ids].filter(id=>!prev.ids.has(id));
+  setTimeout(()=>{ if(!$('#modal .sheet')) balEditOpen(dropped,{gone,came,S,W,F}); },80);
+}
+// Plan fixes for each dropped group: swap out a move from a group with sets to spare, or add one if the workout has room
+function balEditFixes(dropped,{S,W,F,gone}){
+  S=Object.fromEntries(Object.entries(S).map(([k,v])=>[k,v.slice()])); W={...W}; const fixes=[], keys=weekKeys();
+  for(const g of dropped){ if(!balUnder(W,F,g)) continue;
+    const b=balBest(S,W,F,keys,{only:[g],not:gone,victim:x=>!/^main/.test(x.cfg.role)&&x.cfg.role!=='jump'&&!x.mv&&!x.cfg.mv,minsOf:k=>workoutMins(k)+fixes.filter(f=>f.key===k&&f.kind==='add').reduce((a,f)=>a+balMoveMin(cfgFor(focusSlotFor(f.e.id))),0)});
+    if(!b) continue; fixes.push(b); W=b.W2; const add={id:b.e.id,pk:'?',cfg:cfgFor(focusSlotFor(b.e.id))};
+    S[b.key]=b.kind==='swap'?S[b.key].map(x=>x===b.v?{...add,cfg:{...add.cfg,sets:b.v.cfg.sets}}:x):[...S[b.key],add]; }
+  return fixes;
+}
+function balEditOpen(dropped,info){
+  const {F,gone,came}=info, keys=weekKeys(), S=info.S, W=info.W, fixes=balEditFixes(dropped,info), who=coachMode?'their':'your';
+  ui.balFix=fixes;
+  const g=dropped[0], what=gone.length===1&&!came.length?`Removing <b>${esc(EX[gone[0]].n)}</b>`:gone.length===1&&came.length===1?`Swapping <b>${esc(EX[gone[0]].n)}</b> for <b>${esc(EX[came[0]].n)}</b>`:'This change';
+  const leaves=dropped.map(k=>`${esc(balName(k).toLowerCase())} with ${Math.round(W[k])} set${Math.round(W[k])===1?'':'s'} a week`).join(' and ');
+  const fixT=!fixes.length?'':fixes.length===1?`Add ${esc(fixes[0].e.n)} to ${esc(tplOf(fixes[0].key).name)}`:`Add ${fixes.length} moves to fix this`;
+  const fixD=fixes.map(f=>(fixes.length>1?esc(f.e.n)+' to '+esc(tplOf(f.key).name)+': ':'')+(f.kind==='swap'?`${fixes.length>1?'k':'K'}eeps the workout about the same length (swaps out ${esc(EX[f.v.id].n)})`:`${fixes.length>1?'a':'A'}dds about ${balMoveMin(cfgFor(focusSlotFor(f.e.id)))} minutes`)).join('. ');
+  const opt=(a,t,d,sel)=>`<button class="opt${sel?' sel':''}" style="padding:12px 14px" data-action="${a}"><span style="flex:1;text-align:left"><b>${t}</b><span class="d">${d}</span></span></button>`;
+  modal(`<div><div class="eyebrow">Heads up</div><h2>${dropped.length===1?`${esc(balName(g))} drops to ${Math.round(W[g])} set${Math.round(W[g])===1?'':'s'} a week`:`${esc(balNames(dropped))} drop under their minimum`}</h2></div>
+    <p class="small" style="margin:0">${what} leaves ${leaves}. We recommend at least ${dropped.map(k=>F[k]).sort((a,b)=>a-b).filter((v,i,a)=>a.indexOf(v)===i).join(' or ')} so ${dropped.length===1?'it keeps':'they keep'} up with the rest of ${who} plan.</p>
+    <div class="stack" style="gap:8px">${fixes.length?opt('balfix',fixT,fixD,true):''}${opt('balundo','Undo the change',gone.length===1&&!came.length?`Puts ${esc(EX[gone[0]].n)} back`:'Puts things back the way they were')}${opt('closemodal','Keep my change',`${coachMode?'Your call as their coach':'Your plan, your call'}. You can fix it anytime in Muscles this week.`)}</div>`);
+}
+// Put a new move where an old one was (custom workout list and the person's order), or before the abs at the end
+function balEditApply(){
+  const fixes=ui.balFix||[]; ui.balFix=null;
+  for(const f of fixes){ const c=customEnsure(f.key);
+    if(f.kind==='swap'){ const i=c.list.indexOf(f.v.pk), ord=state.order&&state.order[f.key], oi=Array.isArray(ord)?ord.indexOf(f.v.pk):-1;
+      exRemove(f.key,f.v.pk); exAdd(f.key,f.e.id); const pk=c.list.pop(); c.list.splice(i<0?c.list.length:i,0,pk);
+      if(oi>=0){ const o=state.order[f.key].filter(x=>x!==pk); o.splice(oi,0,pk); state.order[f.key]=o; } }
+    else { exAdd(f.key,f.e.id); const pk=c.list.pop(); let at=c.list.length;
+      for(let j=c.list.length-1;j>=0;j--){ const id=planId(c.list[j])||(addedSlot(c.list[j])||{}).id, e=EX[id]; if(e&&e.slots.every(s=>s==='core'||s==='rot')) at=j; else break; }
+      c.list.splice(at,0,pk); const ord=state.order&&state.order[f.key]; if(Array.isArray(ord)&&ord.length){ const o=ord.filter(x=>x!==pk); o.splice(Math.min(at,o.length),0,pk); state.order[f.key]=o; } } }
+  return fixes.length;
+}
 function balanceCard(who,inner){
   const D=weekBalance(), mode=balMode(), open=ui.balOpen||{}, M=30;
   const bar=g=>{ const z1=g.lo/M*100,z2=g.hi/M*100,f=Math.min(100,g.sets/M*100);
@@ -9972,6 +10164,14 @@ document.addEventListener('click', async e=>{
     case 'plcafter': state.settings.cardio=Object.assign(cSet()||{style:'walk',jog:'none',adj:0,checks:0},{after:+b.dataset.v}); state.settings.cardioBy=coachMode?'coach':'me'; save(); render(); break;
     case 'plcstyle': { const c=cSet()||{style:'walk',jog:'none',adj:0,checks:0}, nx=cToggle(c.style,b.dataset.v); if(!nx){ toast('Keep at least one'); return; } state.settings.cardio=Object.assign(c,{style:nx,after:cAfterOf()}); state.settings.cardioBy=coachMode?'coach':'me'; save(); render(); break; }
     case 'planopen': if(!coachMode) return; if(state.settings.planOpen) delete state.settings.planOpen; else state.settings.planOpen=true; render(); break;
+    case 'balmore': { const s=state.settings; closeModal();
+      if(b.dataset.v==='mins'){ s.mins=Math.min(75,(s.mins||45)+15); toast(`${s.mins}-minute workouts`); }
+      else if(isFlex()){ s.nDays=Math.min(5,nDays()+1); toast(`${s.nDays} workouts a week`); }
+      else { const d=(s.days||[]).slice(), gap=x=>Math.min(...d.map(y=>{ const t=Math.abs(x-y); return Math.min(t,7-t); })), free=[1,2,3,4,5,6,0].filter(x=>!d.includes(x));
+        if(free.length){ d.push(free.sort((a,c)=>gap(c)-gap(a))[0]); s.days=d; } toast(`${d.length} workouts a week`); }
+      save(); render(); break; }
+    case 'balfix': { closeModal(); const n=balEditApply(); save(); render(); if(n) toast(n>1?'Moves added':'Move added'); break; }
+    case 'balundo': closeModal(); coachUndo(false); break;
     case 'setndays': state.settings.nDays=+b.dataset.v; save();USAGE.capture('settings_changed',{action:'setndays'}); render(); break;
     case 'setfocus': { if(focusLocked()) return; const was=focusAreas().length; if(!focusToggle(b.dataset.v)) return; save(); render(); if(!was&&focusTight()) focusTightSheet(); else toast(focusAreas().length?'Focus: '+focusLabel():'Keeping it balanced'); break; }
     case 'focustime': closeModal(); if(coachMode){ render(); window.scrollTo(0,0); toast('Change days or length in Schedule'); } else settingsGo({settingsGroup:'training',settingsPage:'schedule'}); break;
@@ -9998,7 +10198,7 @@ document.addEventListener('click', async e=>{
     case 'weighdel': state.weigh.list=state.weigh.list.filter(x=>x.d!==b.dataset.d); save(); render(); break;
     case 'editsetup': editSheet(true); break;
     case 'redosetup': confirmBox('Redo setup?','You’ll answer the setup questions again and get a fresh plan. Your history and weights stay.','Redo setup',()=>{ startSetup(true); save(); render(); window.scrollTo(0,0); }); break;
-    case 'newblock': newBlock(); save(); ui.tab='today'; render(); window.scrollTo(0,0); toast('Your next program started. Changed your mind? Go back anytime in Settings.'); break;
+    case 'newblock': newBlock(); state.block.bal.fresh=1; save(); ui.tab='today'; render(); window.scrollTo(0,0); toast('Your next program started. Changed your mind? Go back anytime in Settings.'); break;
     case 'prevblock': confirmBox('Go back to your previous program?','You’ll get your previous exercises and swaps back. Your history and weights stay.','Go back',()=>{ goBackBlock(); save(); render(); toast('You’re back on your previous program'); }); break;
     case 'restartblock': confirmBox('Restart at week 1?','Week 1 starts today with the same plan. Your weights and history stay.','Restart',()=>{ state.block.start=dayStart(new Date()).toISOString(); state.block.sequenceResetAt=Date.now(); state.weekModes={}; save(); ui.tab='today'; render(); }); break;
     case 'animationgallery': if(APP_ENV==='development'){modal('<div><div class="eyebrow">Exercise library</div><h2>All 3D demonstrations</h2><p class="small muted">New animations are drafts ready for your review.</p></div><div class="exercise-guide-mount"></div>');window.StrongStartExerciseGuides?.attach({mount:$('#modal .exercise-guide-mount'),environment:APP_ENV,gallery:true});} break;
