@@ -5826,7 +5826,10 @@ function sessionExtras(d, slots){
   let first=slots.find(s=>usesLoad(EX[s.id]) && EX[s.id].mode==='L');
   // No warm-up set when earlier exercises already worked the same muscles, e.g. jumps and squats before leg press (owner, Dec 7, 2026)
   if(first&&d.light) first=null; // recovery weights are already light, so no extra warm-up set
-  if(first){ const fp=new Set((EXM[first.id]||{}).p||[]); if(slots.slice(0,slots.indexOf(first)).some(s=>((EXM[s.id]||{}).p||[]).some(m=>fp.has(m)))) first=null; }
+  // No warm-up set when an earlier move already worked those muscles, e.g. dips or push-ups before a
+  // shoulder press (owner, Dec 9 2026): any earlier move hitting its muscles, main or supporting, counts.
+  if(first){ const M=id=>EXM[id]||{p:[],s:[]}, fp=new Set(M(first.id).p), fall=new Set([...M(first.id).p,...M(first.id).s]);
+    if(slots.slice(0,slots.indexOf(first)).some(s=>{ const e=M(s.id), x=EX[s.id]; if(x&&x.slots.every(z=>z==='core'||z==='rot')) return false; return [...e.p,...e.s].some(m=>fp.has(m))||e.p.some(m=>fall.has(m)); })) first=null; }
   if(first){ const tg=target(first), w=tg.w??tg.sug, ex=EX[first.id];
     const plan = [[0.5,10]];   // one set of 10 at about half the working weight (owner, feedback #1)
     plan.forEach(([f,r],i)=>warm.push({k:'r'+i, t:`Warm-up set: ${ex.n}`, d: w ? `${fmtW(snap(ex, (kgU()?w*2.2046:w)*f))} × ${r}` : `${Math.round(f*100)}% of your working weight × ${r}`, ramp:true})); }
