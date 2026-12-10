@@ -305,7 +305,7 @@ nav.tabs{box-shadow:0 -4px 18px rgba(120,60,75,.06);border-top-color:var(--line)
 .swatch[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
 /* Profile dropdown */
 .prof-head{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px}
-.prof-av{flex:none;width:48px;height:48px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:var(--title-sm);font-weight:600}
+.prof-av{flex:none;width:48px;height:48px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-size:var(--title-sm);font-weight:600}.prof-av.has-photo{background:var(--sunk);overflow:hidden}.prof-av img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}.prof-av.photo-lg{width:96px;height:96px;font-size:var(--title-lg)}.cm-who{display:flex;align-items:center;gap:8px;flex:1;min-width:0;border:0;background:none;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.cm-profile-id{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}.cm-profile-id .cm-name{margin:0}
 .prof-chev{color:var(--accent);font-size:var(--text-xl)}
 
 /* ---------- Setup wizard and new screens ---------- */
@@ -1100,6 +1100,16 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.40.0",
+    "date": "2026-12-09",
+    "title": "Profile photos",
+    "notes": [
+      "Add a profile photo from Profile & settings › Your profile. It shows next to your name in messages.",
+      "Everyone is asked once to add a photo.",
+      "Coaches can tap a member's name or photo in a conversation to see their profile."
+    ]
+  },
   {
     "version": "0.39.4",
     "date": "2026-12-09",
@@ -3692,6 +3702,7 @@ async function onSignedIn(u){
   lsSet(ACCT_KEY,JSON.stringify({id:u.id,email:u.email})); lsSet('strongstart_owner',u.id); lsSet(LOCAL_ONLY_KEY,null);
   if(hsStandalone()) lsSet(HS_WELCOMED,'1');
   AUTH.mode='signin'; AUTH.pw=''; AUTH.err=''; AUTH.msg=''; persistLocal(); render();
+  photoMine(u.id);
   try{
     const [co,ow]=await Promise.all([sb.rpc('is_coach'),sb.rpc('is_app_owner')]);
     if(!AUTH.user || AUTH.user.id!==u.id) return;
@@ -4712,6 +4723,7 @@ function cmReset(owner=null){
   if(!owner||(ORG.owner&&ORG.owner!==owner))orgReset(owner);
   cmLiveStop();
   if(CM.thread) closeModal();
+  photoReset(owner);
   CM.owner=owner;CM.summary=null;CM.err='';CM.flight=null;CM.thread=null;CM.drafts={};CM.generation++;
 }
 function cmCurrent(owner,generation){return AUTH.user&&AUTH.user.id===owner&&CM.owner===owner&&CM.generation===generation&&!AUTH.deleting;}
@@ -4741,25 +4753,104 @@ function coachUpdateCard(){
   const items=i<0?[]:note.slice(i).split('\n').filter(l=>l.startsWith('• ')).map(l=>l.slice(2));
   const who=(CM.summary&&CM.summary.coach&&CM.summary.coach.name)||coachName(), Who=who[0].toUpperCase()+who.slice(1);
   return `<section class="card cm-card cupd"><button class="cm-dismiss" data-action="cupddismiss" aria-label="Close">×</button>
-    <div class="cm-identity">${cmAvatar(who)}<div><span class="eyebrow">Plan update</span><b class="cm-name">${esc(Who)} updated your plan</b></div></div>
+    <div class="cm-identity">${cmAvatar(who,CM.summary&&CM.summary.coach&&CM.summary.coach.id)}<div><span class="eyebrow">Plan update</span><b class="cm-name">${esc(Who)} updated your plan</b></div></div>
     ${items.length?`<ul class="small cupd-list">${items.slice(0,8).map(x=>`<li>${esc(x)}</li>`).join('')}${items.length>8?`<li>${items.length-8} more</li>`:''}</ul>`:''}
     ${msg?`<p class="small cupd-note">“${esc(msg)}”</p>`:''}
     <div class="row"><button class="btn sm primary" data-action="cupdplan">See my plan</button>${AUTH.user?'<button class="btn sm" data-action="cmopen">Reply</button>':''}</div></section>`;
 }
-function cmAvatar(name){return `<span class="prof-av cm-avatar" aria-hidden="true">${esc((name||'?').trim()[0].toUpperCase())}</span>`;}
+function cmAvatar(name,id){return photoAv(name,id,'cm-avatar');}
+/* Profile photos (owner request Dec 9, 2026): a small square photo per account, shown wherever the round initial was.
+   Saved in profiles.photo (256 px JPEG data URL); everyone is asked once (profiles.photo_asked_at). */
+const PHOTO={owner:null,map:{},asking:{},queue:new Set(),ask:false,busy:false,timer:null};
+function photoReset(owner=null){clearTimeout(PHOTO.timer);Object.assign(PHOTO,{owner,map:{},asking:{},queue:new Set(),ask:false,busy:false,timer:null});}
+function photoAv(name,id,cls=''){
+  const initial=esc(((name||'?').trim()[0]||'?').toUpperCase()),src=id&&PHOTO.map[id];
+  if(id&&!(id in PHOTO.map))photoWant(id);
+  return `<span class="prof-av ${cls}${src?' has-photo':''}" aria-hidden="true"${id?` data-photo-id="${esc(id)}" data-initial="${initial}"`:''}>${src?`<img src="${esc(src)}" alt="">`:initial}</span>`;
+}
+function photoWant(id){ if(PHOTO.asking[id])return; PHOTO.queue.add(id); if(PHOTO.queue.size===1)setTimeout(photoFetch,0); }
+async function photoFetch(){
+  const ids=[...PHOTO.queue].filter(id=>!(id in PHOTO.map)&&!PHOTO.asking[id]);PHOTO.queue.clear();
+  const owner=PHOTO.owner;if(!ids.length||!sb||!AUTH.user||owner!==AUTH.user.id||AUTH.access!=='ok')return;
+  ids.forEach(id=>PHOTO.asking[id]=1);
+  try{const {data,error}=await sb.rpc('profile_photos',{p_ids:ids});if(PHOTO.owner!==owner)return;
+    if(!error){ids.forEach(id=>{PHOTO.map[id]=null;});(data||[]).forEach(r=>{PHOTO.map[r.id]=r.photo||null;});photoPaint();}
+  }catch(e){}finally{if(PHOTO.owner===owner)ids.forEach(id=>{delete PHOTO.asking[id];});}
+}
+// Fill in photos on screen without redrawing (keeps typing, focus and scroll as they are).
+function photoPaint(){
+  document.querySelectorAll('[data-photo-id]').forEach(el=>{const src=PHOTO.map[el.dataset.photoId],img=el.querySelector('img');
+    if(src?(img&&img.getAttribute('src')===src):!img)return;
+    el.classList.toggle('has-photo',!!src);el.innerHTML=src?`<img src="${esc(src)}" alt="">`:esc(el.dataset.initial||'?');});
+}
+async function photoMine(uid){
+  if(PHOTO.owner!==uid)photoReset(uid);
+  try{const {data,error}=await sb.from('profiles').select('photo,photo_asked_at').eq('id',uid).maybeSingle();
+    if(error||!data||PHOTO.owner!==uid)return;
+    PHOTO.map[uid]=data.photo||null;PHOTO.ask=!data.photo&&!data.photo_asked_at;photoPaint();if(PHOTO.ask||ui.tab==='settings')render();
+  }catch(e){}
+}
+// Asked once per account, the next time they open the app signed in, away from setup and workouts.
+function photoAskCheck(){
+  if(!PHOTO.ask||PHOTO.timer||coachMode||!AUTH.user||AUTH.access!=='ok'||PHOTO.owner!==AUTH.user.id)return;
+  const ready=()=>PHOTO.ask&&!coachMode&&AUTH.user&&PHOTO.owner===AUTH.user.id&&state&&!state.draft&&!state.setup&&(state.onboarded||AUTH.coach)&&!['workout','preview'].includes(ui.tab)&&!$('#modal .sheet');
+  if(!ready())return;
+  PHOTO.timer=setTimeout(()=>{PHOTO.timer=null;if(!ready())return;PHOTO.ask=false;photoSheet(true);photoUpdate({}).catch(()=>{});},1200);
+}
+function photoSheet(prompt=false){
+  PHOTO.prompt=prompt;const uid=AUTH.user&&AUTH.user.id;if(!uid)return;const has=!!PHOTO.map[uid];
+  modal(`<div class="stack photo-sheet" style="gap:14px"><h2>${prompt?'Add a profile photo':'Profile photo'}</h2>
+    ${prompt?'<p class="small muted" style="margin:0">It shows next to your name in messages.</p>':''}
+    <div class="cm-profile-id">${photoAv(state.settings.name||AUTH.user.email,uid,'photo-lg')}</div>
+    <input type="file" id="photo-file" accept="image/*" hidden>
+    <button class="btn primary block" data-action="photochoose" ${PHOTO.busy?'disabled':''}>${PHOTO.busy?'Saving…':has?'Choose a new photo':'Choose photo'}</button>
+    ${has&&!prompt?`<button class="btn block" data-action="photoremove" ${PHOTO.busy?'disabled':''}>Remove photo</button>`:''}
+    <button class="btn ghost block" data-action="${prompt?'photolater':'closemodal'}" data-modal-initial>${prompt?'Not now':'Done'}</button></div>`);
+  const input=$('#photo-file');if(input)input.addEventListener('change',()=>photoPick(input.files&&input.files[0]));
+}
+function photoShrink(file){
+  return new Promise((resolve,reject)=>{const url=URL.createObjectURL(file),img=new Image();
+    const fail=()=>{URL.revokeObjectURL(url);reject(Error('image'));};
+    img.onload=()=>{try{const w=img.naturalWidth,h=img.naturalHeight,side=Math.min(w,h);if(!side)return fail();
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=256;const g=canvas.getContext('2d');
+      g.fillStyle='#fff';g.fillRect(0,0,256,256);g.drawImage(img,(w-side)/2,(h-side)/2,side,side,0,0,256,256);URL.revokeObjectURL(url);
+      let q=.85,out=canvas.toDataURL('image/jpeg',q);while(out.length>110000&&q>.4){q-=.15;out=canvas.toDataURL('image/jpeg',q);}
+      if(!out.startsWith('data:image/jpeg;base64,')||out.length>120000)return reject(Error('image'));resolve(out);}catch(e){fail();}};
+    img.onerror=fail;img.src=url;});
+}
+async function photoUpdate(fields){
+  const uid=AUTH.user&&AUTH.user.id;if(!uid||!sb)throw Error('signin');
+  const {error}=await withTimeout(sb.from('profiles').update({...fields,photo_asked_at:new Date().toISOString()}).eq('id',uid),12000);if(error)throw error;
+  if(PHOTO.owner===uid){if('photo' in fields)PHOTO.map[uid]=fields.photo;PHOTO.ask=false;}
+}
+async function photoPick(file){
+  if(!file||PHOTO.busy)return;const prompt=PHOTO.prompt;let shrunk;
+  try{shrunk=await photoShrink(file);}catch(e){toast('That photo couldn’t be opened. Try another one.');return;}
+  PHOTO.busy=true;photoSheet(prompt);
+  try{await photoUpdate({photo:shrunk});PHOTO.busy=false;closeModal();toast('Photo saved');render();photoPaint();}
+  catch(e){PHOTO.busy=false;if($('#modal .photo-sheet'))photoSheet(prompt);toast('Couldn’t save your photo. Check your connection and try again.');}
+}
+async function photoAction(a){
+  if(a==='photoopen'){photoSheet(false);return;}
+  if(a==='photochoose'){const input=$('#photo-file');if(input&&!PHOTO.busy)input.click();return;}
+  if(a==='photolater'){closeModal();return;}
+  if(a==='photoremove'){if(PHOTO.busy)return;PHOTO.busy=true;photoSheet(false);
+    try{await photoUpdate({photo:null});PHOTO.busy=false;closeModal();toast('Photo removed');render();photoPaint();}
+    catch(e){PHOTO.busy=false;if($('#modal .photo-sheet'))photoSheet(false);toast('Couldn’t remove your photo. Check your connection and try again.');}}
+}
 function cmCoachCard(today=false){
   if(coachMode||AUTH.coach||!AUTH.user||CM.owner!==AUTH.user.id)return '';
   const c=CM.summary&&CM.summary.coach;
   if(!c){return today?'':`<section class="card row between"><div><b>Your coach</b><div class="small muted">${CM.err?esc(CM.err):CM.summary?'No coach is linked to this account yet.':'Loading your coach…'}</div></div>${CM.err?'<button class="btn sm" data-action="cmrefresh">Retry</button>':''}</section>`;}
   if(today&&!c.unread)return '';
-  return today?`<section class="card cm-card cm-today"><div class="cm-identity">${cmAvatar(c.name)}<div><div class="row"><span class="eyebrow">Your coach</span><span class="chip acc">${c.unread} new</span></div><b class="cm-name">${esc(c.name)}</b></div></div><button class="cm-dismiss" data-action="cmdismiss" aria-label="Dismiss and mark as read">×</button><button class="btn sm" data-action="cmopen">Read message</button></section>`:
-    `<section class="card cm-card row" style="flex-wrap:nowrap">${cmAvatar(c.name)}<div class="grow"><div class="row"><b class="cm-name">${esc(c.name)}</b>${c.unread?`<span class="chip acc">${c.unread} new</span>`:''}</div><span class="small muted">Your coach</span></div><button class="btn sm primary" data-action="cmopen">Messages</button></section>`;
+  return today?`<section class="card cm-card cm-today"><div class="cm-identity">${cmAvatar(c.name,c.id)}<div><div class="row"><span class="eyebrow">Your coach</span><span class="chip acc">${c.unread} new</span></div><b class="cm-name">${esc(c.name)}</b></div></div><button class="cm-dismiss" data-action="cmdismiss" aria-label="Dismiss and mark as read">×</button><button class="btn sm" data-action="cmopen">Read message</button></section>`:
+    `<section class="card cm-card row" style="flex-wrap:nowrap">${cmAvatar(c.name,c.id)}<div class="grow"><div class="row"><b class="cm-name">${esc(c.name)}</b>${c.unread?`<span class="chip acc">${c.unread} new</span>`:''}</div><span class="small muted">Your coach</span></div><button class="btn sm primary" data-action="cmopen">Messages</button></section>`;
 }
 function cmInbox(){
   const list=CM.summary&&CM.summary.inbox||[],needs=list.filter(p=>p.needs_reply),filter=ui.cmFilter||'all',shown=filter==='needs'?needs:list;
   return `<section><div class="eyebrow">Coach</div><h1>Messages</h1></section><div class="row between"><button class="btn sm" data-action="settingsback">‹ ${esc(settingsReturnLabel('Your people'))}</button></div>
     <div class="tabs2" role="tablist" aria-label="Messages"><button role="tab" aria-selected="${filter==='needs'}" class="${filter==='needs'?'on':''}" data-action="cmfilter" data-v="needs">Needs reply (${needs.length})</button><button role="tab" aria-selected="${filter==='all'}" class="${filter==='all'?'on':''}" data-action="cmfilter" data-v="all">All (${list.length})</button></div>
-    ${CM.err?`<p class="small" role="alert">${esc(CM.err)}</p>`:''}<section class="card" style="padding:0;overflow:hidden">${shown.map(p=>`<button class="cm-person" data-action="cmopen" data-id="${esc(p.member_id)}" data-n="${esc(p.name)}">${cmAvatar(p.name)}<span class="grow"><span class="row between" style="flex-wrap:nowrap"><b class="cm-name">${esc(p.name)}${p.former?' <span class="chip">Former client</span>':''}</b><span class="tiny muted">${esc(fbAgo(p.last_at))}</span></span><span class="small muted cm-snippet">${p.mine?'You: ':''}${esc(p.preview)}</span><span class="row cm-status">${p.unread?`<span class="chip acc">${p.unread} new</span>`:''}${p.needs_reply?'<span class="tiny muted">Needs reply</span>':''}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('')||`<p class="small muted" style="padding:16px">${CM.summary?(filter==='needs'?'You’re all caught up.':'No conversations yet.'):'Loading messages…'}</p>`}</section>`;
+    ${CM.err?`<p class="small" role="alert">${esc(CM.err)}</p>`:''}<section class="card" style="padding:0;overflow:hidden">${shown.map(p=>`<button class="cm-person" data-action="cmopen" data-id="${esc(p.member_id)}" data-n="${esc(p.name)}">${cmAvatar(p.name,p.member_id)}<span class="grow"><span class="row between" style="flex-wrap:nowrap"><b class="cm-name">${esc(p.name)}${p.former?' <span class="chip">Former client</span>':''}</b><span class="tiny muted">${esc(fbAgo(p.last_at))}</span></span><span class="small muted cm-snippet">${p.mine?'You: ':''}${esc(p.preview)}</span><span class="row cm-status">${p.unread?`<span class="chip acc">${p.unread} new</span>`:''}${p.needs_reply?'<span class="tiny muted">Needs reply</span>':''}</span></span><span class="muted" aria-hidden="true">›</span></button>`).join('')||`<p class="small muted" style="padding:16px">${CM.summary?(filter==='needs'?'You’re all caught up.':'No conversations yet.'):'Loading messages…'}</p>`}</section>`;
 }
 function cmKeepDraft(){const t=CM.thread,box=$('#cm-text');if(t&&box){if(t.edit)t.edit.text=box.value;else{t.draft.text=box.value;CM.drafts[t.member]=t.draft;}}}
 // The sender can fix a typed message for 15 minutes; the database enforces the same window.
@@ -4802,13 +4893,34 @@ async function cmLoad(t,older=false){
     t.messages=[...merged.values()].sort((a,b)=>new Date(a.created_at)-new Date(b.created_at)||(BigInt(a.id)<BigInt(b.id)?-1:1));t.hasMore=data.has_more;t.through=data.through;t.needsReply=data.needs_reply;t.removedAt=data.removed_at||null;t.loading=false;cmDraw(!older);cmRefresh();
   }catch(e){if(cmCurrent(owner,generation)&&CM.thread===t&&t.readVersion===request){t.loading=false;t.err='Couldn’t load this conversation. Check your connection and try again.';cmDraw();}}
 }
+// Coach side: tap a member's name or photo in the conversation to see their profile (owner request Dec 9, 2026).
+async function cmProfile(){
+  const t=CM.thread;if(!t||!t.coach)return;cmKeepDraft();t.profile=true;
+  t.person=((ui.people&&ui.people.list)||[]).find(p=>p.id===t.member)||t.person||null;cmDraw();
+  if(t.person)return;const owner=CM.owner,generation=CM.generation;
+  try{const {data,error}=await withTimeout(sb.rpc('coach_people'),12000);if(error)throw error;
+    if(!cmCurrent(owner,generation)||CM.thread!==t)return;t.person=(data||[]).find(p=>p.id===t.member)||{missing:true};
+  }catch(e){if(cmCurrent(owner,generation)&&CM.thread===t)t.person={failed:true};}
+  if(CM.thread===t&&t.profile)cmDraw();
+}
+function cmProfileDraw(t){
+  const p=t.person,ok=p&&p.id;
+  modal(`<header class="cm-head"><div class="row between" style="flex-wrap:nowrap"><button class="btn sm ghost" data-action="cmprofileback">‹ Messages</button><button class="btn sm ghost" data-action="closemodal">Close</button></div></header>
+    <div class="cm-conversation"><div class="cm-profile-id">${photoAv(t.name,t.member,'photo-lg')}<h2 class="cm-name">${esc(t.name)}</h2>${ok&&p.email?`<div class="tiny muted">${esc(p.email)}</div>`:''}</div>
+    ${ok?`<section class="card stack" style="gap:6px"><div class="tiny muted">Primary coach: ${esc(orgCoachName(orgMemberCoach(p.id)))}</div><div class="small">${esc(agoText(p.last_workout))}</div><div class="tiny muted">${p.workouts_7d} this week · ${p.workouts_28d} in 4 weeks · ${p.workouts_total} total</div>
+      <div class="row" style="gap:8px"><button class="btn sm primary" data-action="cmprofileapp">Open their app</button><button class="btn sm" data-action="cmprofileci">Check-in</button></div></section>`
+      :`<p class="small muted">${!p?'Loading…':p.failed?'Couldn’t load their details. Check your connection and try again.':'Their app isn’t available to you.'}</p>`}</div>`,{sheetClass:'coach-thread-sheet',scrimClass:'coach-thread-scrim',beforeFocus:()=>{document.body.classList.add('coach-messaging-open');cmViewport();}});
+  cmSettleViewport();
+}
 function cmAccessText(access){return access?.length?access.map(p=>`${p.name} (${p.role})`).join(', '):'Access details are unavailable. Refresh this conversation to check the current coaching team.';}
 function cmDraw(bottom=false){
   const t=CM.thread;if(!t)return;const old=$('#cm-conversation'),scroll=old&&old.scrollTop,box=$('#cm-text'),selection=box&&[box.selectionStart,box.selectionEnd];
   const needs=t.coach&&(t.needsReply??t.messages.some(m=>m.sender_id!==CM.owner&&!m.resolved_at));
   const messages=cmMessageMarkup(t);
   cmLockPage();
-  modal(`<header class="cm-head"><div class="row" style="flex-wrap:nowrap">${cmAvatar(t.name)}<div class="grow"><div class="eyebrow">${t.coach?'Messages':'Your coach'}</div><h2 class="cm-name">${esc(t.name)}</h2></div><button class="btn sm ghost" data-action="closemodal">${ui.tab==='workout'?'Back to workout':t.coach?'Back':'Done'}</button></div></header>
+  if(t.profile)return cmProfileDraw(t);
+  const who=`${cmAvatar(t.name,t.coach?t.member:CM.summary&&CM.summary.coach&&CM.summary.coach.id)}<div class="grow"><div class="eyebrow">${t.coach?'Messages':'Your coach'}</div><h2 class="cm-name">${esc(t.name)}</h2></div>`;
+  modal(`<header class="cm-head"><div class="row" style="flex-wrap:nowrap">${t.coach?`<button class="cm-who" data-action="cmprofile" aria-label="See ${esc(t.name)}’s profile">${who}</button>`:who}<button class="btn sm ghost" data-action="closemodal">${ui.tab==='workout'?'Back to workout':t.coach?'Back':'Done'}</button></div></header>
     <div id="cm-conversation" class="cm-conversation"><details id="cm-access" class="tiny muted" ${t.accessOpen?'open':''}><summary>Who can access this conversation?</summary><p>${esc(cmAccessText(t.access))}</p><p>Read receipts show when the member or someone on the coaching team has read a message.</p><button class="link tiny cm-hide" data-action="cmhide">${t.hideArm?'Tap again to delete it from your app':'Delete this conversation from my app'}</button></details><div class="row between cm-history-tools">${t.hasMore?'<button class="link tiny" data-action="cmolder">Older messages</button>':''}<span id="cm-live-status" class="tiny muted" role="status" style="flex:1"></span>${t.loading?'<span class="tiny muted">Loading…</span>':''}</div><div id="cm-messages" class="cm-messages">${messages||(!t.loading&&!t.err?'<p class="small muted">Start a conversation with a message below.</p>':'')}</div>${t.err?`<p class="small" role="alert">${esc(t.err)}</p>`:''}</div>
     <div id="cm-new-host" class="cm-new-host"></div><footer class="cm-composer">${t.removedAt&&!t.edit?`<div class="cm-quick"><button class="btn sm" data-action="cmquick">${t.coach?'Invite back':`Ask ${esc(t.name)} to coach me again`}</button></div>`:''}<div class="cm-tools">${t.edit?'<span class="tiny muted" style="flex:1">Editing message</span><button class="cm-tag-toggle" data-action="cmeditcancel">Cancel</button>':t.coach?`<span id="cm-reply-status" class="tiny muted">${needs?'Needs reply':'Done'}</span>`:`<button class="cm-tag-toggle" data-action="cmtags" aria-expanded="${!!t.draft.tagsOpen}">${t.draft.tag?'Tag: '+esc(fbTagName(t.draft.tag))+' ×':'+ Add tag'}</button>`}</div>
       ${!t.edit&&!t.coach&&t.draft.tagsOpen?`<div class="cm-tags">${FB_TAGS.coach.map(([k,l])=>`<button class="btn sm" data-action="cmtag" data-v="${k}" aria-pressed="${t.draft.tag===k}">${l}</button>`).join('')}</div>`:''}
@@ -4884,6 +4996,9 @@ function cmAction(a,b){
   if(a==='cmsend'){cmSend();return true;}
   if(a==='cmdone'){cmDone();return true;}
   const t=CM.thread;if(!t)return false;
+  if(a==='cmprofile'){cmProfile();return true;}
+  if(a==='cmprofileback'){t.profile=false;cmDraw(true);cmLoad(t);return true;}
+  if(a==='cmprofileapp'||a==='cmprofileci'){const id=t.member,name=t.name;closeModal();if(a==='cmprofileapp')openPerson(id,name);else ciQuick(id,name);return true;}
   if(a==='cmreload'||a==='cmolder'){if(!t.loading&&!t.busy)cmLoad(t,a==='cmolder');return true;}
   if(a==='cmquick'){ cmKeepDraft(); t.draft.text=t.coach?`I’d love to coach you again. If you’d like that, go to Settings › Your coach and tap Rejoin.`:`Hi ${t.name}, I’d like you to coach me again.`; t.draft.clientId=null; cmDraw(); const box=$('#cm-text'); if(box) box.focus(); return true; }
   if(a==='cmhide'){ if(!t.hideArm){ t.hideArm=true; t.accessOpen=true; cmDraw(); setTimeout(()=>{ if(t.hideArm){ t.hideArm=false; if(CM.thread===t) cmDraw(); } },4000); return true; }
@@ -8426,11 +8541,11 @@ function settingsCoaching(){
   if(!c)return management+`<section class="card settings-coaching stack"><div class="row"><span class="prof-av">${settingsIcon('message')}</span><div><div class="eyebrow">Your coach</div><b>${CM.err?esc(CM.err):CM.summary?'No coach is linked to this account yet.':'Loading your coach…'}</b></div></div>${CM.err?'<button class="btn" data-action="cmrefresh">Retry</button>':''}</section>`;
   if(c.removed_at) return `<section class="card cm-card settings-coaching stack"><div class="row"><span class="prof-av">${settingsIcon('users')}</span><div><div class="eyebrow">Your coach</div><h2 class="cm-name">You’re coaching yourself</h2></div></div>
     <p class="small muted" style="margin:0">Edit your plan from Plan › Edit plan. Your past messages with ${esc(c.name)} are kept.</p>
-    <div class="row between" style="flex-wrap:nowrap"><div class="settings-coaching-person">${cmAvatar(c.name)}<div><div class="eyebrow">Former coach</div><b>${esc(c.name)}</b></div></div>${c.unread?`<span class="chip acc">${c.unread} new</span>`:''}</div>
+    <div class="row between" style="flex-wrap:nowrap"><div class="settings-coaching-person">${cmAvatar(c.name,c.id)}<div><div class="eyebrow">Former coach</div><b>${esc(c.name)}</b></div></div>${c.unread?`<span class="chip acc">${c.unread} new</span>`:''}</div>
     <div class="row"><button class="btn" data-action="cmopen">${settingsIcon('message')} Messages</button><button class="btn primary" data-action="coachrejoin">Rejoin ${esc(c.name)}’s coaching</button></div></section>`+management;
-  return `<section class="card cm-card settings-coaching stack"><div class="row between"><div class="settings-coaching-person">${cmAvatar(c.name)}<div><div class="eyebrow">Your coach</div><h2 class="cm-name">${esc(c.name)}</h2></div></div>${c.unread?`<span class="chip acc">${c.unread} new</span>`:''}</div><p class="small muted">Talk about your training, ask a question or check in.</p>${c.access?.length?`<details class="small muted"><summary>Who can access your coaching?</summary><p>${esc(cmAccessText(c.access))}</p></details>`:''}<button class="btn primary block" data-action="cmopen">${settingsIcon('message')} Message ${esc(c.name||'your coach')}</button><button class="linkbtn plan-textbtn" data-action="coachremove" style="align-self:center">Remove my coach</button></section>`+management;
+  return `<section class="card cm-card settings-coaching stack"><div class="row between"><div class="settings-coaching-person">${cmAvatar(c.name,c.id)}<div><div class="eyebrow">Your coach</div><h2 class="cm-name">${esc(c.name)}</h2></div></div>${c.unread?`<span class="chip acc">${c.unread} new</span>`:''}</div><p class="small muted">Talk about your training, ask a question or check in.</p>${c.access?.length?`<details class="small muted"><summary>Who can access your coaching?</summary><p>${esc(cmAccessText(c.access))}</p></details>`:''}<button class="btn primary block" data-action="cmopen">${settingsIcon('message')} Message ${esc(c.name||'your coach')}</button><button class="linkbtn plan-textbtn" data-action="coachremove" style="align-self:center">Remove my coach</button></section>`+management;
 }
-function settingsProfile(){const s=state.settings;return `<section class="card stack settings-fields"><label class="field2" for="set-name"><span class="flabel">First name</span><input class="in" id="set-name" value="${esc(s.name||'')}"></label><label class="field2" for="set-age"><span class="flabel">Age</span><input class="in" id="set-age" inputmode="numeric" value="${s.age??''}"></label><div><span class="flabel">Gender</span><p class="tiny muted">Used with body weight to suggest starting weights.</p>${genderSeg(s.gender||'','setgender')}</div><label class="field2" for="set-bw"><span class="flabel">Body weight (${s.units})</span><input class="in" id="set-bw" inputmode="decimal" value="${weightNumber(s.bw)??''}"></label><p class="tiny muted">Only used to suggest starting weights. Change units in App preferences.</p></section>`;}
+function settingsProfile(){const s=state.settings,me=AUTH.user&&AUTH.access==='ok'&&!coachMode?AUTH.user.id:null;return `${me?`<section class="card row" style="flex-wrap:nowrap">${photoAv(s.name||AUTH.user.email,me)}<b class="grow">Profile photo</b><button class="btn sm" data-action="photoopen">${PHOTO.map[me]?'Change':'Add photo'}</button></section>`:''}<section class="card stack settings-fields"><label class="field2" for="set-name"><span class="flabel">First name</span><input class="in" id="set-name" value="${esc(s.name||'')}"></label><label class="field2" for="set-age"><span class="flabel">Age</span><input class="in" id="set-age" inputmode="numeric" value="${s.age??''}"></label><div><span class="flabel">Gender</span><p class="tiny muted">Used with body weight to suggest starting weights.</p>${genderSeg(s.gender||'','setgender')}</div><label class="field2" for="set-bw"><span class="flabel">Body weight (${s.units})</span><input class="in" id="set-bw" inputmode="decimal" value="${weightNumber(s.bw)??''}"></label><p class="tiny muted">Only used to suggest starting weights. Change units in App preferences.</p></section>`;}
 function settingsAccount(){
   if(DEMO_MODE)return accountCard();
   const signed=!!AUTH.user;
@@ -9168,6 +9283,7 @@ function render(){
   balEditCheck(restoring);
   if(!coachMode&&state&&state.block&&state.block.bal&&state.block.bal.fresh&&!state.setup) setTimeout(()=>{ if(!$('#modal .sheet')) balReadyCheck(); },700);
   if(coachMode&&$('#modal .coach-sched')) coachSchedSheet();
+  photoAskCheck();
   window.StrongStartPoseDemos?.hydratePreviews(document.querySelector('#app'),APP_ENV);
   USAGE.screen();
   if(USAGE_CONFIG.enabled && usageContext().eligible &&
@@ -10020,6 +10136,7 @@ document.addEventListener('click', async e=>{
   if(a==='invcancel'){ inviteCancel(b.dataset.id); return; }
   if(a==='invall'){ ui.invAll=!ui.invAll; render(); return; }
   if(a==='personopen'){ openPerson(b.dataset.id,b.dataset.n); return; }
+  if(['photoopen','photochoose','photolater','photoremove'].includes(a)){ photoAction(a); return; }
   if(a==='coachsendopen'){ coachSendSheet(); return; }
   if(a==='coachedit'&&!coachMode){ SELF.base=JSON.parse(JSON.stringify(state)); SELF.edit={undo:[],redo:[],last:null,on:true}; render(); window.scrollTo(0,0); return; }
   if(a==='coachdone'&&!coachMode){ SELF.edit=null; SELF.base=null; save(); render(); toast('Plan saved'); return; }
