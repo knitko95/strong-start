@@ -1102,6 +1102,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.43.1",
+    "date": "2026-12-11",
+    "title": "No added weight on body-weight steps",
+    "notes": [
+      "Body-weight steps stay at body weight, even when a set felt easy. Weight is only suggested once you finish the last step."
+    ]
+  },
+  {
     "version": "0.43.0",
     "date": "2026-12-11",
     "title": "Body-weight moves build up slowly",
@@ -3341,6 +3349,8 @@ function target(slot){
   const unit = isTimed(ex,cfg)?'sec':'reps';
   const ssFirst = cfg.ssLen && cfg.ssPos < cfg.ssLen-1;
   const t = {ex,cfg,lo,hi,unit,sets:cfg.sets,rest:ssFirst?0:cfg.rest,ss:!!cfg.ssLen,ssFirst,last:st.last||null,w:st.w??null,r:null,note:''};
+  // Body-weight steps stay at body weight until the last step is finished (owner decision Dec 11, 2026).
+  if(cfg.mv&&cfg.custom&&ex.mode==='B'){ t.w=0; t.sug=null; }
   if(usesLoad(ex) && t.w==null){ t.sug = suggestW(ex,cfg); }
   if(LIGHT_RECOVERY(state.draft)&&usesLoad(ex)){ const w0=t.w??t.sug; if(w0!=null&&+w0>0){ const lw=snap(ex,(kgU()?+w0*2.2046:+w0)*0.6); t.usual=w0; t.w=+lw<+w0?lw:+w0; } t.hi=t.lo; }
   if(!usesLoad(ex)){ t.r = ex.mode==='P' ? lo : (cfg.mv&&cfg.custom ? lo : (st.r || lo)); }
@@ -3355,7 +3365,8 @@ function applyProgression(slot, done, feel){
     const wUsed = Math.max(0,...done.map(s=>+s.w||0));
     const allTop = full && reps.every(r=>r>=(lvl()==='up' ? hi-1 : hi));   // Leveling up: weight goes up sooner
     const miss = reps.some(r=>r<lo);
-    if(ex.mode==='L' && wUsed===0){ st.w=null; msg='log the weight you used so the app can suggest the next one'; }
+    if(cfg.mv&&cfg.custom&&ex.mode==='B'){ st.w=0; st.miss=0; msg='body weight until you finish this step'; }
+    else if(ex.mode==='L' && wUsed===0){ st.w=null; msg='log the weight you used so the app can suggest the next one'; }
     else if(feel==='hard'){ st.w = miss ? prevLoad(ex,wUsed) : wUsed; st.miss=0; msg = miss ? `felt too heavy, so next time try ${fmtW(st.w)}` : `felt tough, stay at ${fmtW(wUsed)} until it feels better`; }
     else if(feel==='easy' && !miss){ st.w = ex.mode==='B' && wUsed===0 ? inc(ex) : nextLoad(ex,wUsed);
       if((st.easy||0)>=1 && lvl()!=='start' && ex.mode==='L'){ st.w=nextLoad(ex,st.w); msg=`felt easy twice in a row, so jump to ${fmtW(st.w)}`; } else msg=`felt easy, so go up to ${fmtW(st.w)}`;

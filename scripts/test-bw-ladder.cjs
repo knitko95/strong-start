@@ -15,6 +15,8 @@ const R=await p.evaluate(()=>{const res={};
  state.moves={push:{step:6,rs:6,reps:6,auto:true,v:3}};newBlock();
  const run=r=>{const s=bwSlot('push');const d={sets:{[s.pk]:[0,1,2].map(()=>({r:String(r),done:true}))}};const sl={...s,cfg:{...s.cfg,mv:'push'}};return bwAfterWorkout([sl],d)[0];};
  res.cfg=[bwSlot('push').cfg.lo,bwSlot('push').cfg.hi,bwSlot('push').cfg.sets];
+ // No added weight on a step, even if it felt easy or old data had a weight
+ state.ex['push-up']={w:5};const ps=bwSlot('push');res.w0=[target(ps).w];applyProgression(ps,[0,1,2].map(()=>({w:'0',r:'6',done:true})),'easy');res.w0.push(state.ex['push-up'].w,target(ps).w);
  res.miss=run(5);res.afterMiss=mvReps('push');
  const steps=[];for(let i=0;i<20&&!mvGrad('push');i++){const n=run(mvReps('push'));steps.push(n.up?'+'+n.to:n.grad?'grad':n.hit?'hit'+n.hits:'miss');}
  res.steps=steps;res.gradCfg=bwSlot('push').cfg.custom;
@@ -27,7 +29,7 @@ const R=await p.evaluate(()=>{const res={};
  return res;});
 console.log(JSON.stringify(R));
 assert.deepEqual(R.mig.map(x=>x??null),[6,6,false,6,5,null,2]);
-assert.deepEqual(R.cfg,[6,6,3]);assert.equal(R.miss.hit,false);assert.equal(R.afterMiss,6);
+assert.deepEqual(R.cfg,[6,6,3]);assert.deepEqual(R.w0,[0,0,0]);assert.equal(R.miss.hit,false);assert.equal(R.afterMiss,6);
 assert.deepEqual(R.steps,['+7','+8','+9','+10','+11','+12','hit1','grad']);assert.equal(R.gradCfg,undefined);
 assert.deepEqual(R.move,[1,true,5,5,2]);
 assert.deepEqual(R.hold,[10,'3 × 30 sec']);
