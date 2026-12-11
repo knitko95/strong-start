@@ -76,3 +76,11 @@ Run `node scripts/build-preview.mjs dev1` (or dev2) to build locally. Both force
 Dev and dev1 share Supabase `gvyfgqhgqnfmtoytqpeo`: the same test account edits the same saved plan, workout history and messages. Avoid simultaneous edits; existing sync-conflict handling still applies. Dev2 now opens as a local exploration demo: its build disables the backend client and uses a separate `dev2_demo_` browser cache. No sign-in or shared account is used, and Reset demo affects only that browser's demo data. Its feedback/account/coach features are unavailable; use dev for authenticated testing. Previous dev2 account caches remain untouched. These branches support visual changes and different UX/prompts. Preserve the shared persistence contract for authenticated variants; coordinate compatible migrations through dev. Production remains separate.
 
 Experiment changes can stay on their named branch without changing dev. Promotion to the regular app requires deliberate integration into dev, hosted testing and explicit approval before production.
+
+## Setup practice (`?practice`), test app only
+
+Owner decision (Dec 7, 2026): this stays on dev and never goes to `main` or production.
+
+Opening `https://dev.strongstart.app/practice/` (or adding `?practice` to the test address) opens a throwaway copy for going through setup repeatedly. It turns off the backend client, sign-in, feedback, coaching and usage analytics, and keeps its plan and colours in separate browser storage (`dev_practice_` on test, `practice_` on production). A banner shows **Start setup again**, which clears only the practice copy. The regular app and any signed-in account on the same browser are untouched. Leaving the query string off returns to the regular app.
+
+The dev build writes `practice/index.html` (a copy with `<base href="../">`) and `manifest.practice.webmanifest`, so a Home Screen icon added from `/practice/` reopens practice and is named SS Practice. Neither file is part of the production build.
