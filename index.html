@@ -1101,6 +1101,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.42.0",
+    "date": "2026-12-11",
+    "title": "Remove a superset mid-workout",
+    "notes": [
+      "Remove superset on the superset intro or in the workout menu does the two moves one at a time for this workout. Sets you've done stay logged; your plan doesn't change."
+    ]
+  },
+  {
     "version": "0.41.0",
     "date": "2026-12-11",
     "title": "Balanced plans and new body-weight moves",
@@ -3228,7 +3236,9 @@ function shapedSlots(d){
   const have=new Map(raw.map(s=>[s.pk,s]));
   return d.shape.map(([pk,g])=>{ let s=have.get(pk); if(!s){ const x=baseSlot(pk); s=x&&applyAdj({...x,g,label:String(g)}); } return s?{...s,g}:null; }).filter(Boolean);
 }
-function dSlotsInner(d){ if(LIGHT_GUIDED(d)) return []; if(LIGHT_RECOVERY(d)) return lightSlots(finalize(shapedSlots(d).filter(s=>!lightDrop(s)).map(s=>d.subs&&d.subs[s.pk]&&EX[d.subs[s.pk]]?swapTargetSlot({...s,id:d.subs[s.pk],sub:d.subs[s.pk]!==planId(s.pk),placeFrom:null}):s))); return finalize(shapedSlots(d).map(s=>d.subs&&d.subs[s.pk]&&EX[d.subs[s.pk]]?swapTargetSlot({...s,id:d.subs[s.pk],sub:d.subs[s.pk]!==planId(s.pk),placeFrom:null}):s)); }
+// Remove superset (owner request Dec 11, 2026): moves in d.unpair get their own group, so this workout does them one at a time.
+function unpaired(d,arr){ const u=d.unpair; return u&&u.length?arr.map(s=>u.includes(s.pk)?{...s,g:'u:'+s.pk,chosenPair:false}:s):arr; }
+function dSlotsInner(d){ if(LIGHT_GUIDED(d)) return []; if(LIGHT_RECOVERY(d)) return lightSlots(finalize(unpaired(d,shapedSlots(d)).filter(s=>!lightDrop(s)).map(s=>d.subs&&d.subs[s.pk]&&EX[d.subs[s.pk]]?swapTargetSlot({...s,id:d.subs[s.pk],sub:d.subs[s.pk]!==planId(s.pk),placeFrom:null}):s))); return finalize(unpaired(d,shapedSlots(d)).map(s=>d.subs&&d.subs[s.pk]&&EX[d.subs[s.pk]]?swapTargetSlot({...s,id:d.subs[s.pk],sub:d.subs[s.pk]!==planId(s.pk),placeFrom:null}):s)); }
 
 /* ---------------- Progression ---------------- */
 const KB_LB=[9,13,18,26,35,44,53,62,70,80], KB_KG=[4,6,8,12,16,20,24,28,32,36];
@@ -6212,6 +6222,7 @@ function fPairIntro(d,slots,pair){
       ${pair.moves.map((s,i)=>{const tg=target(s);return `<div class="asection apair-move"><span class="apair-letter">${String.fromCharCode(65+i)}</span><div><b>${esc(EX[s.id].n)}</b><div class="small muted">${(d.sets[s.pk]||[]).length} sets × ${usesLoad(tg.ex)?`${tg.lo}–${tg.hi}`:tg.r} ${tg.unit}${tg.ex.uni?' per side':''}</div></div><button class="howbtn" data-action="exinfo" data-id="${s.id}" data-pk="${s.pk}">How to</button></div>`;}).join('')}
       <div class="anote">Do one set of A, then one set of B. Rest after both, then repeat. If one move has extra sets, finish those with rest between sets.</div></section>
     <p class="atip">The buttons will tell you which move comes next.</p>
+    <button class="linkbtn" data-action="funpair" data-pk="${pair.moves[0].pk}">Remove superset</button>
     ${aFoot(`<button class="btn primary fbig" data-action="fpairbegin" data-pk="${pair.moves[0].pk}">Start A · ${esc(EX[pair.moves[0].id].n)}</button>`)}</div>`;
 }
 // Describe the existing scheduler's destination without changing any logged sets.
@@ -6250,7 +6261,7 @@ function workoutMenuPage(title,context,body,backPk='',returnAction='',backAction
 }
 function fMoreSheet(pk,returnAction=''){
   const d=state.draft; if(!d) return; const st=d.step||{};
-  const icons={flast:'M12 8v4l3 2M3 12a9 9 0 1 0 3-6M3 3v6h6',xswap:'M4 7h14m-3-3 3 3-3 3M20 17H6m3-3-3 3 3 3',adjust:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6',fskipex:'m5 5 11 7-11 7V5Zm14 0v14',gmute:'M4 9h4l4-4v14l-4-4H4V9Zm12-2a7 7 0 0 1 0 10m2-13a11 11 0 0 1 0 16',fpause:'M8 5v14m8-14v14',fexit:'M5 5h14v14H5z',msgopen:'M4 4h16v13H9l-5 4V4Z'};
+  const icons={flast:'M12 8v4l3 2M3 12a9 9 0 1 0 3-6M3 3v6h6',xswap:'M4 7h14m-3-3 3 3-3 3M20 17H6m3-3-3 3 3 3',adjust:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6',fskipex:'m5 5 11 7-11 7V5Zm14 0v14',gmute:'M4 9h4l4-4v14l-4-4H4V9Zm12-2a7 7 0 0 1 0 10m2-13a11 11 0 0 1 0 16',fpause:'M8 5v14m8-14v14',fexit:'M5 5h14v14H5z',funpair:'M4 6h6v12H4zM14 6h6v12h-6z',msgopen:'M4 4h16v13H9l-5 4V4Z'};
   const icon=act=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[act]||'M5 12h14m-6-6 6 6-6 6'}"/></svg>`;
   const opt=(act,title,sub,extra='')=>`<button class="opt2 menu-row ${act==='fexit'?'menu-end':''}" data-action="fmoredo" data-do="${act}" ${act===returnAction?'data-modal-initial':''} ${extra}>${icon(act)}<b>${title}</b>${['flast','adjust','xswap'].includes(act)?'<span class="menu-value" aria-hidden="true">›</span>':''}<span class="workout-sr">${sub}</span></button>`;
   const sound=`<button type="button" class="opt2 menu-row menu-sound-switch" data-action="gmute" role="switch" aria-checked="${state.settings.sound!==false}">${icon('gmute')}<b>Timer sound</b><span class="ps-track" aria-hidden="true"><i></i></span></button>`;
@@ -6275,6 +6286,7 @@ function fMoreSheet(pk,returnAction=''){
       context=ex.n;
       h+=opt('flast','Last time','See your previous sets for this exercise.',`data-pk="${esc(pk)}"`);
       h+=opt('adjust',ex.mode==='T'?'Adjust sets, time & rest':'Adjust sets, reps & rest','Edit the targets for this exercise.',`data-pk="${esc(pk)}"`);
+      if(s.cfg.ssLen>1) h+=opt('funpair','Remove superset','Do these moves one at a time for this workout.',`data-pk="${esc(pk)}"`);
       h+=opt('fskipex','Skip this exercise','It won’t count against your progress.',`data-pk="${esc(pk)}"`);
     }
 
@@ -6713,6 +6725,9 @@ function fAction(a,b){
   switch(a){
     case 'fpathscroll': { const rail=b.closest('.workout-path')?.querySelector('.path-scroll');
       if(rail)rail.scrollBy({left:(+b.dataset.dir||1)*128,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return true; }
+    case 'funpair': { if(!d) return true; const pair=fPair(d,dSlots(),b.dataset.pk);if(!pair) return true;
+      d.unpair=[...new Set([...(d.unpair||[]),...pair.moves.map(m=>m.pk)])];
+      save();render();window.scrollTo(0,0);toast('Superset removed for this workout');return true; }
     case 'fpairbegin': { if(!d) return true; const slots=dSlots(),pair=fPair(d,slots,b.dataset.pk);if(!pair) return true;
       d.pairSeen=d.pairSeen||{};d.pairSeen[pair.key]=true;
       const first=pair.moves.find(s=>openN(d,s.pk));if(first)d.step={ph:'ex',pk:first.pk};
