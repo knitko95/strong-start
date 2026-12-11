@@ -19,7 +19,7 @@ try{for(const width of [390,320]){
     window.db={profiles:{member:{photo:null,photo_asked_at:null},coach:{photo:null,photo_asked_at:null}},updates:[],photoCalls:[]};
     const thread={member_name:'Synthetic member',coach_name:'Synthetic coach',messages:[{id:'1',sender_id:'member',message:'Hello coach',created_at:'2026-12-09T10:00:00Z',kind:'message',read_at:null,resolved_at:null}],has_more:false,through:'1',needs_reply:true};
     const people=[{id:'member',name:'Synthetic member',email:'member@example.invalid',last_workout:null,workouts_7d:2,workouts_28d:5,workouts_total:9,pending_update:false,disabled_at:null,staff:false}];
-    const from=table=>{const q={_f:{},select(){return q;},eq(k,v){q._f[k]=v;return q;},maybeSingle:async()=>({data:{...db.profiles[q._f.id]},error:null}),update(fields){q._u=fields;return q;},then(res,rej){db.updates.push({id:q._f.id,...q._u});Object.assign(db.profiles[q._f.id],q._u);return Promise.resolve({error:null}).then(res,rej);}};return q;};
+    const from=table=>{if(table==='app_state')return {select(){return this;},eq(){return this;},maybeSingle:async()=>({data:{settings:{age:'34',gender:'f',bw:150,units:'lb',level:'back',goals:['muscle'],focus:['glutes'],days:[1,3,5],mins:45,pain:['knees']}},error:null})};const q={_f:{},select(){return q;},eq(k,v){q._f[k]=v;return q;},maybeSingle:async()=>({data:{...db.profiles[q._f.id]},error:null}),update(fields){q._u=fields;return q;},then(res,rej){db.updates.push({id:q._f.id,...q._u});Object.assign(db.profiles[q._f.id],q._u);return Promise.resolve({error:null}).then(res,rej);}};return q;};
     sb={from,rpc:async(name,p)=>{
       if(name==='profile_photos'){db.photoCalls.push(p.p_ids);return {data:p.p_ids.filter(id=>db.profiles[id]&&db.profiles[id].photo).map(id=>({id,photo:db.profiles[id].photo}))};}
       if(name==='coach_people')return {data:people};
@@ -50,6 +50,13 @@ try{for(const width of [390,320]){
   const saved=await page.evaluate(()=>db.profiles.member.photo);assert.ok(saved.startsWith('data:image/jpeg;base64,')&&saved.length<120000);
   const dims=await page.evaluate(src=>new Promise(r=>{const i=new Image();i.onload=()=>r([i.naturalWidth,i.naturalHeight]);i.src=src;}),saved);assert.deepEqual(dims,[256,256]);
   assert.equal(await page.getByRole('dialog').count(),0);
+  // 3b. Setup's first step offers the photo too (and the one-time pop-up stays away during setup).
+  await page.evaluate(()=>{window._saved=state;state=JSON.parse(JSON.stringify(state));state.setup={step:'about',a:{quickSetup:true,units:'lb',color:'blush',goals:[],places:[],days:[1,3,5],mins:45,pain:[]}};ui.tab='today';render();});
+  await page.locator('#su-name').fill('Typed name');
+  await page.screenshot({path:path.join(root,`test-results/profile-photos-setup-${width}.png`)});
+  await page.locator('#app [data-action="photoopen"]').click();await page.getByRole('button',{name:'Done'}).click();
+  assert.equal(await page.locator('#su-name').inputValue(),'Typed name');assert.equal(await page.locator('#app [data-photo-id="member"] img').count(),1);
+  await page.evaluate(()=>{state=window._saved;render();});
   // 4. Settings › Your profile shows it, with Change and Remove.
   await page.evaluate(()=>{ui.tab='settings';ui.settingsPage='profile';render();});
   assert.equal(await page.locator('#app [data-photo-id="member"] img').count(),1);
@@ -66,7 +73,8 @@ try{for(const width of [390,320]){
   await page.locator('.cm-person').click();await page.waitForFunction(()=>CM.thread&&!CM.thread.loading);
   await page.locator('#cm-text').fill('Draft kept');
   await page.getByRole('button',{name:'See Synthetic member’s profile'}).click();
-  await page.getByText('9 total',{exact:false}).waitFor();assert.equal(await page.locator('.photo-lg img').count(),1);
+  await page.getByText('9 total',{exact:false}).waitFor();
+  await page.getByText('Getting back into it').waitFor();await page.getByText('Knees').waitFor();await page.getByText('3 a week · 45 min').waitFor();assert.equal(await page.locator('.photo-lg img').count(),1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await page.screenshot({path:path.join(root,`test-results/profile-photos-coach-${width}.png`)});
   await page.getByRole('button',{name:'‹ Messages'}).click();await page.locator('#cm-text').waitFor();assert.equal(await page.locator('#cm-text').inputValue(),'Draft kept');
