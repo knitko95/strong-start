@@ -1101,6 +1101,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.42.1",
+    "date": "2026-12-11",
+    "title": "Foam rolling times both legs",
+    "notes": [
+      "Foam rolling quads and hamstrings is now one leg at a time, with time for each leg and a short switch, like the other one-sided rolls and stretches."
+    ]
+  },
+  {
     "version": "0.42.0",
     "date": "2026-12-11",
     "title": "Remove a superset mid-workout",
@@ -5977,8 +5985,8 @@ const ROLL_AREAS = {quads:'quads',glutes:'glutes',abductors:'outer hips',hamstri
 // Foam roll and massage ball spots: one move per muscle, each its own step with a demo (owner, Nov 24, 2026).
 // side: done one side at a time, so the timer runs each side with a short switch.
 const ROLL_SPOTS = {
-  'quads':['Face down on your forearms, roller under the front of your thighs','Roll from just above your knees to the top of your thighs.','Turn your legs slightly in and out to reach the inside and outside of the thigh.','Keep your stomach tight so your lower back does not sag.',false],
-  'hamstrings':['Sitting, roller under the back of your thighs, hands on the floor behind you','Lift your hips and roll from just above your knees to just below your glutes.','Cross one leg over the other for more pressure.','Turn your legs slightly in and out.',false],
+  'quads':['Face down on your forearms, roller under the front of one thigh, other leg bent out to the side','Roll from just above your knee to the top of your thigh.','Turn your leg slightly in and out to reach the inside and outside of the thigh.','Keep your stomach tight so your lower back does not sag.',true],
+  'hamstrings':['Sitting, roller under the back of one thigh, other leg crossed on top, hands on the floor behind you','Lift your hips and roll from just above your knee to just below your glute.','Uncross your legs if the pressure is too much.','Turn your leg slightly in and out.',true],
   'glutes':['Sitting on the roller, hands on the floor behind you','Cross one ankle over the other knee and lean toward that side.','Roll slowly over the back of the hip in small movements.','Pause on tight spots and breathe.',true],
   'outer hips':['Lying on your side, roller under the side of your hip just below the hip bone','Cross your top leg in front and use it and your forearm for support.','Roll a few inches around the side of the hip, turning slightly forward and back.','Stay off the bony point of the hip and the outside of the knee.',true],
   'inner thighs':['Face down on your forearms, one knee bent out to the side with the roller under that inner thigh','Roll slowly from just above the knee toward your groin.','Keep the pressure light at first.','Stay off the inside of the knee.',true],
