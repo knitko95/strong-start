@@ -1102,6 +1102,16 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.44.0",
+    "date": "2026-12-11",
+    "title": "Body-weight moves wait until you're ready",
+    "notes": [
+      "After a body-weight move, the app asks how it felt. A workout marked Really hard doesn't add reps or count toward moving up.",
+      "The hardest steps (slow negatives, full push-ups, pull-ups, chin-ups, dips, hanging leg raises, single-leg squats) need the goal three workouts in a row; the others two.",
+      "When you're there, the app asks Ready to move up? instead of moving you on its own. Not yet keeps you on the step."
+    ]
+  },
+  {
     "version": "0.43.1",
     "date": "2026-12-11",
     "title": "No added weight on body-weight steps",
@@ -6435,11 +6445,14 @@ function renderFocus(){
       const msg=previewProg(gs1,done);
       const btns=`<div class="fpair ffeel" style="margin-top:8px">${[['easy','Too easy'],['good','Just right'],['hard','Too heavy']].map(([k,l])=>`<button class="btn ${fl===k?'primary':''}" data-action="ffeel" data-pk="${gs1.pk}" data-f="${k}" aria-pressed="${fl===k}">${l}</button>`).join('')}</div>`;
       return `<div class="asection"><b>${esc(e1.n)}</b><div class="tiny muted">${done.map(x=>(ld&&x.w?`${weightNumber(x.w)} × `:'')+x.r).join(', ')}</div>
-        ${ld && e1.mode!=='P' ? (open?`<b>${ask?`How did ${fmtW(w)} feel?`:'How did the weight feel?'}</b>${btns}`:'') : ''}
+        ${gs1.cfg.mv&&gs1.cfg.custom?`<b style="display:block;margin-top:8px">How did that feel?</b><div class="fpair ffeel" style="margin-top:8px">${[['easy','Easy'],['good','Tough but OK'],['hard','Really hard']].map(([k,l])=>`<button class="btn ${fl===k?'primary':''}" data-action="ffeel" data-pk="${gs1.pk}" data-f="${k}" aria-pressed="${fl===k}">${l}</button>`).join('')}</div>`
+          :ld && e1.mode!=='P' ? (open?`<b>${ask?`How did ${fmtW(w)} feel?`:'How did the weight feel?'}</b>${btns}`:'') : ''}
         <div class="small ${open||gSlots.length>1?'':''}" style="margin-top:${open?8:0}px"><span class="muted">Next time:</span> ${esc(msg)}</div>
-        ${ld && e1.mode!=='P' && !open?`<button class="linkbtn tiny" data-action="ffeelopen" data-pk="${gs1.pk}" style="margin-top:4px">Weight felt off?</button>`:''}</div>`; }).join('');
+        ${ld && e1.mode!=='P' && !open && !(gs1.cfg.mv&&gs1.cfg.custom)?`<button class="linkbtn tiny" data-action="ffeelopen" data-pk="${gs1.pk}" style="margin-top:4px">Weight felt off?</button>`:''}</div>`; }).join('');
     // Between exercises: just the rest timer, what's next and, only when the app needs it, how the weight felt (owner, Nov 28, 2026).
     const feelQ=gSlots.map(gs1=>{ const done=(d.sets[gs1.pk]||[]).filter(x=>x.done&&+x.r>0); const e1=EX[gs1.id];
+      if(done.length&&gs1.cfg.mv&&gs1.cfg.custom){ const fl=(d.feel||{})[gs1.pk]; return `<div class="asection"><b>How did ${esc(e1.n.toLowerCase())} feel?</b>
+        <div class="fpair ffeel" style="margin-top:8px">${[['easy','Easy'],['good','Tough but OK'],['hard','Really hard']].map(([k,l])=>`<button class="btn ${fl===k?'primary':''}" data-action="ffeel" data-pk="${gs1.pk}" data-f="${k}" aria-pressed="${fl===k}">${l}</button>`).join('')}</div></div>`; }
       if(!done.length||!usesLoad(e1)||e1.mode==='P'||!needFeel(gs1)) return ''; const w=Math.max(0,...done.map(x=>+x.w||0)), fl=(d.feel||{})[gs1.pk];
       return `<div class="asection"><b>How did ${esc(e1.n)} feel at ${fmtW(w)}?</b><div class="tiny muted" style="margin:2px 0 8px">This is a new exercise, so your answer sets next time’s weight.</div>
         <div class="fpair ffeel">${[['easy','Too easy'],['good','Just right'],['hard','Too heavy']].map(([k,l])=>`<button class="btn ${fl===k?'primary':''}" data-action="ffeel" data-pk="${gs1.pk}" data-f="${k}" aria-pressed="${fl===k}">${l}</button>`).join('')}</div></div>`; }).join('');
@@ -7103,7 +7116,11 @@ function mvLast(k){ return bwCur(k)>=BW_MOVES[k].steps.length; }
 function mvStep(k,n){ return BW_MOVES[k].steps[(n||bwCur(k))-1]; }
 function mvReps(k){ const st=state.moves[k]||{}, n=bwCur(k), S=mvStep(k,n); return +st.rs===n&&+st.reps>0?Math.max(S.start,Math.min(S.goal,+st.reps)):S.start; }
 function mvGrad(k){ const st=state.moves[k]||{}; return mvLast(k)&&+st.grad===BW_MOVES[k].steps.length; }
-function mvSetStep(st,n,k,reps){ st.step=n; st.rs=n; st.reps=reps??mvStep(k,n).start; st.hits=0; delete st.grad; }
+function mvSetStep(st,n,k,reps){ st.step=n; st.rs=n; st.reps=reps??mvStep(k,n).start; st.hits=0; delete st.grad; delete st.ready; }
+// Hard steps (1 rep at a time) need the goal 3 workouts in a row, others 2; a workout marked Really hard never counts (owner, Dec 11 2026).
+function mvNeed(k,n){ return mvStep(k,n).inc===1?3:2; }
+const MV_WORDS=['zero','one','two','three'];
+function mvReady(k){ const st=state.moves[k]||{}; return +st.ready===bwCur(k)&&!mvGrad(k)&&st.auto!==false; }
 function mvUnit(k,n){ const S=mvStep(k,n), ex=EX[S.ids[0]]; return ex&&ex.mode==='T'?'sec':k==='slsquat'?'per leg':'reps'; }
 function mvTxt(k,n,r){ return mvUnit(k,n)==='reps'?`${r} reps`:mvAmt(k,n,r); }
 function mvAmt(k,n,r){ const u=mvUnit(k,n); return u==='sec'?`${r} sec`:u==='per leg'?`${r} per leg`:`${r}`; }
@@ -7157,17 +7174,20 @@ function bwAfterWorkout(slots,d){
     st.easyRun=easy>real?(+st.easyRun||0)+1:0;
     const ask=st.easyRun>=MV_HITS&&n>1, fin=easy>0?BW_FINISH[s.id]:null, ez={real,easy,sets:done.map(x=>+x.r||0),fin:fin&&fin.lab,main:BW_FINISH[s.id]?BW_FINISH[s.id].main:BW_MOVES[k].one,easyName:BW_FINISH[s.id]?BW_FINISH[s.id].easy:'the easier version',ask};
     if(mvGrad(k)){ if(ask) notes.push({k,last:true,step:n,...ez}); continue; }
-    const S=m.steps[n-1], tgt=mvReps(k), hit=done.length>=3&&done.every(x=>+x.r>=tgt);
+    const S=m.steps[n-1], tgt=mvReps(k), hit=done.length>=3&&done.every(x=>+x.r>=tgt), hard=(d.feel||{})[s.pk]==='hard', need=mvNeed(k,n);
     if(!hit){ st.hits=0; notes.push({k,hit:false,hits:0,step:n,tgt,...ez}); continue; }
+    if(hard){ st.hits=0; notes.push({k,hard:true,step:n,tgt,...ez}); continue; }
     if(tgt<S.goal){ const to=Math.min(S.goal,tgt+S.inc); st.rs=n; st.reps=to; st.hits=0; notes.push({k,up:true,from:tgt,to,step:n,...ez}); continue; }
-    st.hits=(+st.hits||0)+1;
-    if(st.hits>=MV_HITS&&st.auto!==false){ st.movedAt=new Date().toISOString(); st.easyRun=0;
-      if(n<m.steps.length){ st.prev=n; mvSetStep(st,n+1,k); notes.push({k,moved:true,from:n,to:n+1}); }
-      else { st.hits=0; st.grad=n; notes.push({k,grad:true,step:n}); } }
-    else notes.push({k,hit:true,hits:st.hits,step:n,tgt,...ez});
+    st.hits=Math.min(need,(+st.hits||0)+1);
+    // Ready: ask before moving up (owner, Dec 11 2026). With a coach who moves them, the coach decides.
+    if(st.hits>=need&&st.auto!==false){ st.ready=n; notes.push({k,ready:true,step:n,...ez}); }
+    else notes.push({k,hit:true,hits:st.hits,need,step:n,tgt,...ez});
   }
   return notes;
 }
+function mvReadyBox(k){ const n=bwCur(k), N=BW_MOVES[k].steps.length, S=mvStep(k,n), to=n<N?mvStepName(k,n+1).toLowerCase():null;
+  return `<div class="mv-readybox"><div class="small" style="margin-top:2px">You hit 3 × ${esc(mvAmt(k,n,S.goal))} ${esc(S.label.toLowerCase())} ${MV_WORDS[mvNeed(k,n)]} workouts in a row. ${to?`Ready to move up to <b>${esc(to)}</b>?`:`Ready to make ${esc(BW_MOVES[k].one)} a regular exercise and start adding weight?`} If it still feels hard, stay a little longer.</div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm primary" data-action="mvup" data-k="${k}">${to?'Move up':'Start adding weight'}</button><button class="btn sm" data-action="mvnotyet" data-k="${k}">Not yet</button></div></div>`; }
 function bwRecap(notes){
   return (notes||[]).map(x=>{ const k=x.k, m=BW_MOVES[k], N=m.steps.length, auto=(state.moves[k]||{}).auto!==false;
     const how=`<button class="linkbtn" data-action="mvhow" data-k="${k}" style="margin-top:6px">How ${esc(m.one)} progress</button>`;
@@ -7181,10 +7201,12 @@ function bwRecap(notes){
     const askHtml=x.ask?`<div class="mv-ask"><div class="anote small">Most of your reps the last ${MV_HITS} workouts were ${esc(x.easyName)}. Want to go back to ${esc(mvStepName(k,x.step-1).toLowerCase())} for a bit?</div>
       <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-action="mvgoback" data-k="${k}">Go back a step</button><button class="btn sm" data-action="mvkeep" data-k="${k}">Stay here</button></div></div>`:'';
     if(x.last) return card(esc(mvStepName(k,x.step)),askHtml);
+    if(x.ready) return card('Ready to move up?',mvReadyBox(k));
+    if(x.hard) return card(`Step ${x.step} of ${N}`,`<div class="anote small">You marked it really hard, so it doesn’t count toward moving up yet. Same target next workout: 3 × ${esc(mvAmt(k,x.step,x.tgt))}.</div>`);
     if(x.up) return card(`Step ${x.step} of ${N}`,`<div class="astats"><div><b>3 × ${esc(mvAmt(k,x.step,x.from))}</b><span>Done today</span></div><div><b>3 × ${esc(mvAmt(k,x.step,x.to))}</b><span>Next workout</span></div></div>
-      ${x.ask?askHtml:`<div class="anote small">Every set done, so next workout adds ${esc(mvAmt(k,x.step,S.inc))}. At 3 × ${esc(mvAmt(k,x.step,S.goal))} two workouts in a row, ${esc(then)}.</div>`}`);
-    if(x.hit) return card(`Step ${x.step} of ${N}`,`<div class="astats"><div><b>3 × ${esc(mvAmt(k,x.step,S.goal))}</b><span>${esc(S.label)}</span></div><div><b>${x.hits} of ${MV_HITS}</b><span>Workouts at the goal</span></div></div>
-      ${x.ask?askHtml:`<div class="anote small">${auto?`Hit it again next time and ${esc(then)}.`:'Your coach will move you up.'}</div>`}`);
+      ${x.ask?askHtml:`<div class="anote small">Every set done, so next workout adds ${esc(mvAmt(k,x.step,S.inc))}. At 3 × ${esc(mvAmt(k,x.step,S.goal))} ${MV_WORDS[mvNeed(k,x.step)]} workouts in a row, ${esc(then)}.</div>`}`);
+    if(x.hit) return card(`Step ${x.step} of ${N}`,`<div class="astats"><div><b>3 × ${esc(mvAmt(k,x.step,S.goal))}</b><span>${esc(S.label)}</span></div><div><b>${x.hits} of ${x.need}</b><span>Workouts at the goal</span></div></div>
+      ${x.ask?askHtml:`<div class="anote small">${auto?`${x.need-x.hits===1?'One more':MV_WORDS[x.need-x.hits]+' more'} at the goal without it feeling really hard and you can move up.`:'Your coach will move you up.'}</div>`}`);
     const stats=x.easy>0?`<div class="astats"><div><b>${x.real} of ${x.tgt*3}</b><span>${esc(cap1(x.main))} (${x.sets.join(', ')})</span></div><div><b>${x.easy}</b><span>${esc(x.fin||'Easier version')}</span></div></div>`
       :`<div class="astats"><div><b>3 × ${esc(mvAmt(k,x.step,x.tgt))}</b><span>Target</span></div><div><b>${esc(x.sets.join(', ')||'–')}</b><span>You did</span></div></div>`;
     return card(`Step ${x.step} of ${N}`,`${stats}${x.ask?askHtml:`<div class="anote small">Not every set reached ${esc(mvAmt(k,x.step,x.tgt))} this time. Same target next workout.</div>`}`); }).join('');
@@ -7195,7 +7217,7 @@ function mvSheet(k){ if(!mvOn(k)) return; const m=BW_MOVES[k], N=m.steps.length,
   const next=n<N?mvStepName(k,n+1).toLowerCase():null, recent=st.prev&&+st.prev===n-1&&st.movedAt&&Date.now()-new Date(st.movedAt)<3*864e5&&!coachMode;
   modal(`<div class="stack mv-sheet" style="gap:14px"><div><div class="eyebrow">${esc(m.n)} · ${grad?'regular exercise':`step ${n} of ${N}`}</div><h2 style="margin:4px 0 6px">${esc(S.label)}</h2>${bar}<div class="tiny muted">${m.steps.map(x=>esc(x.label.toLowerCase())).filter((x,i,a)=>a.indexOf(x)===i).join(' → ')}</div></div>
     <section class="card stack" style="box-shadow:none;background:var(--accent-soft);gap:6px"><b>What to do</b><div class="small">${ex&&ex.cue?esc(ex.cue)+' ':''}${grad?'Like your other exercises: add reps, then weight.':`Do 3 sets. Each set, aim for ${esc(mvTxt(k,n,r))}${S.note?', '+esc(S.note):''}.`}</div>${ex?`<button class="btn sm" data-action="exinfo" data-id="${esc(id)}" style="align-self:flex-start">▶ How to</button>`:''}</section>
-    ${grad?'':`<section class="card stack" style="box-shadow:none;background:var(--sunk);gap:6px"><b>When you move up</b><div class="small">Each workout you get every set adds ${esc(mvAmt(k,n,S.inc))}. Get ${esc(mvTxt(k,n,S.goal))} in all 3 sets, two workouts in a row. Then ${next?`you’ll switch to <b>${esc(next)}</b>`:`${esc(m.one)} become a regular exercise and you can add weight`}${st.auto===false?' when your coach moves you up':' on your own'}.</div><div class="tiny muted">This workout: 3 × ${esc(mvAmt(k,n,r))}${r>=S.goal?` · ${+st.hits||0} of ${MV_HITS} workouts at the goal`:''}</div></section>`}
+    ${grad?'':`<section class="card stack" style="box-shadow:none;background:var(--sunk);gap:6px"><b>When you move up</b><div class="small">Each workout you get every set adds ${esc(mvAmt(k,n,S.inc))}. Get ${esc(mvTxt(k,n,S.goal))} in all 3 sets, ${MV_WORDS[mvNeed(k,n)]} workouts in a row, without marking it really hard. Then ${next?`you’ll switch to <b>${esc(next)}</b>`:`${esc(m.one)} become a regular exercise and you can add weight`}${st.auto===false?' when your coach moves you up':', after the app checks you’re ready'}.</div><div class="tiny muted">This workout: 3 × ${esc(mvAmt(k,n,r))}${r>=S.goal?` · ${+st.hits||0} of ${mvNeed(k,n)} workouts at the goal`:''}</div>${mvReady(k)?mvReadyBox(k):''}</section>`}
     <details class="workout-disclosure"><summary>All ${N} steps</summary><ol class="small mv-steps">${m.steps.map((x,i)=>`<li class="${i+1===n&&!grad?'now':''}">${esc(x.label)} · ${esc(mvGoalTxt(k,i+1))}${i+1<n||grad?' ✓':''}${i+1===n&&!grad?' · now':''}</li>`).join('')}</ol></details>
     <div class="stack" style="gap:8px"><button class="btn primary block" data-action="closemodal" data-modal-initial>Done</button>${recent?`<button class="btn ghost block" data-action="mvstay" data-k="${k}">Go back to ${esc(mvStepName(k,st.prev).toLowerCase())}</button>`:''}</div></div>`); }
 const MV_WHY=[['hard','They’re just too hard for now'],['tired','I was tired or sore'],['hurt','Something hurt'],['time','I was short on time'],['other','Something else']];
@@ -7230,7 +7252,7 @@ function renderMove(){
   const rows=m.steps.map((x,i)=>{ const j=i+1, mk=j<n?'d':j===n?'c':'', id=bwStepId(k,j)||x.ids[0];
     return `<button class="row" data-action="exinfo" data-id="${id}" style="width:100%;flex-wrap:nowrap;gap:12px;padding:10px 0;background:none;border:0;${i?'border-top:1px solid var(--line);':''}color:inherit;font:inherit;text-align:left"><span class="fmark ${mk}">${mk==='d'?'✓':j}</span><span style="flex:1;min-width:0"><b${j===n?' style="color:var(--accent)"':''}>${esc(x.label)}</b><br><span class="tiny muted">${j===N?'Builds to '+esc(mvGoalTxt(k,j))+', then adding weight':'Builds to '+esc(mvGoalTxt(k,j))+', then move up'}</span></span>${j===n?'<span class="small" style="color:var(--accent);font-weight:700">Now</span>':''}<span style="color:var(--accent);font-size:var(--text-xl)" aria-hidden="true">›</span></button>`; }).join('');
   const now=last?`<section class="card stack"><div class="row between"><b>Now</b><span class="small muted">Regular exercise</span></div><p class="small muted" style="margin:0">Like your other exercises: add reps each week, then weight.</p>${ro?'':`<div class="row" style="gap:8px"><button class="btn sm" data-action="mvdown" data-k="${k}">Go back a step</button></div>`}</section>`
-    :`<section class="card stack"><div class="row between"><b>This workout: 3 × ${esc(mvAmt(k,n,r))}</b><span class="small muted">${r>=S.goal?`${+st.hits||0} of ${MV_HITS} at the goal`:`Building to ${esc(S.goal)}`}</span></div><p class="small muted" style="margin:0">Each workout you get every set adds ${esc(mvAmt(k,n,S.inc))}. ${st.auto===false?`At ${esc(mvGoalTxt(k,n))} your coach moves you up.`:`At ${esc(mvGoalTxt(k,n))} two workouts in a row, ${n<N?`you move up to ${esc(mvStepName(k,n+1).toLowerCase())}`:`${esc(m.one)} become a regular exercise`} on your own.`}</p>
+    :`<section class="card stack"><div class="row between"><b>This workout: 3 × ${esc(mvAmt(k,n,r))}</b><span class="small muted">${r>=S.goal?`${+st.hits||0} of ${mvNeed(k,n)} at the goal`:`Building to ${esc(S.goal)}`}</span></div><p class="small muted" style="margin:0">Each workout you get every set adds ${esc(mvAmt(k,n,S.inc))}. ${st.auto===false?`At ${esc(mvGoalTxt(k,n))} your coach moves you up.`:`At ${esc(mvGoalTxt(k,n))} ${MV_WORDS[mvNeed(k,n)]} workouts in a row, without marking it really hard, the app asks if you’re ready for ${n<N?esc(mvStepName(k,n+1).toLowerCase()):'adding weight'}.`}</p>${mvReady(k)?mvReadyBox(k):''}
       ${ro?'':`<div class="row" style="gap:8px">${n>1?`<button class="btn sm" data-action="mvdown" data-k="${k}">Go back a step</button>`:''}<button class="btn sm" data-action="mvup" data-k="${k}">${n<N?'Move up now':'Make it a regular exercise'}</button></div>`}</section>`;
   const warn=!mvEquipOk(k)?`<p class="small muted" style="margin:0">${esc(m.needTxt)} None in your equipment, so it’s not in your workouts. <button class="linkbtn" data-action="settingspage" data-v="places">Add equipment</button></p>`:'';
   return `<section class="stack settings-heading" style="gap:8px"><button class="btn ghost sm settings-back" data-action="mvback">‹ ${ui.mvFrom==='settings'?'Goals':'Plan'}</button><h1 tabindex="-1">${esc(m.n)}</h1><p class="small muted">${last?'In your plan · '+esc(mvStepName(k,n)):`Step ${n} of ${N} · ${esc(mvStepName(k,n))}`}</p>${warn}</section>
@@ -7292,10 +7314,11 @@ function mvAction(a,b){
     case 'mvback': ui.tab=ui.mvFrom==='settings'?'settings':'plan'; render(); window.scrollTo(0,0); return true;
     case 'mvup': if(!mvOn(k)) return true; { const st=state.moves[k], n=bwCur(k);
       if(n<BW_MOVES[k].steps.length){ st.prev=n; mvSetStep(st,n+1,k); st.movedAt=new Date().toISOString(); save(); render(); toast(`Moved up to ${mvStepName(k,bwCur(k))}`); }
-      else if(!mvGrad(k)){ st.grad=n; st.hits=0; save(); render(); toast(`${BW_MOVES[k].n} are a regular exercise now`); } } return true;
+      else if(!mvGrad(k)){ st.grad=n; st.hits=0; delete st.ready; st.movedAt=new Date().toISOString(); save(); render(); toast(`${BW_MOVES[k].n} are a regular exercise now`); } } return true;
     case 'mvdown': if(!mvOn(k)) return true; { const st=state.moves[k], n=bwCur(k); if(mvGrad(k)){ delete st.grad; st.rs=n; st.reps=mvStep(k,n).goal; st.hits=0; } else if(n>1) mvSetStep(st,n-1,k); save(); render(); toast(`Back to ${mvStepName(k,bwCur(k))}`); } return true;
     case 'mvstay': if(coachMode||!mvOn(k)) return true; { const st=state.moves[k]; if(st.prev){ mvSetStep(st,st.prev,k,mvStep(k,st.prev).goal); delete st.prev; } save(); closeModal(); render(); toast(`Staying on ${mvStepName(k,bwCur(k))}`); } return true;
     case 'mvhow': mvSheet(k); return true;
+    case 'mvnotyet': if(!mvOn(k)) return true; { const st=state.moves[k]; delete st.ready; st.hits=Math.max(0,mvNeed(k,bwCur(k))-1); save(); const box=b.closest('.mv-readybox'); if(box) box.innerHTML=`<div class="anote small">Staying on ${esc(mvStepName(k,bwCur(k)).toLowerCase())}. You’ll be asked again after your next workout at the goal.</div>`; else render(); } return true;
     case 'mvok': { const box=b.closest('.mv-ack'); if(box) box.remove(); } return true;
     case 'mvkeep': if(coachMode||!mvOn(k)) return true; state.moves[k].easyRun=0; save(); { const box=b.closest('.mv-ask'); if(box) box.innerHTML=`<div class="anote small">Staying on ${esc(mvStepName(k,bwCur(k)).toLowerCase())}.</div>`; } return true;
     case 'mvgoback': if(coachMode||!mvOn(k)) return true; ui.mvWhy={k,v:null,note:''}; mvWhySheet(); return true;
