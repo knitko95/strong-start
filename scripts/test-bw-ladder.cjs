@@ -13,13 +13,19 @@ const R=await p.evaluate(()=>{const res={};
  const old=migrate({v:6,settings:{},moves:{push:{step:8,hits:1,auto:true,v:2},pull:{step:7,auto:true,prev:6},dip:{step:2,auto:true}}});
  res.mig=[old.moves.push.step,old.moves.push.reps,!!old.moves.push.grad,old.moves.pull.step,old.moves.pull.reps,old.moves.pull.prev,old.moves.dip.step];
  state.moves={push:{step:6,rs:6,reps:6,auto:true,v:3}};newBlock();
- const run=r=>{const s=bwSlot('push');const d={sets:{[s.pk]:[0,1,2].map(()=>({r:String(r),done:true}))}};const sl={...s,cfg:{...s.cfg,mv:'push'}};return bwAfterWorkout([sl],d)[0];};
+ const run=(r,feel)=>{const s=bwSlot('push');const d={feel:{[s.pk]:feel||null},sets:{[s.pk]:[0,1,2].map(()=>({r:String(r),done:true}))}};const sl={...s,cfg:{...s.cfg,mv:'push'}};return bwAfterWorkout([sl],d)[0];};
  res.cfg=[bwSlot('push').cfg.lo,bwSlot('push').cfg.hi,bwSlot('push').cfg.sets];
+ // No added weight on a step, even if it felt easy or old data had a weight
+ state.ex['push-up']={w:5};const ps=bwSlot('push');res.w0=[target(ps).w];applyProgression(ps,[0,1,2].map(()=>({w:'0',r:'6',done:true})),'easy');res.w0.push(state.ex['push-up'].w,target(ps).w);
  res.miss=run(5);res.afterMiss=mvReps('push');
- const steps=[];for(let i=0;i<20&&!mvGrad('push');i++){const n=run(mvReps('push'));steps.push(n.up?'+'+n.to:n.grad?'grad':n.hit?'hit'+n.hits:'miss');}
- res.steps=steps;res.gradCfg=bwSlot('push').cfg.custom;
+ res.hardUp=run(6,'hard');res.afterHard=mvReps('push');
+ const steps=[];for(let i=0;i<20&&!mvReady('push');i++){const n=run(mvReps('push'),i===7?'hard':'good');steps.push(n.up?'+'+n.to:n.ready?'ready':n.hard?'hard':n.hit?'hit'+n.hits:'miss');}
+ res.steps=steps;res.stillStep=[bwCur('push'),mvGrad('push')];
+ // Not yet: asked again after the next workout at the goal
+ mvAction('mvnotyet',{dataset:{k:'push'},closest:()=>null});res.notyet=[mvReady('push'),state.moves.push.hits];const again=run(12,'good');res.again=!!again.ready;
+ mvAction('mvup',{dataset:{k:'push'},closest:()=>null});res.gradCfg=[mvGrad('push'),bwSlot('push').cfg.custom];
  // Moving up a step starts low and needs goal twice
- state.moves={push:{step:4,rs:4,reps:12,auto:true,v:3}};const a=run(12),c=run(12);res.move=[a.hit&&a.hits,c.moved,c.to,state.moves.push.step,mvReps('push')];
+ state.moves={push:{step:4,rs:4,reps:12,auto:true,v:3}};const a=run(12),c=run(12);res.move=[a.hit&&a.hits,!!c.ready,bwCur('push')];mvAction('mvup',{dataset:{k:'push'},closest:()=>null});res.move.push(bwCur('push'),mvReps('push'),mvNeed('push',5));
  // Levels
  res.lvl=[JSON.stringify(mvFromLevel('push','6.6')),JSON.stringify(mvFromLevel('pull','6.g')),JSON.stringify(mvFromLevel('dip','u'))];
  // Holds use seconds
@@ -27,15 +33,17 @@ const R=await p.evaluate(()=>{const res={};
  return res;});
 console.log(JSON.stringify(R));
 assert.deepEqual(R.mig.map(x=>x??null),[6,6,false,6,5,null,2]);
-assert.deepEqual(R.cfg,[6,6,3]);assert.equal(R.miss.hit,false);assert.equal(R.afterMiss,6);
-assert.deepEqual(R.steps,['+7','+8','+9','+10','+11','+12','hit1','grad']);assert.equal(R.gradCfg,undefined);
-assert.deepEqual(R.move,[1,true,5,5,2]);
+assert.deepEqual(R.cfg,[6,6,3]);assert.deepEqual(R.w0,[0,0,0]);assert.equal(R.miss.hit,false);assert.equal(R.afterMiss,6);
+assert.equal(R.hardUp.hard,true);assert.equal(R.afterHard,6);
+assert.deepEqual(R.steps,['+7','+8','+9','+10','+11','+12','hit1','hard','hit1','hit2','ready']);assert.deepEqual(R.stillStep,[6,false]);
+assert.deepEqual(R.notyet,[false,2]);assert.equal(R.again,true);assert.deepEqual(R.gradCfg,[true,undefined]);
+assert.deepEqual(R.move,[1,true,4,5,2,3]);
 assert.deepEqual(R.hold,[10,'3 × 30 sec']);
 // The steps sheet and summary cards render
 await p.evaluate(()=>{state.moves={push:{step:3,rs:3,reps:6,auto:true,prev:2,movedAt:new Date().toISOString(),v:3}};ui.tab='today';render();});await p.waitForTimeout(1500);
-await p.evaluate(()=>{closeModal();document.querySelector('#app').innerHTML='<section class="stack" style="padding:16px;gap:12px">'+bwRecap([{k:'push',moved:true,from:2,to:3},{k:'push',up:true,from:6,to:8,step:3,real:18,easy:0,sets:[6,6,6]}])+'</section>';});
+await p.evaluate(()=>{closeModal();document.querySelector('#app').innerHTML='<section class="stack" style="padding:16px;gap:12px">'+bwRecap([{k:'push',ready:true,step:3},{k:'push',moved:true,from:2,to:3},{k:'push',up:true,from:6,to:8,step:3,real:18,easy:0,sets:[6,6,6]}])+'</section>';});
 await p.screenshot({path:out+'/bw-recap.png'});
-await p.click('[data-action="mvhow"]');await p.getByText('When you move up').waitFor();await p.screenshot({path:out+'/bw-sheet.png'});
+await p.locator('[data-action="mvhow"]').first().click();await p.getByText('When you move up').waitFor();await p.screenshot({path:out+'/bw-sheet.png'});
 assert.ok(await p.getByText('Go back to counter push-ups').count());
 await p.evaluate(()=>{closeModal();ui.tab='move';ui.mvKey='push';ui.mvFrom='plan';render();});await p.getByText('This workout: 3 × 6').waitFor();await p.screenshot({path:out+'/bw-page.png',fullPage:true});
 assert.deepEqual(errors,[]);console.log('PASS body-weight ladder');await b.close();server.close();})().catch(e=>{console.error(e);process.exit(1);});
