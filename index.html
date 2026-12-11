@@ -1105,9 +1105,9 @@ const APP_RELEASES = [
     "date": "2026-12-09",
     "title": "Profile photos",
     "notes": [
-      "Add a profile photo from Profile & settings › Your profile. It shows next to your name in messages.",
+      "Add a profile photo during setup or from Profile & settings › Your profile. It shows next to your name in messages.",
       "Everyone is asked once to add a photo.",
-      "Coaches can tap a member's name or photo in a conversation to see their profile."
+      "Coaches can tap a member's name or photo in a conversation to see their profile: photo, details from setup, workout counts, Open their app and Check-in."
     ]
   },
   {
@@ -4798,10 +4798,10 @@ function photoAskCheck(){
   PHOTO.timer=setTimeout(()=>{PHOTO.timer=null;if(!ready())return;PHOTO.ask=false;photoSheet(true);photoUpdate({}).catch(()=>{});},1200);
 }
 function photoSheet(prompt=false){
-  PHOTO.prompt=prompt;const uid=AUTH.user&&AUTH.user.id;if(!uid)return;const has=!!PHOTO.map[uid];
+  PHOTO.prompt=prompt;const uid=AUTH.user&&AUTH.user.id;if(!uid)return;const has=!!PHOTO.map[uid],shownName=(state.setup&&state.setup.a.name)||state.settings.name||AUTH.user.email;
   modal(`<div class="stack photo-sheet" style="gap:14px"><h2>${prompt?'Add a profile photo':'Profile photo'}</h2>
     ${prompt?'<p class="small muted" style="margin:0">It shows next to your name in messages.</p>':''}
-    <div class="cm-profile-id">${photoAv(state.settings.name||AUTH.user.email,uid,'photo-lg')}</div>
+    <div class="cm-profile-id">${photoAv(shownName,uid,'photo-lg')}</div>
     <input type="file" id="photo-file" accept="image/*" hidden>
     <button class="btn primary block" data-action="photochoose" ${PHOTO.busy?'disabled':''}>${PHOTO.busy?'Saving…':has?'Choose a new photo':'Choose photo'}</button>
     ${has&&!prompt?`<button class="btn block" data-action="photoremove" ${PHOTO.busy?'disabled':''}>Remove photo</button>`:''}
@@ -4831,7 +4831,7 @@ async function photoPick(file){
   catch(e){PHOTO.busy=false;if($('#modal .photo-sheet'))photoSheet(prompt);toast('Couldn’t save your photo. Check your connection and try again.');}
 }
 async function photoAction(a){
-  if(a==='photoopen'){photoSheet(false);return;}
+  if(a==='photoopen'){if(state.setup)suReadInputs();photoSheet(false);return;}
   if(a==='photochoose'){const input=$('#photo-file');if(input&&!PHOTO.busy)input.click();return;}
   if(a==='photolater'){closeModal();return;}
   if(a==='photoremove'){if(PHOTO.busy)return;PHOTO.busy=true;photoSheet(false);
@@ -4897,11 +4897,25 @@ async function cmLoad(t,older=false){
 async function cmProfile(){
   const t=CM.thread;if(!t||!t.coach)return;cmKeepDraft();t.profile=true;
   t.person=((ui.people&&ui.people.list)||[]).find(p=>p.id===t.member)||t.person||null;cmDraw();
-  if(t.person)return;const owner=CM.owner,generation=CM.generation;
-  try{const {data,error}=await withTimeout(sb.rpc('coach_people'),12000);if(error)throw error;
-    if(!cmCurrent(owner,generation)||CM.thread!==t)return;t.person=(data||[]).find(p=>p.id===t.member)||{missing:true};
-  }catch(e){if(cmCurrent(owner,generation)&&CM.thread===t)t.person={failed:true};}
+  const owner=CM.owner,generation=CM.generation,live=()=>cmCurrent(owner,generation)&&CM.thread===t;
+  // Their profile answers (setup / Your profile), read from their saved app the same way Open their app does.
+  const details=t.details?null:withTimeout(sb.from('app_state').select('settings:state->settings').eq('user_id',t.member).maybeSingle(),12000)
+    .then(({data,error})=>{if(error)throw error;if(live())t.details=(data&&data.settings)||{none:true};},()=>{if(live())t.details={failed:true};});
+  const person=t.person?null:withTimeout(sb.rpc('coach_people'),12000)
+    .then(({data,error})=>{if(error)throw error;if(live())t.person=(data||[]).find(p=>p.id===t.member)||{missing:true};},()=>{if(live())t.person={failed:true};});
+  await Promise.all([details,person]);
   if(CM.thread===t&&t.profile)cmDraw();
+}
+function cmProfileDetails(d){
+  if(!d)return '<p class="small muted">Loading…</p>';
+  if(d.failed)return '<p class="small muted">Couldn’t load their profile. Check your connection and try again.</p>';
+  if(d.none||!Object.keys(d).length)return '<p class="small muted">They haven’t finished setup yet.</p>';
+  const list=(keys,map)=>(keys||[]).map(k=>map[k]).filter(Boolean).join(', '),n=d.flex?d.nDays:(d.days||[]).length,
+    bw=weightNumber(d.bw),gender=(GENDERS.find(g=>g[0]===d.gender)||[])[1];
+  const rows=[['Age',d.age],['Gender',gender],['Body weight',bw?`${bw} ${d.units||'lb'}`:''],['Level',LEVELS[d.level]&&LEVELS[d.level].n],
+    ['Goals',list(d.goals,Object.fromEntries(Object.entries(GOALS).map(([k,g])=>[k,g.n])))],['Focus',list(d.focus,Object.fromEntries(Object.entries(FOCUS).map(([k,f])=>[k,f[0]])))],
+    ['Workouts',n?`${n} a week${d.mins?` · ${d.mins} min`:''}`:''],['Limitations',(d.pain||[]).length?list(d.pain,Object.fromEntries(Object.entries(PAIN).map(([k,v])=>[k,v.n]))):'None']];
+  return `<section class="card stack" style="gap:6px">${rows.filter(r=>r[1]!=null&&r[1]!=='').map(([k,v])=>`<div class="row between small" style="flex-wrap:nowrap"><span class="muted">${k}</span><span style="text-align:right">${esc(String(v))}</span></div>`).join('')}</section>`;
 }
 function cmProfileDraw(t){
   const p=t.person,ok=p&&p.id;
@@ -4909,7 +4923,8 @@ function cmProfileDraw(t){
     <div class="cm-conversation"><div class="cm-profile-id">${photoAv(t.name,t.member,'photo-lg')}<h2 class="cm-name">${esc(t.name)}</h2>${ok&&p.email?`<div class="tiny muted">${esc(p.email)}</div>`:''}</div>
     ${ok?`<section class="card stack" style="gap:6px"><div class="tiny muted">Primary coach: ${esc(orgCoachName(orgMemberCoach(p.id)))}</div><div class="small">${esc(agoText(p.last_workout))}</div><div class="tiny muted">${p.workouts_7d} this week · ${p.workouts_28d} in 4 weeks · ${p.workouts_total} total</div>
       <div class="row" style="gap:8px"><button class="btn sm primary" data-action="cmprofileapp">Open their app</button><button class="btn sm" data-action="cmprofileci">Check-in</button></div></section>`
-      :`<p class="small muted">${!p?'Loading…':p.failed?'Couldn’t load their details. Check your connection and try again.':'Their app isn’t available to you.'}</p>`}</div>`,{sheetClass:'coach-thread-sheet',scrimClass:'coach-thread-scrim',beforeFocus:()=>{document.body.classList.add('coach-messaging-open');cmViewport();}});
+      :`<p class="small muted">${!p?'Loading…':p.failed?'Couldn’t load their details. Check your connection and try again.':'Their app isn’t available to you.'}</p>`}
+    ${p&&p.missing?'':cmProfileDetails(t.details)}</div>`,{sheetClass:'coach-thread-sheet',scrimClass:'coach-thread-scrim',beforeFocus:()=>{document.body.classList.add('coach-messaging-open');cmViewport();}});
   cmSettleViewport();
 }
 function cmAccessText(access){return access?.length?access.map(p=>`${p.name} (${p.role})`).join(', '):'Access details are unavailable. Refresh this conversation to check the current coaching team.';}
@@ -5717,7 +5732,7 @@ function renderSetup(){
   let b='';
   if(step==='about'){
     b=`<div><div class="eyebrow">Welcome to Strong Start</div><h1>First, a little about you</h1></div><p class="lead">${a.quickSetup?'Eight short steps to your first plan. Optional details and preferences can wait.':'Used to suggest starting weights. You can change any of this later in Settings.'}</p>
-      <label class="field2" for="su-name"><span class="flabel">First name</span><input class="in" id="su-name" value="${esc(a.name||'')}" autocomplete="given-name"></label>
+      ${photoRow(a.name)}<label class="field2" for="su-name"><span class="flabel">First name</span><input class="in" id="su-name" value="${esc(a.name||'')}" autocomplete="given-name"></label>
       ${a.quickSetup?'<details id="su-details" class="card" '+(a.aboutExpanded?'open':'')+'><summary>Add age, body weight, or gender (optional)</summary><div class="stack" style="margin-top:12px">':''}
       <div class="two"><label class="field2" for="su-age"><span class="flabel">Age <span class="tiny muted">(optional)</span></span><input class="in" id="su-age" inputmode="numeric" value="${esc(a.age||'')}"></label>
         <label class="field2" for="su-bw"><span class="flabel">Body weight <span class="tiny muted">(optional)</span></span><span class="inwrap"><input class="in" id="su-bw" inputmode="decimal" value="${esc(weightNumber(a.bw)||'')}"><span class="seg mini">${['lb','kg'].map(u=>`<button data-action="suunits" data-v="${u}" aria-pressed="${a.units===u}">${u}</button>`).join('')}</span></span></label></div>
@@ -8545,7 +8560,8 @@ function settingsCoaching(){
     <div class="row"><button class="btn" data-action="cmopen">${settingsIcon('message')} Messages</button><button class="btn primary" data-action="coachrejoin">Rejoin ${esc(c.name)}’s coaching</button></div></section>`+management;
   return `<section class="card cm-card settings-coaching stack"><div class="row between"><div class="settings-coaching-person">${cmAvatar(c.name,c.id)}<div><div class="eyebrow">Your coach</div><h2 class="cm-name">${esc(c.name)}</h2></div></div>${c.unread?`<span class="chip acc">${c.unread} new</span>`:''}</div><p class="small muted">Talk about your training, ask a question or check in.</p>${c.access?.length?`<details class="small muted"><summary>Who can access your coaching?</summary><p>${esc(cmAccessText(c.access))}</p></details>`:''}<button class="btn primary block" data-action="cmopen">${settingsIcon('message')} Message ${esc(c.name||'your coach')}</button><button class="linkbtn plan-textbtn" data-action="coachremove" style="align-self:center">Remove my coach</button></section>`+management;
 }
-function settingsProfile(){const s=state.settings,me=AUTH.user&&AUTH.access==='ok'&&!coachMode?AUTH.user.id:null;return `${me?`<section class="card row" style="flex-wrap:nowrap">${photoAv(s.name||AUTH.user.email,me)}<b class="grow">Profile photo</b><button class="btn sm" data-action="photoopen">${PHOTO.map[me]?'Change':'Add photo'}</button></section>`:''}<section class="card stack settings-fields"><label class="field2" for="set-name"><span class="flabel">First name</span><input class="in" id="set-name" value="${esc(s.name||'')}"></label><label class="field2" for="set-age"><span class="flabel">Age</span><input class="in" id="set-age" inputmode="numeric" value="${s.age??''}"></label><div><span class="flabel">Gender</span><p class="tiny muted">Used with body weight to suggest starting weights.</p>${genderSeg(s.gender||'','setgender')}</div><label class="field2" for="set-bw"><span class="flabel">Body weight (${s.units})</span><input class="in" id="set-bw" inputmode="decimal" value="${weightNumber(s.bw)??''}"></label><p class="tiny muted">Only used to suggest starting weights. Change units in App preferences.</p></section>`;}
+function photoRow(name){const me=AUTH.user&&AUTH.access==='ok'&&!coachMode?AUTH.user.id:null;return me?`<section class="card row" style="flex-wrap:nowrap">${photoAv(name||AUTH.user.email,me)}<b class="grow">Profile photo</b><button class="btn sm" data-action="photoopen">${PHOTO.map[me]?'Change':'Add photo'}</button></section>`:'';}
+function settingsProfile(){const s=state.settings;return `${photoRow(s.name)}<section class="card stack settings-fields"><label class="field2" for="set-name"><span class="flabel">First name</span><input class="in" id="set-name" value="${esc(s.name||'')}"></label><label class="field2" for="set-age"><span class="flabel">Age</span><input class="in" id="set-age" inputmode="numeric" value="${s.age??''}"></label><div><span class="flabel">Gender</span><p class="tiny muted">Used with body weight to suggest starting weights.</p>${genderSeg(s.gender||'','setgender')}</div><label class="field2" for="set-bw"><span class="flabel">Body weight (${s.units})</span><input class="in" id="set-bw" inputmode="decimal" value="${weightNumber(s.bw)??''}"></label><p class="tiny muted">Only used to suggest starting weights. Change units in App preferences.</p></section>`;}
 function settingsAccount(){
   if(DEMO_MODE)return accountCard();
   const signed=!!AUTH.user;
