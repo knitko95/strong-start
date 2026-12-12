@@ -952,9 +952,41 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 .review-track i{width:100%;border-radius:7px}
 .result-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;padding:10px 0;overflow-wrap:anywhere;border-top:1px solid var(--line)}
 .result-row:first-of-type{border:0}
-.result-row .gain,.review-highlight,.record-pace{color:var(--good);font-weight:700}
-.record-pace{text-align:center;text-wrap:balance}
-.record-pace:empty{display:none}
+.result-row .gain,.review-highlight{color:var(--good);font-weight:700}
+/* The PR cue occupies the same line as the previous set. Keep Log set still. */
+.set-reading{display:grid;align-items:center;text-align:center;line-height:20px}
+.set-reading>*{grid-area:1/1;min-width:0}
+.set-reading:has(.record-pace:empty):has(.set-comparison:empty),.record-extra:empty{display:none}
+.record-pace:not(:empty)+.set-comparison{visibility:hidden}
+.record-pace:not(:empty){display:flex;align-items:center;justify-content:center;gap:6px;font-size:var(--text-sm);font-weight:750;color:var(--ink);position:relative;isolation:isolate}
+.record-pace:not(:empty):before{content:'';position:absolute;inset:-4px 0;z-index:-1;background:var(--warn-soft);border-radius:9px}
+.record-pace svg{width:19px;height:19px;flex:none}
+.acard:has(.record-pace:not(:empty))>.asteps .fstep:before{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
+.record-extra{text-align:center;text-wrap:balance}
+.record-extra b{color:var(--ink);font-weight:650}
+.pr-celebration{position:fixed;z-index:24;left:50%;top:min(var(--pr-limit,212px),clamp(100px,21svh,212px));transform:translateX(-50%);width:min(342px,calc(100% - 32px));display:flex;align-items:center;gap:12px;padding:13px 14px 13px 10px;border:1px solid var(--gold);border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 10px 32px #30170426,0 2px 7px #30170412;pointer-events:none}
+.pr-celebration .pr-title{font:600 var(--title-md)/1.12 var(--display);letter-spacing:-.4px}
+.pr-combo{font-size:var(--text-base);font-weight:700;margin:3px 0}
+.pr-medal{display:grid;place-items:center;position:relative;flex:none;width:64px;height:64px;border-radius:50%;background:var(--warn-soft);box-shadow:inset 0 0 0 2px var(--surface),0 0 0 1px var(--gold)}
+.pr-medal>svg{width:46px;height:46px}
+.pr-medal i{position:absolute;width:7px;height:7px;background:var(--gold);transform:rotate(var(--ray)) translateY(-35px) rotate(45deg);border-radius:2px}
+.pr-medal i:nth-child(even){border-radius:50%;height:5px;width:5px;background:var(--accent)}
+@media(max-width:359px){
+ .pr-celebration{gap:10px;padding:10px}
+ .pr-medal{width:52px;height:52px}.pr-medal>svg{width:39px;height:39px}
+ .pr-celebration .pr-title{font-size:var(--title-sm)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .pr-celebration{animation:pr-arrive 2.35s both}
+ .pr-medal>svg{animation:pr-lift .62s .06s both}
+ .pr-medal i{animation:pr-sparks .8s .22s both}
+ .pr-medal i:nth-child(even){animation-delay:.29s}
+ .pr-medal:after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold);animation:pr-ring .68s .24s both}
+ @keyframes pr-arrive{0%{transform:translate(-50%,10px) scale(.92);opacity:0}10%{transform:translate(-50%,-2px) scale(1.02);opacity:1}16%,88%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-9px);opacity:0}}
+ @keyframes pr-lift{0%{transform:scale(.35) rotate(-14deg)}48%{transform:translateY(-4px) scale(1.15) rotate(6deg)}74%{transform:rotate(-3deg)}100%{transform:none}}
+ @keyframes pr-sparks{0%{opacity:0;transform:rotate(var(--ray)) translateY(-13px) scale(0)}32%{opacity:1;transform:rotate(var(--ray)) translateY(-35px) rotate(45deg)}100%{opacity:0;transform:rotate(var(--ray)) translateY(-46px) rotate(120deg) scale(.3)}}
+ @keyframes pr-ring{from{transform:scale(.7);opacity:0}30%{opacity:1}to{transform:scale(1.5);opacity:0}}
+}
 .review-more summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--accent);font-weight:600}
 .review-wins{padding:12px 16px;background:var(--good-soft);border-radius:18px;overflow-wrap:anywhere}
 .review-wins .result-row:last-child{padding-bottom:0}
@@ -1182,6 +1214,14 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.48.1",
+    "date": "2026-12-12",
+    "title": "See a personal record in reach",
+    "notes": [
+      "A trophy beside your set shows when the numbers would beat your personal record. Log the set for a brief celebration, then finish the workout to confirm the record."
+    ]
+  },
   {
     "version": "0.48.0",
     "date": "2026-12-12",
@@ -7474,7 +7514,7 @@ function renderFocus(){
   if(X.rampPk===s.pk && doneN(d,s.pk)===0 && (d.rampDone||0) < X.warm.filter(x=>x.ramp&&!x.prepSkipped).length) return renderRamp(d,s,X,`Exercise ${gi+1} of ${gs.length}`);
   // exercise screen
   const sets=d.sets[s.pk], k=sets.findIndex(x=>!x.done), kk=Number.isInteger(st.i)&&sets[st.i]?st.i:k<0?sets.length-1:k; setDefaults(d,s,tg,kk);
-  const cur=sets[kk],lastTxt=workoutSetHint(tg,kk,each), wuN=X.rampPk===s.pk&&(d.rampDone||0)>0&&d.rampDone<99?X.warm.filter(x=>x.ramp&&!x.prepSkipped).length:0;
+  const cur=sets[kk],record=setRecord(d,s,kk),lastTxt=workoutSetHint(tg,kk,each), wuN=X.rampPk===s.pk&&(d.rampDone||0)>0&&d.rampDone<99?X.warm.filter(x=>x.ramp&&!x.prepSkipped).length:0;
   const label = `Exercise ${gi+1} of ${gs.length}`;
   const secs = tg.unit==='sec', goal = (load?`${tg.lo}–${tg.hi} ${tg.unit}`:`${tg.r} ${tg.unit}`)+per;
   return `<div class="focus demo-first">${fTop(d,slots,label)}
@@ -7482,12 +7522,15 @@ function renderFocus(){
     ${workoutHero(ex,s.pk)}
     <section class="card acard"><div class="ach"><b>Set ${kk+1+wuN}${pair?String.fromCharCode(65+pair.moves.findIndex(move=>move.pk===s.pk)):''} <span>of ${sets.length+wuN}</span></b><span class="goal">${goal}</span></div>
       <div class="asteps">${load?stepper(s.pk,kk,'w',cur.w,(ex.mode==='B'?'+':'')+state.settings.units+each,'Weight'):''}${stepper(s.pk,kk,'r',cur.r,secs?'sec':'',secs?'Seconds':cur.e!==undefined&&finOf(s,tg)?cap1(finOf(s,tg).main):'Reps')}</div>
-      ${lastTxt?`<div class="tiny muted" style="text-align:center">${esc(lastTxt)}</div>`:''}
+      <div class="set-reading tiny">
+        <div class="record-pace" id="record-pace" role="status" aria-atomic="true">${recordCue(record)}</div>
+        <div class="set-comparison muted" data-last="${esc(lastTxt)}">${esc(lastTxt||record?.baseline||'')}</div>
+      </div>
       ${finBlock(d,s,tg,kk,load)}
       ${workoutPath(d,slots,s,fWuPath(d,X,s))}
     <div class="ffoot"><div class="afoot">${moreBtn}
-      <button class="btn primary fbig" data-action="fdone" data-pk="${s.pk}" data-i="${kk}">${cur.done?'Save changes':'Log set'}</button>
-    </div><div class="record-pace tiny" role="status">${esc(recordHint(d,s,kk))}</div>${pair?'':upNext(kk)}</div></section></div>`;
+      <button class="btn primary fbig" data-action="fdone" aria-describedby="record-pace" data-pk="${s.pk}" data-i="${kk}">${cur.done?'Save changes':'Log set'}</button>
+    </div><div class="record-extra tiny muted">${recordExtra(record,lastTxt)}</div>${pair?'':upNext(kk)}</div></section></div>`;
 }
 function flistSheet(){
   const d=state.draft, slots=dSlots(), gs=fGroups(slots), st=d.step||{};
@@ -7854,7 +7897,10 @@ function fAction(a,b){
           ['pk','i','f','dir','ramp'].every(k=>el.dataset[k]===b.dataset[k]));
         button?.focus({preventScroll:true});
         const status=document.getElementById('set-status');
-        if(status)status.textContent=f==='w'?fmtW(+s.w):s[f]+' '+(f==='e'?'reps':tg.unit);
+        if(status){
+          const amount=f==='w'?fmtW(+s.w):s[f]+' '+(f==='e'?'reps':tg.unit);
+          status.textContent=amount+(document.querySelector('.record-pace')?.textContent?' · Personal record in reach':'');
+        }
       }
       return true; }
     case 'ffinon': { const row=(d.sets[b.dataset.pk]||[])[+b.dataset.i]; if(!row) return true; row.e=''; if(d.finOff) delete d.finOff[b.dataset.pk]; save(); render(); return true; }
@@ -7909,9 +7955,13 @@ function fAction(a,b){
         d.step=n>=0?{ph:'ex',pk:slots[n].pk}:{ph:'exdone',pk:s.pk};
         save(); fLogRender('Changes saved.'); return true;
       }
-      if(arr[i] && !arr[i].done){ setDefaults(d,s,tg,i); if(!setHas(arr[i])){ toast('Enter how many reps you did'); return true; } delete d.pathCurrent;fClearTimer();lockShape(d); arr[i].done=true; USAGE.capture('set_logged');
-        // carry weight forward to the next open set if they changed it
-        const nx=arr.find(x=>!x.done); if(nx && usesLoad(tg.ex) && nx.w!==arr[i].w) nx.w=arr[i].w; }
+      if(!arr[i])return true;
+      setDefaults(d,s,tg,i);
+      if(!setHas(arr[i])){ toast('Enter how many reps you did'); return true; }
+      const record=setRecord(d,s,i);
+      delete d.pathCurrent;fClearTimer();lockShape(d); arr[i].done=true; USAGE.capture('set_logged');
+      // carry weight forward to the next open set if they changed it
+      const nx=arr.find(x=>!x.done); if(nx && usesLoad(tg.ex) && nx.w!==arr[i].w) nx.w=arr[i].w;
       const grp=fGroups(slots).find(g=>g.includes(idx)), nIn=pickInGroup(d,slots,grp);
       // In a pair, the first move goes straight to its partner; if the partner has no sets left, it rests like any other move
       if(nIn>=0){ const rest = tg.ssFirst && slots[nIn].pk!==s.pk ? 0 : s.cfg.rest;
@@ -7922,9 +7972,9 @@ function fAction(a,b){
         const n=nextGroupStart(d,slots,idx);
         if(state.settings.betweenTimer!==false){ const r=recovery(s); fRest(r.sec,{label:'Recover', tip:'', next:n>=0?EX[slots[n].id].n:'Cool-down'}); }
       }
-      const aboveBest=recordHint(d,s,i);
-      save(); fLogRender(`Set ${i+1} saved.${d.step.ph==='rest'?' Rest for '+d.step.tTot+' seconds.':''}`);
-      if(aboveBest)toast('Set above your best. Finish the workout to count it.');
+      const message=record?.combo?` Personal record set, ${record.combo}. Finish the workout to count it.`:'';
+      save(); fLogRender(`Set ${i+1} saved.${d.step.ph==='rest'?' Rest for '+d.step.tTot+' seconds.':''}${message}`);
+      if(record?.combo)celebrateSet(record);
       return true; }
     case 'fready': fClearTimer(); delete d.pathCurrent;d.step.ph='ex'; delete d.step.tEnd; delete d.step.i; save(); fLogRender('Ready for the next set.'); return true;
     case 'fnext': fClearTimer(); fAdvanceFromRest(d); save(); render(); window.scrollTo(0,0); return true;
@@ -10785,17 +10835,75 @@ function metricText(p,units=state.settings.units){
 function improved(p,prior,units=state.settings.units){
   return prior>0&&p.v-prior>(p.kind==='load'?0.02:0)&&metricText(p,units)!==metricText({...p,v:prior},units);
 }
-function recordHint(d,s,i){
-  if(d.light||isStepGoal(s)||s.limited||coachMode)return '';
-  const sets=d.sets[s.pk],cur=sets[i],plan=isTimed(EX[s.id],s.cfg)?'sec':'reps';
-  const measure=rows=>historyMetric({ex:s.id,plan,sets:rows},{units:state.settings.units});
+// The same cup marks the live target and the brief set celebration.
+function prCup(){
+  return `<svg viewBox="0 0 48 48" fill="none" aria-hidden="true">
+    <path d="M13 11H5c0 9 3 14 12 14m18-14h8c0 9-3 14-12 14" stroke="#a76110" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M21 28h6v7l6 4v2H15v-2l6-4z" fill="#cf8014"/>
+    <path d="M10 6h28l-2 12c-1 7-6 13-12 13S13 25 12 18z" fill="#eda722" stroke="#a76110" stroke-width="1.5"/>
+    <path d="M12 7h19c-1 12-4 20-12 20-4-2-6-8-7-20" fill="#ffd765"/>
+    <path d="m24 11 2.3 4.5 5 .7-3.7 3.5.9 5L24 22.3l-4.5 2.4.9-5-3.7-3.5 5-.7z" fill="#fff9dd"/>
+    <rect x="8.5" y="4" width="31" height="4.5" rx="2.2" fill="#ffcf57" stroke="#a76110" stroke-width="1.4"/>
+    <rect x="13" y="38" width="22" height="5" rx="2" fill="#804517"/><path d="M17 39.5h14" stroke="#fbd476" stroke-width="2" stroke-linecap="round"/>
+  </svg>`;
+}
+// Use the recap's measurement and precision. A second qualifying set has to
+// improve on the first one too, even if the lifter swaps back to this exercise.
+function setRecord(d,s,i){
+  const cur=d.sets[s.pk]?.[i];
+  if(!cur||cur.done||d.light||isStepGoal(s)||s.limited||coachMode)return null;
+  const series=trainingReview()?.series.get(s.id);
+  if(!series)return null;
+  const plan=isTimed(EX[s.id],s.cfg)?'sec':'reps';
+  const measure=sets=>historyMetric({ex:s.id,plan,sets},{units:state.settings.units});
   const p=measure([cur]);
-  if(!p)return '';
-  const prior=trainingReview()?.series.get(s.id)?.kinds.get(p.kind)?.best;
-  if(!improved(p,prior))return '';
-  const logged=measure(sets.filter((row,j)=>j!==i&&row.done));
-  if(logged&&p.v<=logged.v)return '';
-  return `Personal best in reach · ${p.kind==='load'?'Est. max ':''}${metricText(p)}`;
+  if(!p)return null;
+  const prior=series.kinds.get(p.kind)?.best;
+  if(!prior)return null;
+  const logged=d.sets[s.pk].filter(row=>row.done);
+  for(const other of [...Object.values(d.startedSlots||{}),...(d.completedSwaps||[])]){
+    if(other.pk!==s.pk&&other.id===s.id)logged.push(...(d.sets[other.pk]||[]).filter(row=>row.done));
+  }
+  const previous=measure(logged);
+  // A missing load can leave earlier sets unscored. Use the same combined
+  // check as the recap so mixed body-weight and weighted sets stay excluded.
+  if(logged.length&&!previous&&!measure([...logged,cur]))return null;
+  const best=Math.max(prior,previous?.v||0),before=metricText({...p,v:best});
+  const label=historyMetricLabel(p.kind);
+  const baseline=`${label} to beat · ${before}`;
+  if(!improved(p,best))return {baseline};
+  const combo=p.kind==='load'?`${fmtW(cur.w)} × ${+cur.r}`:metricText(p);
+  return {baseline,combo,detail:`${label} · ${before} → ${metricText(p)}`};
+}
+function recordCue(record){
+  return record?.combo?prCup()+`<span>${esc(record.combo)} would be a PR</span>`:'';
+}
+function recordExtra(record,last){
+  return record?.combo?`<b>${esc(record.detail)}</b>${last?'<br>'+esc(last):''}`:'';
+}
+function refreshRecordCue(card,record){
+  const cue=card?.querySelector('.record-pace');
+  if(!cue)return;
+  const last=card.querySelector('.set-comparison');
+  cue.innerHTML=recordCue(record);
+  last.textContent=last.dataset.last||record?.baseline||'';
+  card.querySelector('.record-extra').innerHTML=recordExtra(record,last.dataset.last);
+}
+function celebrateSet(record){
+  // Stay inside this workout view. Navigating or opening the next set
+  // removes the effect without delaying rest, focus or another action.
+  const host=document.querySelector('#app .focus');
+  if(!host||!storageOk)return;
+  const el=document.createElement('div');
+  el.className='pr-celebration';
+  el.setAttribute('aria-hidden','true');
+  el.innerHTML=`<div class="pr-medal">${prCup()}${Array.from({length:8},(_,i)=>`<i style="--ray:${i*45}deg"></i>`).join('')}</div>
+    <div><div class="pr-title">Personal record!</div><div class="pr-combo num">${esc(record.combo)}</div>
+    <div class="tiny muted">Finish the workout to count it.</div></div>`;
+  host.append(el);
+  const timer=host.querySelector('.atimer');
+  if(timer)el.style.setProperty('--pr-limit',Math.max(8,timer.getBoundingClientRect().top-el.offsetHeight-10)+'px');
+  setTimeout(()=>el.remove(),2400);
 }
 function milestone(n){
   return n===1?'First workout complete':[5,10,25].includes(n)||n>0&&n%50===0?`${n} workouts complete`:'';
@@ -12181,8 +12289,7 @@ document.addEventListener('input', e=>{
   if(t.id==='histquery'){const start=t.selectionStart,end=t.selectionEnd;ui.histQuery=t.value;render();const input=$('#histquery');input?.focus({preventScroll:true});if(input&&start!=null)input.setSelectionRange(start,end);return;}
   if(t.id==='au-email'){ AUTH.email=t.value; return; } if(t.id==='au-pw'){ AUTH.pw=t.value; return; }
   if(t.dataset.f && state.draft){ const slot=dSlots().find(x=>x.pk===t.dataset.pk); if(!slot) return; const s=t.dataset.ramp?rampSet(state.draft,slot,+t.dataset.i):state.draft.sets[t.dataset.pk][+t.dataset.i]; s[t.dataset.f]=t.value.replace(/[^0-9.]/g,'');
-    const hint=t.closest?.('.acard')?.querySelector('.record-pace');
-    if(hint&&!t.dataset.ramp)hint.textContent=recordHint(state.draft,slot,+t.dataset.i);
+    if(!t.dataset.ramp&&ui.tab==='workout')refreshRecordCue(t.closest?.('.acard'),setRecord(state.draft,slot,+t.dataset.i));
     save(); return; }
   if(t.id==='swapq'&&ui.swap){ui.swap.q=t.value;ui.swap.limit=12;const pos=t.selectionStart;renderSwapPicker();const n=$('#swapq');n.focus();if(pos!=null)n.setSelectionRange(pos,pos);return;}
   if(t.id==='libq'){ ui.libQ=t.value; const pos=t.selectionStart; render(); const n=$('#libq'); n.focus(); n.setSelectionRange(pos,pos); }

@@ -260,7 +260,9 @@ In **Progress**, compare the last two eligible workouts for up to three recent e
 
 Open **Next targets** after saving to see the original prescription and the reason for each suggestion. An increase needs all prescribed sets at a consistent weight. Different weights give a repeat target based on the lightest one. Choosing **Too heavy** after an exercise prevents an increase. After a suggested increase, **Keep** lets you repeat the weight you used. Find the saved targets in **Progress → Plan & progression** for that session.
 
-On the test app, **Personal best in reach** means your current numbers beat your best comparable completed workout. Loaded lifts use estimated max, holds use seconds and rep-based movements use the best rep count. Finish the workout to confirm a new best. Ties and first attempts set no record. The recap also celebrates your first workout, then 5, 10, 25 and each multiple of 50 completed workouts.
+On the test app, a gold trophy below the weight and reps tells you when the numbers would beat your personal record (PR). Change either number to see the cue update. Loaded lifts use estimated max, holds use seconds and rep-based movements use the best rep count. The comparison below **Log set** shows the previous and projected values.
+
+Tap **Log set** to see a brief trophy animation while your workout continues. Reduced motion shows a still trophy. Finish the workout to confirm your record in the recap. First attempts, ties and edits skip the celebration. A later set must also beat your best set in this workout. The recap celebrates your first completed workout, then 5, 10, 25 and each multiple of 50.
 
 If your best set holds steady for four recent workouts, **Next targets** may suggest adding one rep to one set within your existing range. This step keeps the weight the same. Hard efforts, short sessions and mixed weights keep their usual guidance.
 
