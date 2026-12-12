@@ -18,7 +18,7 @@ const tests=[
   'program-transition', 'progress-trend', 'recovery-restart', 'remove-superset',
   'rest-advance', 'rest-chimes', 'settings-navigation', 'setup-progress',
   'setup-settings', 'sign-in-methods', 'style-consistency', 'sync-browser',
-  'today-muscles', 'today-previews', 'today-workout', 'training-targets',
+  'today-muscles', 'today-previews', 'today-workout', 'training-review', 'training-targets',
   'warmup-timeline', 'workout-layout', 'workout-logging', 'workout-order',
   'workout-previews',
 ];
