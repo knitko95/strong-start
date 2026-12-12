@@ -175,7 +175,38 @@ main{padding-top:16px;display:flex;flex-direction:column;gap:16px}
 .history-context summary{cursor:pointer;min-height:36px;padding-top:8px;color:var(--accent);font-size:var(--text-xs)}
 .history-context p{margin:8px 0;overflow-wrap:anywhere}
 svg text{fill:var(--muted);font-family:var(--body);font-size:var(--text-2xs)}
-.history-score{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}.history-score strong{font-size:38px;line-height:1.2;font-variant-numeric:tabular-nums}.history-change{color:var(--accent);font-size:var(--text-md);font-weight:600}
+.progress-card{min-width:0}
+.progress-card .history-tabs{width:100%}
+.trend{min-width:0;display:grid;gap:8px}
+.trend-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 10px}
+.trend-head h3{font:700 var(--text-md)/1.4 var(--body);overflow-wrap:anywhere}
+.trend time,.trend-meta,.trend-dates{color:var(--muted);font-size:var(--text-sm);line-height:1.4}
+.history-score{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.history-score strong{font:400 clamp(40px,12vw,52px)/1.05 var(--display);letter-spacing:-.02em;overflow-wrap:anywhere}
+.history-score strong small{font:600 var(--text-lg) var(--body);color:var(--muted);letter-spacing:0}
+.history-change{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;color:var(--muted);font-size:var(--text-sm)}
+.history-change b{background:var(--accent-soft);color:var(--accent);border-radius:999px;padding:5px 10px;font:700 var(--text-md)/1.3 var(--body)}
+.trend-chart{position:relative;min-width:0;margin-top:2px;border-radius:8px}
+.trend-chart svg{display:block;width:100%;height:auto}
+.trend-chart text{font:500 13px var(--body);font-variant-numeric:tabular-nums}
+.trend-dates{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:2px 3% 0 12%;font-size:var(--text-xs)}
+.trend-hint{font-size:var(--text-2xs);text-align:center}
+@media(max-width:360px){.trend-hint{display:none}}
+/* The native range supplies touch and keyboard controls. The SVG supplies its visible marker. */
+.trend-chart input[type=range]{position:absolute;top:0;left:12.5%;width:83.75%;height:100%;margin:0;padding:0;border:0;cursor:ew-resize;opacity:0;touch-action:pan-y pinch-zoom}
+.trend-chart:has(input:focus-visible){outline:3px solid var(--accent);outline-offset:3px}
+.trend-meta{margin:0}
+.trend-steps{display:flex;gap:6px;margin:2px 0}
+.trend-steps i{flex:1;background:var(--line);height:5px;border-radius:4px}
+.trend-steps .filled{background:var(--accent)}
+.trend-start{margin:0;font-size:var(--text-sm);color:var(--muted)}
+@media(max-width:360px){
+ .progress-card{padding:12px}
+ .progress-card .history-tabs>button{padding-inline:3px}
+ .history-score{gap:6px 10px}
+ .history-change{max-width:110px}
+ .trend-head h3{font-size:var(--text-sm)}
+}
 .history-breakdown{border-top:1px solid var(--line);padding-top:4px}.history-breakdown summary{color:var(--accent);cursor:pointer;min-height:44px;display:flex;align-items:center;font-size:var(--text-sm);font-weight:600}
 .history-breakdown summary::before{content:'▸';margin-right:6px}.history-breakdown[open]>summary::before{content:'▾'}
 .history-score-link{display:flex;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:14px 0;border:0;border-top:1px solid var(--line);background:transparent;color:var(--ink);font:13px var(--body);cursor:pointer}.history-score-link span{flex:none;color:var(--accent)}
@@ -1135,6 +1166,15 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.47.0",
+    "date": "2026-12-12",
+    "title": "See your progress over time",
+    "notes": [
+      "Track a single exercise from your second comparable workout. Your progress score appears once an exercise has four.",
+      "Tap or drag along the line to see earlier results. Your latest exercise comparisons are still below the chart."
+    ]
+  },
   {
     "version": "0.46.1",
     "date": "2026-12-12",
@@ -6142,7 +6182,49 @@ function historyProgress(groups,area){
   return {eligible,points,score:points.at(-1).v};
 }
 function historySwitch(items,selected,action,label){return `<div class="history-tabs" aria-label="${label}">${items.map(([id,name])=>`<button data-action="${action}" data-id="${id}" aria-pressed="${id===selected}">${name}</button>`).join('')}</div>`;}
-// Compare individual completed sessions before the four-session score is available.
+// The score keeps its four-workout rule. Before that, show one real exercise in its own units.
+function historyTrend(groups,area,p){
+  if(p.score!=null)return {name:'Progress score',unit:'',base:100,points:p.points};
+  const available=groups.filter(g=>g.points.length&&(area==='overall'||g.area===area));
+  // Prefer a line over a single result. Never pick the exercise with the biggest gain.
+  const g=available.sort((a,b)=>Number(b.points.length>1)-Number(a.points.length>1)
+    ||+b.points.at(-1).d- +a.points.at(-1).d||b.points.length-a.points.length||a.name.localeCompare(b.name))[0];
+  if(!g)return null;
+  const kind=g.points.at(-1).kind, unit=kind==='load'?state.settings.units:kind==='time'?'sec':'reps';
+  const points=g.points.map(p=>({d:p.d,v:historyDisplayValue(p)}));
+  return {name:g.name,metric:historyMetricLabel(kind),unit,base:points[0].v,points};
+}
+function historyMetricLabel(kind){return kind==='load'?'Estimated max':kind==='time'?'Best hold':'Best set';}
+function historyDisplayValue(p){return p.kind==='load'?p.v*(kgU()?1:1/0.45359237):p.v;}
+function historyTrendReadout(d,v,base,unit){
+  const date=new Date(d).toLocaleDateString([],{month:'short',day:'numeric',year:'numeric'});
+  const value=unit?String(+v.toFixed(1)):v.toFixed(1);
+  const delta=+((v/base-1)*100).toFixed(1),arrow=delta>0?'↑':delta<0?'↓':'→';
+  const change=arrow+' '+Math.abs(delta).toFixed(1)+'%';
+  const comparison=unit?'vs. first result':'from baseline';
+  const description=delta>0?'up':delta<0?'down':'unchanged';
+  return {date,value,change,comparison,spoken:`${date}, ${value} ${unit}, ${description} ${Math.abs(delta)}% ${comparison}`};
+}
+function historyTrendPanel(groups,area,p){
+  const trend=historyTrend(groups,area,p);
+  if(!trend){
+    const scope=area==='overall'?'an exercise':area==='upper'?'an upper body exercise':'a lower body exercise';
+    return `<h3>Building your baseline</h3><p class="trend-start">Track ${scope} in two completed workouts to see its trend. Four comparable workouts unlock your progress score.</p>`;
+  }
+  const {name,metric,unit,base,points}=trend, latest=points.at(-1);
+  const label=unit?name+' · '+metric:name, reading=historyTrendReadout(latest.d,latest.v,base,unit);
+  const n=p.eligible.length;
+  return `<div class="trend">
+    <div class="trend-head"><h3>${esc(label)}</h3><time datetime="${latest.d.toISOString()}">${reading.date}</time></div>
+    <div class="history-score"><strong><span>${reading.value}</span>${unit?` <small>${esc(unit)}</small>`:''}</strong>
+      ${!unit||points.length>1?`<span class="history-change"><b>${reading.change}</b> ${reading.comparison}</span>`:''}</div>
+    ${points.length>1?historyProgressChart(trend,reading):''}
+    ${unit?`<div><div class="trend-steps" aria-hidden="true">${[1,2,3,4].map(i=>`<i class="${i<=points.length?'filled':''}"></i>`).join('')}</div>
+      <p class="trend-meta">${points.length} of 4 workouts toward your score${points.length===1?'. Repeat this exercise to see what changed.':''}</p></div>`:
+      `<p class="trend-meta">Baseline 100 · ${n} tracked exercise${n===1?'':'s'}${p.totalPoints>points.length?' · Selected points shown':''}</p>`}
+  </div>`;
+}
+// Preserve the latest comparisons alongside the graph.
 // IndexedDB keeps the two exact latest values separately from chart sampling.
 function historyRecentChanges(groups,area){
   const rows=groups.filter(g=>area==='overall'||area===g.area)
@@ -6152,8 +6234,8 @@ function historyRecentChanges(groups,area){
   const when=p=>new Date(p.d).toLocaleDateString([],{month:'short',day:'numeric'});
   return `<div class="stack recent-changes"><b>Last two comparable workouts</b>
     ${rows.map(({g,p:[a,b]})=>{
-      const label=b.kind==='load'?'Estimated max':b.kind==='time'?'Best hold':'Best set';
-      const value=p=>p.kind==='load'?fmtW(Math.round(p.v*(kgU()?1:1/0.45359237)*10)/10):p.v+(p.kind==='time'?' sec':' reps');
+      const label=historyMetricLabel(b.kind);
+      const value=p=>p.kind==='load'?fmtW(Math.round(historyDisplayValue(p)*10)/10):p.v+(p.kind==='time'?' sec':' reps');
       return `<button class="history-score-link" data-action="histreveal" data-id="${esc(g.id)}"><span><b>${esc(g.name)}</b>
         <small class="tiny muted">${label} · ${when(a)} to ${when(b)}</small></span><span>${esc(value(a))} → ${esc(value(b))} ›</span></button>`;
     }).join('')}</div>`;
@@ -6161,18 +6243,61 @@ function historyRecentChanges(groups,area){
 function historyProgressCard(groups){
   if(PAGE.active&&PAGE.error)return '<section class="card" role="alert"><h3>Progress unavailable</h3><p>Your saved history has been kept. Close other app tabs and retry.</p><button class="btn sm" data-action="histrefresh">Retry history</button></section>';
   if(PAGE.active&&PAGE.flight)return '<section class="card" role="status"><h3>Updating progress…</h3><p>Checking your complete saved history.</p></section>';
-  const area=ui.histArea||'overall',p=historyProgress(groups,area),change=p.score==null?null:p.score-100;
+  const area=ui.histArea||'overall',p=historyProgress(groups,area);
   const scored=p.eligible.map(g=>`<button class="history-score-link" data-action="histreveal" data-id="${esc(g.id)}">${esc(g.name)}<span>${g.ratio>=1?'+':''}${((g.ratio-1)*100).toFixed(1)}% ›</span></button>`).join('');
-  return `<section class="card stack"><h3>Your exercise progress</h3>${historySwitch([['overall','Overall'],['upper','Upper body'],['lower','Lower body']],area,'histarea','Progress area')}
-    ${p.score==null?`<div><h2>Building your baseline</h2><p class="small muted">${historyCount()?'An exercise needs four comparable completed sessions before it contributes to this score.':'Finish your first workout to start your progress history.'}</p></div>`:`<div><div class="history-score"><strong>${p.score.toFixed(1)}</strong><span class="history-change">${change>0?'↑':change<0?'↓':'→'} ${Math.abs(change).toFixed(1)}% ${change<0?'below':'from'} baseline</span></div><p class="tiny muted">Personal progress index · Starting point: 100</p></div>${historyProgressChart(p.points)}${PAGE.active&&p.totalPoints>p.points.length?'<p class="tiny muted">The chart shows selected points from your complete progress history.</p>':''}<p class="tiny muted">Based on ${p.eligible.length} tracked exercise${p.eligible.length===1?'':'s'} · Compared with your own starting results.</p>`}
+  return `<section class="card stack progress-card" aria-label="Your exercise progress">
+    ${historySwitch([['overall','Overall'],['upper','Upper body'],['lower','Lower body']],area,'histarea','Progress area')}
+    ${historyTrendPanel(groups,area,p)}
     ${historyRecentChanges(groups,area)}
-    <details class="history-breakdown"><summary>Exercises behind this score</summary><p class="small muted">Each exercise has equal weight. Its baseline is the median of its first two comparable completed sessions; recent performance is the median of its latest three. Loaded lifts use estimated strength, reps-only moves use best reps, and timed holds use seconds. This tracks exercise performance, not overall fitness.</p><p class="tiny muted">Partial sessions, assisted moves, added-weight bodyweight sets, loaded holds and loaded sets over 30 reps do not contribute. Core and mixed movements appear in Overall and the All exercise filter. Adding or deleting history can change the contributing exercises and the graph.</p>${scored||'<p class="small muted">No exercises have enough comparable history here yet.</p>'}</details></section>`;
+    <details class="history-breakdown"><summary>${p.score==null?'How your score works':'Exercises behind this score'}</summary>
+      <p class="small muted">Each exercise counts equally after four comparable workouts. Your first two results set a baseline of 100. We compare that with the middle value of your latest three. A score of 110 means you’re 10% above your baseline.</p>
+      <p class="small muted">We use estimated strength for loaded lifts, best reps for rep-based exercises and seconds for holds. Overall includes core and mixed movements. New qualifying exercises and changes to history can move the line.</p>
+      <p class="tiny muted">Partial sessions, assisted moves, added-weight bodyweight sets, loaded holds and loaded sets over 30 reps stay out of the score.</p>${scored}</details></section>`;
 }
-function historyProgressChart(points){
-  const W=320,H=155,L=34,R=10,T=12,B=26,vs=points.map(p=>p.v),lo=Math.min(100,...vs)-3,hi=Math.max(100,...vs)+3;
-  const x=i=>points.length===1?(L+W-R)/2:L+i*(W-L-R)/(points.length-1),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
-  const line=points.map((p,i)=>`${i?'L':'M'}${x(i)},${y(p.v)}`).join(' '),date=d=>d.toLocaleDateString([],{month:'short',day:'numeric',year:'2-digit'});
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Personal exercise progress over time, latest score ${points.at(-1).v.toFixed(1)}"><title>${points.map(p=>`${date(p.d)}: ${p.v.toFixed(1)}`).join('; ')}</title>${[lo,100,hi].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" ${v===100?'stroke-dasharray="4 4"':''}/><text x="${L-5}" y="${y(v)+4}" text-anchor="end">${Math.round(v)}</text>`).join('')}<path d="${line} L${x(points.length-1)},${H-B} L${x(0)},${H-B} Z" fill="var(--accent)" opacity=".08"/><path d="${line}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>${points.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="${i===points.length-1?4:2.5}" fill="var(--accent)"><title>${date(p.d)}: ${p.v.toFixed(1)}</title></circle>`).join('')}<text x="${L}" y="${H-5}">${date(points[0].d)}</text>${points.length>1?`<text x="${W-R}" y="${H-5}" text-anchor="end">${date(points.at(-1).d)}</text>`:''}</svg>`;
+function historyProgressChart({name,points,base,unit,metric},reading){
+  // Space completed observations equally. Keep the reference and the full observed range in view.
+  const vs=points.map(p=>p.v), min=Math.min(base,...vs), max=Math.max(base,...vs);
+  const raw=Math.max((max-min)/3,unit?1:2.5), power=10**Math.floor(Math.log10(raw));
+  const step=[1,2,2.5,5,10].find(s=>s*power>=raw)*power, anchor=unit?0:100;
+  const lo=Math.max(0,anchor+step*Math.floor((min-anchor)/step-.15));
+  const hi=anchor+step*Math.ceil((max-anchor)/step+.15);
+  const last=points.length-1, x=i=>40+i*268/last, y=v=>10+138*(hi-v)/(hi-lo);
+  const coords=points.map((p,i)=>`${x(i).toFixed(2)},${y(p.v).toFixed(2)}`).join(' ');
+  const ticks=[];
+  for(let v=hi;v>=lo;v-=step){
+    const ref=!unit&&v===100;
+    ticks.push(`<line x1="40" x2="308" y1="${y(v)}" y2="${y(v)}" stroke="${ref?'var(--muted)':'var(--line)'}" ${ref?'stroke-dasharray="4 4"':''}/>
+      <text x="32" y="${y(v)+4}" text-anchor="end">${v>=10000?+(v/1000).toFixed(1)+'k':v}</text>`);
+  }
+  const date=p=>p.d.toLocaleDateString([],{month:'short',day:'numeric',...(points[0].d.getFullYear()!==points[last].d.getFullYear()?{year:'2-digit'}:{})});
+  return `<div>
+    <div class="trend-chart">
+      <svg viewBox="0 0 320 160" aria-hidden="true">
+        <defs><linearGradient id="progress-wash" x1="0" x2="0" y1="0" y2="1"><stop stop-color="var(--accent)" stop-opacity=".23"/><stop offset="1" stop-color="var(--accent)" stop-opacity=".015"/></linearGradient></defs>
+        ${ticks.join('')}
+        <polygon points="40,148 ${coords} 308,148" fill="url(#progress-wash)"/>
+        <polyline points="${coords}" fill="none" stroke="var(--accent)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+        ${points.length<=12?points.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="3" fill="var(--accent)"/>`).join(''):''}
+        <g class="trend-marker" transform="translate(308 ${y(vs[last])})">
+          <circle r="11" fill="var(--accent)" opacity=".16"/><circle r="6" stroke="var(--surface)" stroke-width="2.5" fill="var(--accent)"/>
+        </g>
+      </svg>
+      <input type="range" min="0" max="${last}" value="${last}" step="1" aria-label="${esc(metric?name+' '+metric:name)} by workout" aria-valuetext="${esc(reading.spoken)}" data-base="${base}" data-unit="${esc(unit)}" data-trend="${JSON.stringify(points.map(p=>[+p.d,+p.v]))}">
+    </div>
+    <div class="trend-dates"><span>${date(points[0])}</span><span class="trend-hint" aria-hidden="true">↔ Drag to explore</span><span>${date(points[last])}</span></div>
+  </div>`;
+}
+// Scrubbing is read-only, including in a coach preview. Leave form focus and scroll in place.
+function inspectHistoryTrend(input){
+  const panel=input.closest('.trend'), i=input.valueAsNumber;
+  const [d,v]=(input.trendPoints??=JSON.parse(input.dataset.trend))[i];
+  const {date,value,change,spoken}=historyTrendReadout(d,v,+input.dataset.base,input.dataset.unit);
+  const point=panel.querySelector('polyline').points.getItem(i);
+  panel.querySelector('.trend-marker').setAttribute('transform',`translate(${point.x} ${point.y})`);
+  panel.querySelector('.history-score strong span').textContent=value;
+  panel.querySelector('.history-change b').textContent=change;
+  const time=panel.querySelector('time');time.textContent=date;time.dateTime=new Date(d).toISOString();
+  input.setAttribute('aria-valuetext',spoken);
 }
 function historyExerciseGroup(g,i){
   if(PAGE.active)return pagedExerciseGroup(g,i);
@@ -11712,6 +11837,7 @@ document.addEventListener('click', async e=>{
 document.addEventListener('submit', e=>{ const f=e.target.closest('[data-authform]'); if(!f) return; e.preventDefault(); authSubmit(f.dataset.authform); });
 document.addEventListener('input', e=>{
   const t=e.target;
+  if(t.matches?.('.trend-chart input[data-trend]'))return inspectHistoryTrend(t);
   if(coachMode && !['libq','lpq','swapq','histquery'].includes(t.id)) return;
   if(t.id==='histquery'){const start=t.selectionStart,end=t.selectionEnd;ui.histQuery=t.value;render();const input=$('#histquery');input?.focus({preventScroll:true});if(input&&start!=null)input.setSelectionRange(start,end);return;}
   if(t.id==='au-email'){ AUTH.email=t.value; return; } if(t.id==='au-pw'){ AUTH.pw=t.value; return; }
