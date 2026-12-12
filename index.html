@@ -1102,6 +1102,17 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.44.2",
+    "date": "2026-12-12",
+    "title": "More reliable recovery days and coach updates",
+    "notes": [
+      "Rest-day recovery follows the preview. Restarting week one now advances through the workout order.",
+      "Coach activity summaries stay separate from private notes. A warning appears if another tab changed the notes.",
+      "Discarding coach edits clears them from the next update. Pending changes can be reviewed before sending a conflicting edit.",
+      "Saved check-ins stay available until Done. Replies and Mark done leave unseen messages open."
+    ]
+  },
+  {
     "version": "0.44.1",
     "date": "2026-12-12",
     "title": "More reliable workout saves and coach edits",
@@ -3039,7 +3050,20 @@ function mergePageState(base,local,remote){
 function createHistoryStore(name){return new DeviceStore(name,{fact:historyFact,same:sameSync,signature:syncKey,normalize:(l,unit)=>normalizeLogs([copySync(l)],unit||'lb')[0],merge:mergePageState});}
 function historyCount(){return PAGE.active?PAGE.summary?.count||0:logs.length;}
 function hasBlockHistory(n){return PAGE.active?PAGE.summary?.blockN===n&&PAGE.summary.hasBlock:logs.some(l=>l.block===n);}
-function historyContext(){return {block:state.block,blockLen:PROGRAM.blockLen,keys:weekKeys(),units:state.settings.units,now:Date.now()};}
+// Restarts retain the block number, history and working weights. Old backups
+// can store the boundary as an ISO date instead of epoch milliseconds.
+function cycleStart(){
+  const value=state.block?.sequenceResetAt;
+  return Number.isFinite(Number(value))?Number(value):Date.parse(value||'')||0;
+}
+function inCycle(l){ const start=cycleStart(); return l.block===state.block?.n&&(!start||Date.parse(l.completedAt||l.date)>start); }
+function cycleSummary(){
+  // A save refreshes the IndexedDB summary asynchronously. Never display the
+  // old cycle's recommendation or progress while the new one is being read.
+  const s=PAGE.summary;
+  return s&&s.blockN===state.block?.n&&s.cycleStart===cycleStart()?s:null;
+}
+function historyContext(){return {block:state.block,cycleStart:cycleStart(),blockLen:PROGRAM.blockLen,keys:weekKeys(),units:state.settings.units,now:Date.now()};}
 async function refreshHistory(draw=true){
   if(!PAGE.active||!PAGE.store)return;
   if(PAGE.flight){await PAGE.flight;return refreshHistory(draw);}
@@ -3449,7 +3473,7 @@ function isTimed(ex,cfg){ return ex.mode==='T' || cfg.unit==='sec'; }
 function range(ex,cfg){ if(cfg.custom) return [cfg.lo,cfg.hi]; return (ex.mode==='T' && cfg.unit!=='sec') ? [20,30] : [cfg.lo,cfg.hi]; }
 function usesLoad(ex){ return ex.mode==='L' || ex.mode==='B'; }
 
-function target(slot){
+function target(slot,light=LIGHT_RECOVERY(state.draft)){
   const ex=EX[slot.id], cfg=slot.cfg, st=state.ex[slot.id]||{}, [lo,hi]=range(ex,cfg);
   const unit = isTimed(ex,cfg)?'sec':'reps';
   const ssFirst = cfg.ssLen && cfg.ssPos < cfg.ssLen-1;
@@ -3457,7 +3481,7 @@ function target(slot){
   // Body-weight steps stay at body weight until the last step is finished (owner decision Dec 11, 2026).
   if(cfg.mv&&cfg.custom&&ex.mode==='B'){ t.w=0; t.sug=null; }
   if(usesLoad(ex) && t.w==null){ t.sug = suggestW(ex,cfg); }
-  if(LIGHT_RECOVERY(state.draft)&&usesLoad(ex)){ const w0=t.w??t.sug; if(w0!=null&&+w0>0){ const lw=snap(ex,(kgU()?+w0*2.2046:+w0)*0.6); t.usual=w0; t.w=+lw<+w0?lw:+w0; } t.hi=t.lo; }
+  if(light&&usesLoad(ex)){ const w0=t.w??t.sug; if(w0!=null&&+w0>0){ const lw=snap(ex,(kgU()?+w0*2.2046:+w0)*0.6); t.usual=w0; t.w=+lw<+w0?lw:+w0; } t.hi=t.lo; }
   if(!usesLoad(ex)){ t.r = slot.startReps ?? (ex.mode==='P' ? lo : (cfg.mv&&cfg.custom ? lo : (st.r || lo))); }
   return t;
 }
@@ -3559,27 +3583,25 @@ function weekNum(){ if(!state.block) return 1; const s=new Date(state.block.star
 function weekMode(){ return splitN(); }
 function rirFor(w){ const L=RIR[PROGRAM.blockLen]||RIR[5]; return L[Math.min(w,L.length)-1]; }
 function weekLogs(w){
-  if(PAGE.active)return (PAGE.summary?.weeks||[]).filter(l=>l.week===w).sort((a,b)=>b.ms-a.ms);
-  const done=logs.filter(l=>l.block===state.block.n && l.week===w && l.status!=='partial');
+  if(PAGE.active)return (cycleSummary()?.weeks||[]).filter(l=>l.week===w).sort((a,b)=>b.ms-a.ms);
+  const done=logs.filter(l=>inCycle(l) && l.week===w && l.status!=='partial');
   return done.filter((l,i)=>done.findIndex(x=>x.key===l.key)===i);
 }
 // Follow completed history across weeks. Older logs count as completions;
 // new optional orderAdvanced metadata keeps repeats/out-of-order sessions from
 // moving the recommendation. Reordering uses the successor in the current order.
 function nextWorkoutKey(){
-  if(PAGE.active){const keys=weekKeys(),n=PAGE.summary?.blockN===state.block?.n?PAGE.summary?.next:null;return n?keys[(keys.indexOf(n.key)+1)%keys.length]:keys[0];}
+  if(PAGE.active){const keys=weekKeys(),n=cycleSummary()?.next;return n?keys[(keys.indexOf(n.key)+1)%keys.length]:keys[0];}
   const keys=weekKeys(); if(!state.block || !keys.length) return keys[0];
-  const finished=logs.filter(l=>l.block===state.block.n && l.status!=='partial'
-    && l.orderAdvanced!==false && keys.includes(l.key)
-    && (!state.block.sequenceResetAt || new Date(l.completedAt||l.date).getTime()>state.block.sequenceResetAt))
+  const finished=logs.filter(l=>inCycle(l) && l.status!=='partial'
+    && l.orderAdvanced!==false && keys.includes(l.key))
     .slice().sort((a,b)=>new Date(b.completedAt||b.date)-new Date(a.completedAt||a.date));
   return finished.length ? keys[(keys.indexOf(finished[0].key)+1)%keys.length] : keys[0];
 }
 function nextTrainingDate(){
   const today=dayStart(new Date()), ds=trainDays();
   // After finishing today, suggest the next selected day. Training early stays optional.
-  const doneToday=PAGE.active?!!PAGE.summary?.today:logs.some(l=>l.block===state.block.n && l.status!=='partial'
-    && dayStart(new Date(l.completedAt||l.date)).getTime()===today.getTime());
+  const doneToday=!!todayCompletedWorkout();
   for(let offset=doneToday?1:0;offset<=7;offset++){
     const date=new Date(today); date.setDate(date.getDate()+offset);
     if(ds.includes(date.getDay())) return date;
@@ -4674,6 +4696,7 @@ async function openPerson(id,name){
   try{ fClearTimer(); }catch(e){}
   coachMode={own:{state:JSON.parse(JSON.stringify(state)), logs:JSON.parse(JSON.stringify(logs))}, name, uid:id, rev:st.data.revision==null?null:String(st.data.revision)};
   state=migrate(st.data.state); coachMode.base=JSON.parse(JSON.stringify(state)); logs=normalizeLogs((lg.data||[]).map(r=>r.data),state.settings.units); ui.tab='today'; render(); setSync('coach'); window.scrollTo(0,0); toast(`Viewing ${name}’s app`); coachLookOpen(coachMode);
+  readCoachPlanStatus(coachMode);
 }
 async function openPagedPerson(id,name){
   const owner=AUTH.user?.id,generation=ORG.generation;
@@ -4699,6 +4722,7 @@ async function openPagedPerson(id,name){
     try{fClearTimer();}catch{}
     coachMode={own,name,uid:id,temporary,rev:head.revision==null?null:String(head.revision)};state=migrate(copySync(head.state));coachMode.base=copySync(state);PAGE.scope++;PAGE.store=temporary;PAGE.flight=null;PAGE.sig=null;PAGE.summary=null;PAGE.view={before:null,exercise:null};
     await loadHistoryPage(null,null,false);await refreshHistory(false);ui.tab='today';render();setSync();window.scrollTo(0,0);toast(`Viewing ${name}’s app`);coachLookOpen(coachMode);
+    readCoachPlanStatus(coachMode);
   }catch(e){try{temporary.db?.close();indexedDB.deleteDatabase(temporary.name+'_indexed');}catch{}toast('Couldn’t open their app. Check your connection and try again.');}
 }
 function exitPagedPerson(silent=false){
@@ -4737,32 +4761,55 @@ function coachRenameSave(k,reset){
 }
 // Plain-language list of what this coach changed since opening the member's app.
 function coachChanges(){
-  const b=coachMode?coachMode.base:selfEditOn()&&SELF.base; if(!b||!b.block||!state.block) return [];
-  const out=[], s=state.settings, o=b.settings||{}, cur=JSON.stringify;
-  const with_=(st,fn)=>{ const keep=state; state=st; try{ return fn(); } finally{ state=keep; } };
-  const sched=st=>with_(st,()=>`${nDays()} workouts a week${isFlex()?' (any days)':' · '+trainDays().map(d=>DAYN[d]).join(', ')}`);
-  const split=st=>with_(st,()=>splitLabel());
-  if(sched(b)!==sched(state)) out.push('Schedule: '+sched(state));
-  if(split(b)!==split(state)) out.push('Split: '+split(state));
-  if((o.mins||45)!==(s.mins||45)) out.push(`Workouts: ${s.mins||45} minutes`);
-  if(cur((o.order||{})[splitId()]||null)!==cur((s.order||{})[splitId()]||null)) out.push('New workout order');
-  const keys=new Set([...Object.keys(b.names||{}),...Object.keys(state.names||{})]);
-  keys.forEach(k=>{ const was=(b.names||{})[k]||tplDefaultName(k), now=(state.names||{})[k]||tplDefaultName(k); if(was!==now) out.push(`“${was}” is now “${now}”`); });
-  let sw=0; Object.keys(state.block.plan).forEach(pk=>{ const a=b.block.plan[pk], c=state.block.plan[pk]; if(a!==c&&EX[a]&&EX[c]){ sw++; if(sw<=5) out.push(`${EX[a].n} → ${EX[c].n}`); } });
-  if(sw>5) out.push(`${sw-5} more exercise swaps`);
-  const adjN=new Set([...Object.keys(b.adj||{}),...Object.keys(state.adj||{})].filter(k=>cur((b.adj||{})[k]||null)!==cur((state.adj||{})[k]||null))).size;
-  if(adjN) out.push(`New sets, reps or rest for ${adjN} exercise${adjN>1?'s':''}`);
-  if(o.level!==s.level) out.push('Level: '+LEVELS[lvl()].n);
-  if(JSON.stringify(o.focus||[])!==JSON.stringify(s.focus||[])) out.push('Focus: '+focusLabel());
-  if(cardioCoachKey(o)!==cardioCoachKey(s)) out.push(cAfterOf(s)?`Cardio after lifting: ${cAfterOf(s)} min (${cStyleLabel(s.cardio&&s.cardio.style)})`:'Cardio after lifting: off');
-  if(!!o.planOpen!==!!s.planOpen) out.push(s.planOpen?'Plan editing turned on':'Plan editing turned off');
-  if(JSON.stringify(b.light||null)!==JSON.stringify(state.light||null)){ const L=state.light; out.push(L&&ltYmd(new Date())<=L.end?`Light stretch: ${LIGHT_KINDS[L.kind].tag} until ${ltFmt(L.end)}`:'Light stretch ended'); }
-  if(s.rest&&JSON.stringify([(o.rest||{}).kind||null,(o.rest||{}).days||[]])!==JSON.stringify([s.rest.kind,s.rest.days||[]])){ const rk=REST_KINDS.find(x=>x[0]===s.rest.kind); out.push('Rest days: '+(s.rest.kind==='none'?'just rest':rk[1]+' on '+[1,2,3,4,5,6,0].filter(d=>s.rest.days.includes(d)).map(d=>DAYN[d]).join(', '))); }
-  out.push(...mvCoachChanges(b));
-  out.push(...workoutEditChanges(b));
-  const sg=new Set([...Object.keys(b.sugg||{}),...Object.keys(state.sugg||{})]);
-  sg.forEach(id=>{ if(!EX[id]) return; const was=(b.sugg||{})[id], now=suggOf(id); if(cur(was||null)===cur((state.sugg||{})[id]||null)) return;
-    out.push(now?`Suggested weight for ${EX[id].n}: ${weightNumber(now.w)} ${now.u}`:`No suggested weight for ${EX[id].n}`); });
+  const b=coachMode?coachMode.base:selfEditOn()&&SELF.base; if(!b?.block||!state.block) return [];
+  const patch=coachPlanPatch(b), out=[], cur=JSON.stringify;
+  const diffKeys=(prev,next)=>Object.keys({...prev,...next}).filter(k=>cur(prev?.[k]??null)!==cur(next?.[k]??null));
+  if(patch.sched){
+    const sc=patch.sched;
+    if('days' in sc||'flex' in sc||'nDays' in sc) out.push('Schedule: '+nDays()+' workouts a week'+(isFlex()?' (any days)':' · '+trainDays().map(d=>DAYN[d]).join(', ')));
+    if('split' in sc||'dayTypes' in sc) out.push('Split: '+splitLabel());
+    if('mins' in sc) out.push('Workouts: '+sc.mins+' minutes');
+    if(sc.order) out.push('New workout order');
+  }
+  if(patch.names){
+    for(const k of diffKeys(b.names,patch.names)){
+      const was=b.names?.[k]||tplDefaultName(k), now=patch.names[k]||tplDefaultName(k);
+      out.push('“'+was+'” is now “'+now+'”');
+    }
+  }
+  if(patch.plan||patch.orig){
+    let sw=0;
+    for(const pk of diffKeys(b.block.plan,state.block.plan)){
+      const a=EX[b.block.plan[pk]],c=EX[state.block.plan[pk]];
+      if(a&&c){ sw++; if(sw<=5) out.push(a.n+' → '+c.n); }
+    }
+    if(sw>5) out.push((sw-5)+' more exercise swaps');
+    if(!sw) out.push('Updated exercise selections');
+  }
+  if(patch.adj){
+    const n=diffKeys(b.adj,patch.adj).length;
+    if(n) out.push('New sets, reps or rest for '+n+' exercise'+(n>1?'s':''));
+  }
+  if(patch.level) out.push('Level: '+LEVELS[lvl()].n);
+  if(patch.focus) out.push('Focus: '+focusLabel());
+  if(patch.cardio) out.push(patch.cardio.after?'Cardio after lifting: '+patch.cardio.after+' min ('+cStyleLabel(patch.cardio.style)+')':'Cardio after lifting: off');
+  if('open' in patch) out.push(patch.open?'Plan editing turned on':'Plan editing turned off');
+  if('light' in patch){ const L=patch.light; out.push(L&&ltYmd(new Date())<=L.end?'Light stretch: '+LIGHT_KINDS[L.kind].tag+' until '+ltFmt(L.end):'Light stretch ended'); }
+  if(patch.rest){
+    const r=patch.rest, rk=REST_KINDS.find(x=>x[0]===r.kind);
+    out.push('Rest days: '+(r.kind==='none'?'just rest':rk[1]+' on '+[1,2,3,4,5,6,0].filter(d=>r.days.includes(d)).map(d=>DAYN[d]).join(', ')));
+  }
+  if(patch.moves) out.push(...mvCoachChanges(b,patch.moves));
+  if(patch.order||patch.custom){
+    const edits=workoutEditChanges(b);
+    out.push(...(edits.length?edits:['Updated workout exercises or order']));
+  }
+  if(patch.sugg){
+    for(const id of diffKeys(b.sugg,patch.sugg)){
+      const now=suggOf(id),name=EX[id]?.n||'exercise';
+      out.push(now?'Suggested weight for '+name+': '+weightNumber(now.w)+' '+now.u:'No suggested weight for '+name);
+    }
+  }
   return out;
 }
 // Moves removed, added, reordered or paired in each workout, compared with an earlier copy of the state.
@@ -4788,29 +4835,98 @@ function workoutEditChanges(b){
   }
   return out;
 }
+// The queue is authoritative. A preview can outlive a member’s workout or another
+// coach’s send, so recheck before review and let the server guard the final write.
+function coachPlanStatus(cm){
+  if(cm.planReview) return cm.planReview;
+  if(cm.planPending>0) return cm.planPending+' pending update'+(cm.planPending===1?'':'s')+'. Changes apply when they sync after their workout.';
+  if(cm.planApplied) return 'Last plan update applied.';
+  if(cm.planPending===0) return 'No plan updates pending.';
+  return cm.planUnavailable?'Couldn’t check pending updates.':'Changes apply on sync after any workout in progress.';
+}
+async function readCoachPlanStatus(cm){
+  if(!cm) return;
+  const owner=AUTH.user?.id,generation=ORG.generation,token=cm.statusRequest=(cm.statusRequest||0)+1;
+  const current=()=>coachMode===cm&&token===cm.statusRequest&&AUTH.coach&&orgCurrent(owner,generation);
+  if(!current()||!sb) return;
+  try{
+    const rows=await sb.from('plan_updates').select('id',{head:true,count:'exact'}).eq('user_id',cm.uid).is('applied_at',null);
+    if(!current()) return;
+    if(rows.error||!Number.isInteger(rows.count)) throw Error('Pending updates unavailable');
+    cm.planPending=rows.count; cm.planUnavailable=false;
+    if(!rows.count){
+      const last=await sb.from('plan_updates').select('applied_at').eq('user_id',cm.uid).order('id',{ascending:false}).limit(1);
+      if(!current()) return;
+      cm.planApplied=!!last.data?.[0]?.applied_at;
+    }
+  }catch{ if(!current()) return; cm.planUnavailable=true; cm.planPending=null; cm.planApplied=false; }
+  document.querySelectorAll('[data-coach-plan-status]').forEach(el=>el.textContent=coachPlanStatus(cm));
+}
+function coachPlanConflict(conflicts){
+  if(conflicts.includes('revision')) return 'Needs review. This member’s plan has changed. Reopen their app and review your changes before sending again.';
+  const names={names:'workout names',sched:'schedule',order:'exercise order',custom:'workout exercises',sugg:'weight suggestions',focus:'focus',level:'level',cardio:'cardio',rest:'rest days',light:'light activity',moves:'body-weight moves',open:'plan editing',adj:'exercise targets',plan:'exercise choices',orig:'exercise choices'};
+  const fields=[...new Set(conflicts.map(key=>names[String(key).split('.')[0]]||'the plan'))].join(', ');
+  return 'Needs review. A pending update already changes '+fields+'. Undo the overlapping change or wait for the member to sync, then reopen their app.';
+}
 function coachSendSheet(leaving){
   const ch=coachChanges(); coachMode.leaving=!!leaving;
+  if(coachMode.sendReview?.code!==planCode()) coachMode.planReview='';
   modal(`<div><div class="eyebrow">${leaving?'You have unsent changes':'Done editing'}</div><h2>Send changes to ${esc(coachMode.name)}${leaving?'?':''}</h2></div>
     <div class="stack" style="gap:4px"><b class="small">What’s changing</b>${ch.length?`<ul class="small" style="margin:0;padding-left:18px">${ch.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="small muted" style="margin:0">No plan changes. You can still send a note.</p>'}</div>
     <label class="field2" for="sendnote"><span class="flabel">Note to ${esc(coachMode.name)} <span class="tiny muted">(optional)</span></span><textarea id="sendnote" style="font-family:var(--body);font-size:var(--text-md);min-height:80px"></textarea></label>
-    <p class="tiny muted" style="margin:0">${esc(coachMode.name)} gets your note and this list as a message. Changes apply the next time they open the app, after any workout in progress. Working weights stay theirs.</p>
+    <p class="tiny muted" style="margin:0">${esc(coachMode.name)} gets your note and this list as a message. Working weights stay theirs.</p>
+    <div class="tiny muted" data-coach-plan-status>${esc(coachPlanStatus(coachMode))}</div>
+    <div class="small" role="alert" hidden id="coach-send-error"></div>
     <button class="btn primary block" data-action="coachsend">${leaving?'Send and leave':'Send changes'}</button>
     <div class="row between"><button class="linkbtn plan-textbtn" data-action="closemodal">Keep editing</button><button class="linkbtn plan-textbtn coach-discard" data-action="coachdiscard">${leaving?'Discard and leave':'Discard all changes'}</button></div>`);
+  const cm=coachMode, field=$('#sendnote');
+  field.value=cm.planNote||'';
+  field.addEventListener('input',()=>{if(coachMode===cm) cm.planNote=field.value;});
+  cm.sendReview={owner:AUTH.user?.id,generation:ORG.generation,member:cm.uid,changes:ch,code:planCode(),button:$('#modal [data-action=coachsend]')};
+  readCoachPlanStatus(coachMode);
 }
 async function coachSend(){
-  const n=$('#sendnote'), typed=n?n.value.trim():'', ch=coachChanges();
-  if(!typed&&!ch.length){ toast('Nothing to send yet'); return; }
-  state.coach={note:[typed, ch.length?'What changed:\n'+ch.map(x=>'• '+x).join('\n'):''].filter(Boolean).join('\n\n').slice(0,3900)};
-  const {error}=await sb.from('plan_updates').insert({user_id:coachMode.uid, update:JSON.parse(planCode())});
-  if(error){ toast('Couldn’t send. Check your connection and try again.'); return; }
-  const leaving=coachMode.leaving;
-  // What the coach just sent becomes the starting point for the next "since you last looked".
-  // Their saved app still shows the old values until the update applies; remember those so they aren't reported as the member's own changes.
-  { const sent=coachLookSnap(), was=coachLookFlat(coachLookSnapOf(coachMode.base)), now=coachLookFlat(sent), pend={};
-    Object.keys({...was,...now}).forEach(k=>{ if(was[k]!==now[k]) pend[k]=was[k]===undefined?null:was[k]; });
-    sb.rpc('coach_private',{p_action:'seen',p_member:coachMode.uid,p_body:{seen:{...sent,rev:coachMode.rev,pend}}}).then(()=>{},()=>{}); }
-  coachMode.base=JSON.parse(JSON.stringify(state)); coachMode.edit={undo:[],redo:[],last:null,on:false}; closeModal();
-  toast(`Sent. It applies the next time ${coachMode.name} opens the app.`);
+  const cm=coachMode, review=cm?.sendReview;
+  if(!review||cm.sending||review.member!==cm.uid||!review.button?.isConnected) return;
+  const current=()=>coachMode===cm&&AUTH.coach&&orgCurrent(review.owner,review.generation);
+  const errorText=$('#coach-send-error'), field=$('#sendnote');
+  const warn=text=>{ if(errorText?.isConnected){errorText.textContent=text;errorText.hidden=false;} else toast(text); };
+  if(!current()||cm.rev==null||planCode()!==review.code){ warn('The plan changed. Reopen the member’s app and review your changes.'); return; }
+  const typed=field.value.trim(), ch=review.changes;
+  if(!typed&&!ch.length){ warn('Nothing to send yet'); return; }
+  const note=[typed, ch.length?'What changed:\n'+ch.map(x=>'• '+x).join('\n'):''].filter(Boolean).join('\n\n');
+  if(note.length>3900){warn('The note and changes are too long. Shorten your note or send fewer changes.');return;}
+  const code=planCode(note);
+  if(cm.retryPlan?.code!==code) cm.retryPlan={code,id:crypto.randomUUID()};
+  const sent=copySync(state), before=cm.base, leaving=cm.leaving;
+  cm.sending=true; field.readOnly=true; review.button.disabled=true; errorText.hidden=true;
+  let result;
+  try{
+    const {data,error}=await sb.rpc('queue_coach_plan',{p_member:cm.uid,p_revision:cm.rev,p_request:cm.retryPlan.id,p_update:JSON.parse(code)});
+    if(!current()) return;
+    if(error||!data) throw Error('Could not confirm queue');
+    if(Array.isArray(data.conflict)){
+      cm.statusRequest=(cm.statusRequest||0)+1;
+      cm.planPending=data.pending;
+      cm.planReview=coachPlanConflict(data.conflict);
+      warn(cm.planReview);
+      document.querySelectorAll('#app [data-coach-plan-status]').forEach(el=>el.textContent=cm.planReview);
+      return;
+    }
+    if(data.ok!==true) throw Error('Could not confirm queue');
+    result=data;
+  }catch{ if(current()) warn('Send not confirmed. Check your connection and retry to confirm this update.'); return; }
+  finally{ cm.sending=false;field.readOnly=false;review.button.disabled=false; }
+  cm.statusRequest=(cm.statusRequest||0)+1;
+  cm.planReview='';cm.planPending=result.pending;cm.planApplied=result.applied;
+  cm.retryPlan=null;cm.sendReview=null;cm.planNote='';
+  // Keep the pending comparison separate from the member’s own edits.
+  const snap=coachLookSnapOf(sent), was=coachLookFlat(coachLookSnapOf(before)), now=coachLookFlat(snap), pend={};
+  Object.keys({...was,...now}).forEach(k=>{ if(was[k]!==now[k]) pend[k]=was[k]===undefined?null:was[k]; });
+  sb.rpc('coach_private',{p_action:'seen',p_member:cm.uid,p_body:{seen:{...snap,rev:cm.rev,pend}}}).then(()=>{},()=>{});
+  cm.base=sent; cm.edit={undo:[],redo:[],last:null,on:false};
+  if(review.button.isConnected) closeModal();
+  toast(result.applied?'Already applied.':'Sent. Pending until the member syncs after their workout.');
   if(leaving) coachLeave(); else render();
 }
 function coachLeave(){ const fb=document.createElement('button'); fb.dataset.action='coachexit'; fb.dataset.force='1'; fb.hidden=true; document.body.appendChild(fb); fb.click(); fb.remove(); }
@@ -5083,7 +5199,26 @@ function cmClose(){
   window.scrollTo(lock.x,lock.y);
 }
 function cmGrow(){const box=$('#cm-text');if(box){box.style.height='44px';box.style.height=Math.min(120,box.scrollHeight)+'px';}}
-function cmThrough(t){return t.through||t.messages.filter(m=>m.sender_id!==CM.owner).reduce((max,m)=>BigInt(m.id)>BigInt(max)?m.id:max,'0');}
+// The RPC's through is the newest incoming ID on the server, even for a peek
+// or an older page. Only a member bubble shown in this conversation may move
+// a coach's resolution boundary. Another coach's message never qualifies.
+function cmTrackViewed(t){
+  if(!t?.coach||CM.thread!==t||t.profile||!cmLiveVisible()||(t.viewedThrough&&t.viewedThrough===t.through))return;
+  const el=$('#cm-conversation');if(!el)return;
+  const view=el.getBoundingClientRect(), bubbles=el.querySelectorAll('[data-message-id]');
+  for(let i=bubbles.length-1;i>=0;i--){
+    const m=t.messages[i];
+    if(!m||m.sender_id!==t.member||String(m.id)!==bubbles[i].dataset.messageId)continue;
+    const end=bubbles[i].getBoundingClientRect().bottom;
+    if(end<=view.top)break;
+    if(end<=view.bottom+1&&BigInt(m.id)>BigInt(t.viewedThrough||'0'))t.viewedThrough=String(m.id);
+  }
+}
+function cmThrough(t){
+  if(!t.coach)return t.through||'0';
+  cmTrackViewed(t);
+  return t.viewedThrough||'0';
+}
 async function cmOpen(member=null,name='',logId=null){
   if(!AUTH.user||coachMode||!sb)return;
   if(CM.owner!==AUTH.user.id)cmReset(AUTH.user.id);
@@ -5157,6 +5292,7 @@ function cmDraw(bottom=false){
       <div id="cm-done-host">${t.coach&&needs?'<div class="cm-done"><button class="btn sm ghost" data-action="cmdone">Mark done without replying</button></div>':''}</div></footer>`,{sheetClass:'coach-thread-sheet',scrimClass:'coach-thread-scrim',beforeFocus:()=>{document.body.classList.add('coach-messaging-open');cmViewport();cmGrow();}});
   cmSettleViewport();cmLiveStart();cmLiveStatus();cmNewButton();
   const conversation=$('#cm-conversation');conversation.scrollTop=bottom?conversation.scrollHeight:scroll||0;
+  cmTrackViewed(t);
   if(selection&&document.activeElement===$('#cm-text'))$('#cm-text').setSelectionRange(...selection);
 }
 function cmLockPage(){
@@ -5193,15 +5329,22 @@ function cmViewport(){
   document.documentElement.style.setProperty('--cm-sheet-top',(top-scrim.getBoundingClientRect().top+gap)+'px');
   document.documentElement.style.setProperty('--cm-sheet-height',Math.max(1,height-gap)+'px');
 }
+async function cmAfterAction(t){
+  if(!t.coach||(!t.newCount&&cmNearBottom()))return cmLoad(t);
+  // Keep scrollback and the unread marker instead of opening the latest page.
+  cmDraw();
+  if(CM.live&&cmLiveCurrent(CM.live))await cmLiveThread(t,CM.live);
+}
 async function cmSend(){
   const t=CM.thread;if(!t||t.busy||t.draft.sending)return;cmKeepDraft();const message=t.draft.text.trim();if(!message){$('#cm-text').focus();return;}
   const owner=CM.owner,generation=CM.generation;
-  t.draft.clientId=t.draft.clientId||crypto.randomUUID();const id=t.draft.clientId;
-  const body={message,tag:t.draft.tag||null,client_id:id,through:cmThrough(t),workout:t.draft.workout};t.busy=true;t.draft.sending=true;t.err='';cmDraw();
+  if(!t.draft.clientId){t.draft.clientId=crypto.randomUUID();t.draft.replyThrough=cmThrough(t);}
+  const id=t.draft.clientId;
+  const body={message,tag:t.draft.tag||null,client_id:id,through:t.draft.replyThrough,workout:t.draft.workout};t.busy=true;t.draft.sending=true;t.err='';cmDraw();
   try{await cmRpc('send',t.member,body);if(!cmCurrent(owner,generation))return;
     if(t.draft.clientId===id){t.draft.text='';t.draft.tag='';t.draft.tagsOpen=false;t.draft.clientId=null;}
     CM.drafts[t.member]=t.draft;t.busy=false;t.draft.sending=false;
-    const active=CM.thread;if(active&&active.member===t.member&&active.draft===t.draft){active.busy=false;await cmLoad(active);}cmRefresh();
+    const active=CM.thread;if(active&&active.member===t.member&&active.draft===t.draft){active.busy=false;await cmAfterAction(active);}cmRefresh();
   }catch(e){if(cmCurrent(owner,generation)){t.busy=false;t.draft.sending=false;const active=CM.thread;if(active&&active.member===t.member&&active.draft===t.draft){active.busy=false;active.err='Couldn’t confirm send. Your message is kept here. Retry to send it once.';cmDraw();}}}
 }
 async function cmEditSave(){
@@ -5213,7 +5356,17 @@ async function cmEditSave(){
     t.busy=false;t.edit=null;if(CM.thread===t)await cmLoad(t);cmRefresh();
   }catch(e){if(cmCurrent(owner,generation)){t.busy=false;const late=/no longer be edited/i.test(String(e&&(e.message||e)));if(late)t.edit=null;t.err=late?'This message can no longer be edited. Edits are only allowed for 15 minutes after sending.':'Couldn’t save your edit. Check your connection and try again.';if(CM.thread===t)cmDraw();}}
 }
-async function cmDone(){const t=CM.thread;if(!t||!t.coach||t.busy)return;const owner=CM.owner,generation=CM.generation;t.busy=true;const through=cmThrough(t);try{await cmRpc('done',t.member,{through});if(!cmCurrent(owner,generation))return;t.busy=false;if(CM.thread===t)await cmLoad(t);cmRefresh();}catch(e){if(cmCurrent(owner,generation)){t.busy=false;t.err='Couldn’t mark done. Try again.';if(CM.thread===t)cmDraw();}}}
+async function cmDone(){
+  const t=CM.thread;if(!t||!t.coach||t.busy||t.loading)return;
+  const owner=CM.owner,generation=CM.generation,through=cmThrough(t);
+  if(through==='0'){toast('View the member’s message before marking it done.');return;}
+  t.busy=true;t.err='';
+  try{
+    await cmRpc('done',t.member,{through});
+    if(!cmCurrent(owner,generation))return;
+    t.busy=false;if(CM.thread===t)await cmAfterAction(t);cmRefresh();
+  }catch(e){if(cmCurrent(owner,generation)){t.busy=false;t.err='Couldn’t mark done. Try again.';if(CM.thread===t)cmDraw();}}
+}
 async function cmDismiss(){const c=CM.summary&&CM.summary.coach;if(!c||!c.unread)return;const owner=CM.owner,generation=CM.generation;try{await cmRpc('dismiss',null,{through:c.through});if(cmCurrent(owner,generation))await cmRefresh();}catch(e){if(cmCurrent(owner,generation))toast('Couldn’t dismiss the message. Check your connection and try again.');}}
 function cmAction(a,b){
   if(a==='cmnew'){cmShowNew();return true;}
@@ -5316,15 +5469,17 @@ async function cmLiveThread(t,live){
       // Keep the actual composer node, focus, selection, and keyboard intact.
       messages.innerHTML=cmMessageMarkup(t);el.scrollTop=wasBottom?el.scrollHeight:scroll;
     }
-    if(wasBottom)t.newCount=0;cmNewButton();
+    if(wasBottom)t.newCount=0;cmNewButton();cmTrackViewed(t);
     if(t.coach){const status=$('#cm-reply-status'),done=$('#cm-done-host');if(status)status.textContent=t.needsReply?'Needs reply':'Done';if(done&&!!done.querySelector('[data-action="cmdone"]')!==!!t.needsReply)done.innerHTML=t.needsReply?'<div class="cm-done"><button class="btn sm ghost" data-action="cmdone">Mark done without replying</button></div>':'';}
     if(follow&&fresh)live.pending=true;
   }catch(e){if(cmLiveCurrent(live))live.fetchFailed=true;}
   finally{t.liveLoading=false;cmLiveStatus();}
 }
-function cmShowNew(){const t=CM.thread,el=$('#cm-conversation');if(!t||!el)return;t.newCount=0;cmNewButton();el.scrollTop=el.scrollHeight;cmLiveSchedule();}
-document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='cm-conversation'&&CM.thread&&cmNearBottom()&&cmLiveVisible()){
-  const t=CM.thread;if(t.newCount){t.newCount=0;cmNewButton();}
+function cmShowNew(){const t=CM.thread,el=$('#cm-conversation');if(!t||!el)return;t.newCount=0;cmNewButton();el.scrollTop=el.scrollHeight;cmTrackViewed(t);cmLiveSchedule();}
+document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='cm-conversation'&&CM.thread&&cmLiveVisible()){
+  const t=CM.thread;cmTrackViewed(t);
+  if(!cmNearBottom())return;
+  if(t.newCount){t.newCount=0;cmNewButton();}
   if(t.messages.some(m=>m.sender_id!==CM.owner&&!m.read_at))cmLiveSchedule();
 }},true);
 document.addEventListener('visibilitychange',()=>{if(!cmLiveVisible()){cmLiveStop();return;}cmLiveStart();cmLiveSchedule();});
@@ -5381,17 +5536,36 @@ function renderApp(){
   renderTimer(); setSync(); syncWake(); warmClock(); setupWorkoutPath(previousPathView); setupWorkoutDemo(previousDemo);
   if(document.getElementById('gclock')&&['run','gap'].includes(state.draft?.guide?.mode)){if(!gInt)gInt=setInterval(gTick,250);}else{clearInterval(gInt);gInt=null;}
 }
-function coachBanner(){ const adm=ui.coachless&&ui.coachless[coachMode.uid]; return `<section class="card coachbar" role="status"><div><b>${adm?'Admin view · ':''}Viewing ${esc(coachMode.name)}’s app</b><div class="tiny">${adm?`${esc(coachMode.name)} is coaching themselves. `:''}Changes you send apply the next time ${esc(coachMode.name)} opens the app.</div></div>
+function coachBanner(){ const adm=ui.coachless&&ui.coachless[coachMode.uid]; return `<section class="card coachbar" role="status"><div><b>${adm?'Admin view · ':''}Viewing ${esc(coachMode.name)}’s app</b><div class="tiny">${adm?`${esc(coachMode.name)} is coaching themselves. `:''}<span data-coach-plan-status>${esc(coachPlanStatus(coachMode))}</span></div></div>
   <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn sm primary" data-action="coachexit">Back to my app</button><button class="btn sm" data-action="ciopen">Check-in</button></div></section>`; }
 // Coach edit mode (owner design Nov 19): one Edit plan button, a pinned bar with Undo/Redo and Done, Done sends.
-const COACH_KEYS=['plan','orig','adj','settings','names'];
-function coachSnap(){ return JSON.stringify({plan:state.block&&state.block.plan, orig:state.block&&state.block.orig, adj:state.adj||{}, names:state.names||{}, order:state.order||{}, custom:state.custom||{}, sugg:state.sugg||{},
-  settings:(({split,days,flex,nDays,mins,order,level,focus,focusBy,cardio,cardioBy,planOpen})=>({split,days,flex,nDays,mins,order,level,focus,focusBy,cardio:cardio?{after:cardio.after,style:cardio.style}:cardio,cardioBy,planOpen:!!planOpen}))(state.settings)}); }
-function coachRestore(js){ const v=JSON.parse(js); if(state.block){ state.block.plan=v.plan; state.block.orig=v.orig; } state.adj=v.adj; state.names=v.names; state.order=v.order||{}; state.custom=v.custom||{}; state.sugg=v.sugg||{};
-  for(const k of ['split','days','flex','nDays','mins','order','level']){ if(v.settings[k]===undefined) delete state.settings[k]; else state.settings[k]=v.settings[k]; }
-  if(v.settings.cardio){ state.settings.cardio=Object.assign(state.settings.cardio||{jog:'none',adj:0,checks:0},v.settings.cardio); if(v.settings.cardio.after===undefined) delete state.settings.cardio.after; } else delete state.settings.cardio;
-  if(v.settings.cardioBy===undefined) delete state.settings.cardioBy; else state.settings.cardioBy=v.settings.cardioBy;
-  if(v.settings.planOpen) state.settings.planOpen=true; else delete state.settings.planOpen; }
+// Undo, redo and discard restore exactly the same editor fields, including absent ones.
+// These copies stay in the preview. Never send a full member state as an update.
+const COACH_SCHEDULE=['split','days','flex','nDays','mins','order'];
+const COACH_MAPS=['adj','names','order','custom','sugg'];
+const COACH_FIELDS={
+  block:['plan','orig'],
+  settings:[...COACH_SCHEDULE,'dayTypes','level','focus','focusBy','cardio','cardioBy','planOpen','rest'],
+  root:[...COACH_MAPS,'moves','light','lightBack']
+};
+function coachSnap(st=state){
+  const snap={};
+  for(const [scope,keys] of Object.entries(COACH_FIELDS)){
+    const from=scope==='root'?st:st[scope];
+    snap[scope]=Object.fromEntries(keys.map(k=>[k,from?.[k]]));
+  }
+  return JSON.stringify(snap);
+}
+function coachRestore(js){
+  const snap=JSON.parse(js);
+  for(const [scope,keys] of Object.entries(COACH_FIELDS)){
+    const dest=scope==='root'?state:state[scope];
+    if(dest) for(const k of keys){
+      if(Object.hasOwn(snap[scope],k)) dest[k]=snap[scope][k];
+      else delete dest[k];
+    }
+  }
+}
 // Every render notices a coach change: it enters edit mode and records an undo step.
 function coachTrack(){
   if(!coachMode){ if(!selfEditOn()||!state.block) return; const E=SELF.edit, now=coachSnap();
@@ -5413,16 +5587,19 @@ function coachEditBar(){
   return `<section class="coach-editbar" role="region" aria-label="Editing ${who} plan"><div><b><span class="ceb-long">Editing ${who} plan</span><span class="ceb-short">Editing</span></b><div class="tiny">${n?`${n} change${n>1?'s':''}<span class="ceb-long"> · ${self?'saved':'not sent'}</span>`:'No changes'}</div></div>
     <div class="row" style="gap:6px;flex-wrap:nowrap">${E.redo.length?'<button class="ceb-u ceb-icon" data-action="coachredo" aria-label="Redo">↷</button>':''}<button class="ceb-u" data-action="coachundo" ${E.undo.length?'':'disabled'}>↶ Undo</button><button class="ceb-d" data-action="coachdone">${self?'Save':'Done'}</button></div></section>`;
 }
-function coachDiscard(){ const B=coachMode.base; if(B){ coachRestore(JSON.stringify({plan:B.block.plan,orig:B.block.orig,adj:B.adj||{},names:B.names||{},order:B.order||{},custom:B.custom||{},sugg:B.sugg||{},
-  settings:(({split,days,flex,nDays,mins,order,level,focus,focusBy,cardio,cardioBy,planOpen})=>({split,days,flex,nDays,mins,order,level,focus,focusBy,cardio:cardio?{after:cardio.after,style:cardio.style}:cardio,cardioBy,planOpen:!!planOpen}))(B.settings)})); }
-  if(B) state.moves=JSON.parse(JSON.stringify(B.moves||{}));
-  coachMode.edit={undo:[],redo:[],last:null,on:false}; }
+function coachDiscard(){
+  if(coachMode.base) coachRestore(coachSnap(coachMode.base));
+  coachMode.edit={undo:[],redo:[],last:null,on:false};
+  coachMode.sendReview=null;
+  coachMode.retryPlan=null;
+  coachMode.planReview='';
+  coachMode.planNote='';
+}
 
 // Program ring (owner decision Dec 4, 2026): the text counts weeks, the ring counts workouts. Each week's share fills
 // as its workouts are done, so a skipped workout leaves a small gap; extra workouts in a later week fill it back in.
 // Each week uses the number of workouts the plan had that week (recorded as the weeks go by).
-function weekRaw(i){ if(PAGE.active) return (PAGE.summary?.weeks||[]).filter(l=>l.week===i).length;
-  return logs.filter(l=>l.block===state.block.n&&l.week===i&&l.status!=='partial').length; }
+function weekRaw(i){ return weekLogs(i).length; }
 function programFill(wk,perWeek,L){
   const b=state.block; if(!b||!perWeek||!L) return null;
   if(!coachMode){ if(!state.weekPlan||state.weekPlan.b!==b.n) state.weekPlan={b:b.n,w:{}}; state.weekPlan.w[wk]=perWeek; }
@@ -5458,6 +5635,10 @@ function updateDraftSetCount(pk){
   d.planCounts=d.planCounts||{}; d.planCounts[pk]=d.sets[pk].length;
 }
 function workoutCompletion(d){
+  if(LIGHT_GUIDED(d)){
+    const {cool}=lightExtras(d), completed=cool.filter(it=>d.cool?.[it.k]).length;
+    return {completed,planned:cool.length,status:completed===cool.length?'complete':'partial'};
+  }
   let completed=0, planned=0;
   const keys=new Set([...Object.keys(d.planCounts||{}),...Object.keys(d.sets||{})]);
   for(const pk of keys){ const rows=d.sets[pk]||[], n=Math.max((d.planCounts||{})[pk]||0,rows.length); planned+=n; completed+=Math.min(n,rows.filter(s=>s.done&&setHas(s)).length); }
@@ -5477,9 +5658,12 @@ function resumePartial(){
   d.startedAt=Date.now(); d.partialSaved=false;
   save();
 }
-function startWorkout(key){
+function newWorkoutDraft(key){
   const w=weekNum();
-  state.draft = {key, week:Math.min(w,PROGRAM.blockLen), block:state.block.n, mode:splitN(), place:curPlace().k, placeName:curPlace().n, startedSlots:{}, startedAt:Date.now(), warm:{}, cool:{}, sets:{}, planCounts:{}, subs:{}, feel:{}};
+  return {key, week:Math.min(w,PROGRAM.blockLen), block:state.block.n, mode:splitN(), place:curPlace().k, placeName:curPlace().n, startedSlots:{}, startedAt:Date.now(), warm:{}, cool:{}, sets:{}, planCounts:{}, subs:{}, feel:{}};
+}
+function startWorkout(key){
+  state.draft = newWorkoutDraft(key);
   state.draft.prep=JSON.parse(JSON.stringify(savedPrep(key,curPlace().k)));
   for(const s of sessionSlots(key)){
     const t=target(s);
@@ -6710,6 +6894,11 @@ function flistSheet(){
   const row=(to,name,sub,state1)=>`<button class="fli" data-action="fjump" data-to="${to}"><span class="fmark ${state1}">${state1==='d'?'✓':state1==='c'?'▶':''}</span><span style="flex:1;text-align:left"><b>${esc(name)}</b><br><span class="tiny muted">${esc(sub)}</span></span>${state1==='c'?'<span class="chip acc">Now</span>':''}</button>`;
   const curPk=['ex','rest','exdone'].includes(st.ph)?st.pk:null;
   const context=`${d.light?lightTitle(d):tplOf(d.key).name} · ${mins} min in`;
+  if(LIGHT_GUIDED(d)){
+    const list=guidedMoveList(d,true)+'<button type="button" class="linkbtn list-leave" data-action="fexit">Pause or end workout</button>';
+    modal(workoutPanelMarkup('Workout list',context,'Close workout list',list),{sheetClass:'workout-list-sheet',scrimClass:'workout-panel-overlay'});
+    return;
+  }
   let h=`<section class="acard" aria-label="Session order"><div class="aworkout-list" data-drop-list="f">`;
   h+=fPrepGroup('warm', st.ph==='warm'?'c':'d');
   gs.forEach(g=>{ const pks=g.map(i=>slots[i].pk), locked=pks.some(pk=>doneN(d,pk)>0||pk===curPk);
@@ -6911,12 +7100,12 @@ function exInfo(id, pk){
   window.StrongStartExerciseGuides?.attach({exerciseId:id,mount:$('#modal .exercise-guide-mount'),environment:APP_ENV});
 }
 function endSheet(menuPk,returnAction=''){
-  const d=state.draft, done=Object.values(d.sets).flat().filter(x=>x.done).length;
+  const d=state.draft, done=workoutCompletion(d).completed;
   if(returnAction) confirmCb=null;
   const menuContext=menuPk===undefined?'':`data-menu-pk="${esc(menuPk)}"`;
   const actions=`
     <button class="opt2" data-action="fpause"><b>Take a break</b><span class="tiny muted">Pick up where you left off from Today.</span></button>
-    <button class="opt2" data-action="fend" ${menuContext} ${returnAction==='fend'?'data-modal-initial':''}><b>End workout</b><span class="tiny muted">${done?`Saves the ${done} set${done>1?'s':''} you did. Remaining sets stay available to resume from Today.`:'You haven’t finished any sets yet, so there’s nothing to save.'}</span></button>
+    <button class="opt2" data-action="fend" ${menuContext} ${returnAction==='fend'?'data-modal-initial':''}><b>End workout</b><span class="tiny muted">${LIGHT_GUIDED(d)?done?`Saves ${done} completed move${done===1?'':'s'} in your history.`:'No moves finished yet.':done?`Saves the ${done} set${done>1?'s':''} you did. Remaining sets stay available to resume from Today.`:'You haven’t finished any sets yet, so there’s nothing to save.'}</span></button>
     <button class="opt2 danger" data-action="discard" ${menuContext} ${returnAction==='discard'?'data-modal-initial':''}><b>Discard</b><span class="tiny muted">${d.logId?'Keep the saved partial session, discard unsaved changes.':'Throw this workout away. Nothing is saved.'}</span></button>
     <button class="btn ghost block" data-action="closemodal">Keep going</button>`;
   if(menuPk!==undefined) workoutMenuPage('Leave this workout?','',`<div class="endsheet stack" style="gap:10px">${actions}</div>`,menuPk,'fexit');
@@ -7029,11 +7218,11 @@ function fAction(a,b){
       return true;
     }
     case 'fend': {
-      const done=Object.values(d.sets).flat().some(x=>x.done&&setHas(x));
+      const done=workoutCompletion(d).completed;
       if(!done){
         const menuPk=b.dataset.menuPk;
         if(menuPk===undefined){ closeModal(); fClearTimer(); }
-        workoutLeaveConfirmation(menuPk,'fend','End without saving?','No sets were finished, so nothing will be saved.','End workout',()=>{
+        workoutLeaveConfirmation(menuPk,'fend','End without saving?',LIGHT_GUIDED(d)?'No moves were finished, so nothing will be saved.':'No sets were finished, so nothing will be saved.','End workout',()=>{
           fClearTimer(); state.draft=null; save(); ui.tab='today'; render();
         });
         return true;
@@ -7669,6 +7858,23 @@ function ciCurrent(c){ return !!(c&&AUTH.coach&&orgCurrent(c.owner,c.generation)
 function ciEntry(id){ const c=ui.ci?.[id]; return ciCurrent(c)?c:null; }
 function ciMarks(id){ return ciEntry(id)?.marks||{}; }
 function ciNew(id,items){ const mk=ciMarks(id); return (items||[]).filter(x=>!mk[x.key]); }
+// Current check-in events are rebuilt from a rolling window. A private saved
+// mark keeps just its display context, never the workout or a member's free text.
+function ciSnapshot(x){
+  const detail=String(x.d||'');
+  return {g:x.g,t:String(x.t||'').slice(0,180),d:(x.key.startsWith('why:')?detail.split(' · “')[0]:detail).slice(0,240),at:x.at};
+}
+function ciSavedItems(marks,recent){
+  const byKey=new Map(recent.map(x=>[x.key,x])),saved=[];
+  for(const [key,mark] of Object.entries(marks)){
+    if(mark?.s!=='saved')continue;
+    // Older clients saved only the event key, date and optional coach note.
+    const item=mark.item||byKey.get(key);
+    if(item&&CI_GROUPS.some(([g])=>g===item.g))saved.push({...ciSnapshot({...item,key}),key});
+    else saved.push({key,g:'past',t:'Saved check-in',d:'The original details are no longer available.',at:mark.at});
+  }
+  return saved.sort((a,b)=>new Date(b.at)-new Date(a.at));
+}
 // Load one person's check-in and this coach's marks.
 async function ciLoad(id){
   if(!sb||coachMode||ciEntry(id)?.saving) return;
@@ -7695,10 +7901,12 @@ async function ciSave(c,changed){
   const cut=Date.now()-60*864e5;
   const marks=Object.fromEntries(Object.entries(changed).filter(([k,v])=>v&&(v.s==='saved'||+new Date(v.at)>=cut)));
   try{
-    c.saving=Promise.resolve(sb.rpc('coach_private',{p_action:'checkin',p_member:c.id,p_body:{checkin:{marks}}}));
-    const {error}=await c.saving;
+    c.saving=Promise.resolve(sb.rpc('coach_private',{p_action:'checkin',p_member:c.id,p_body:{expected_marks:c.marks,checkin:{marks}}}));
+    const {data,error}=await c.saving;
     if(error) throw error;
     if(!ciCurrent(c)) return false;
+    if(data?.conflict){toast('The check-in changed elsewhere. Copy any edits and reopen the member’s app.');return false;}
+    if(!data?.ok)throw Error('Check-in save was not confirmed');
     c.marks=marks; return true;
   }catch(e){ if(ciCurrent(c)) toast('Couldn’t save the check-in. Check your connection and try again.'); return false; }
   finally{ c.saving=null; }
@@ -7706,9 +7914,10 @@ async function ciSave(c,changed){
 function ciButton(p){ const c=ciEntry(p.id); const n=c&&c.items?ciNew(p.id,c.items).length:0;
   return `<button class="btn sm" data-action="ciquick" data-id="${esc(p.id)}" data-n="${esc(p.name||p.email||'Member')}">${c&&c.items?(n?`Check-in · ${n} new`:'Check-in'):'Check-in'}</button>`; }
 function ciRow(x,id,actions){ const mk=ciMarks(id)[x.key];
-  return `<div style="margin-top:10px"><div class="small"><b>${esc(x.t)}</b></div><div class="small muted">${esc(x.d)}</div>${mk&&mk.note?`<div class="small" style="margin-top:4px;padding:8px 10px;background:var(--sunk);border-radius:10px">Your note: ${esc(mk.note)}</div>`:''}
+  const date=mk?.s==='saved'&&x.at&&Number.isFinite(+new Date(x.at))?new Date(x.at).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):'';
+  return `<div style="margin-top:10px">${date?`<div class="tiny muted">${x.g==='past'?'Saved':'As of'} ${esc(date)}</div>`:''}<div class="small"><b>${esc(x.t)}</b></div><div class="small muted">${esc(x.d)}</div>${mk&&mk.note?`<div class="small" style="margin-top:4px;padding:8px 10px;background:var(--sunk);border-radius:10px">Your note: ${esc(mk.note)}</div>`:''}
     ${actions?`<div class="row" style="gap:6px;margin-top:6px">${actions}</div>`:''}</div>`; }
-function ciGroups(items,id,actions){ return CI_GROUPS.map(([g,t])=>{ const xs=items.filter(x=>x.g===g); if(!xs.length) return ''; return `<div class="asection"><b class="small">${t}</b>${xs.map(x=>ciRow(x,id,actions&&actions(x))).join('')}</div>`; }).join(''); }
+function ciGroups(items,id,actions){ return [...CI_GROUPS,['past','Earlier check-ins']].map(([g,t])=>{ const xs=items.filter(x=>x.g===g); if(!xs.length) return ''; return `<div class="asection"><b class="small">${t}</b>${xs.map(x=>ciRow(x,id,actions&&actions(x))).join('')}</div>`; }).join(''); }
 async function ciQuick(id,name){
   if(coachMode||!AUTH.coach) return;
   let c=ciEntry(id);
@@ -7731,8 +7940,8 @@ function renderCheckin(){
   if(!coachMode){ ui.tab='today'; return renderToday(); }
   const id=coachMode.uid, c=ciEntry(id);
   if(!c||c!==coachMode.ci||!c.marks) return `<section class="stack"><button class="btn ghost sm settings-back" data-action="tab" data-tab="today">‹ Today</button><h1>Check-in</h1><p role="status">${coachMode.notesErr?'Couldn’t load the check-in. Reopen their app to try again.':'Loading…'}</p></section>`;
-  c.items=ciItems(state,logs);
-  const mk=c.marks, items=c.items, fresh=items.filter(x=>!mk[x.key]), saved=items.filter(x=>mk[x.key]&&mk[x.key].s==='saved'), seen=items.filter(x=>mk[x.key]&&mk[x.key].s==='seen');
+  const mk=c.marks, items=ciItems(state,logs), fresh=items.filter(x=>!mk[x.key]), saved=ciSavedItems(mk,items), seen=items.filter(x=>mk[x.key]?.s==='seen');
+  c.items=[...fresh,...saved,...seen];
   const done=logs.filter(l=>+new Date(l.date)>=Date.now()-28*864e5&&l.status!=='partial').length;
   const act=x=>`<button class="btn sm ghost" data-action="ciseen" data-k="${esc(x.key)}">Seen</button><button class="btn sm ghost" data-action="cisave" data-k="${esc(x.key)}">Save for later</button><button class="btn sm ghost" data-action="cinote" data-k="${esc(x.key)}">Add note</button>`;
   const actSaved=x=>`<button class="btn sm ghost" data-action="cinote" data-k="${esc(x.key)}">${mk[x.key]&&mk[x.key].note?'Edit note':'Add note'}</button><button class="btn sm ghost" data-action="ciseen" data-k="${esc(x.key)}">Done</button>`;
@@ -7764,7 +7973,14 @@ async function ciAction(a,b){
   if(a!=='ciallseen'&&(!preview||!c.items.some(x=>x.key===k))) return;
   if(a==='cinote') return ciNoteSheet(c,k);
   const marks={...c.marks};
-  const mark=(key,v)=>{ marks[key]={...marks[key],...v,at:new Date().toISOString()}; };
+  const mark=(key,v)=>{
+    const next={...marks[key],...v,at:new Date().toISOString()};
+    if(v.s==='saved'){
+      const item=c.items.find(x=>x.key===key);
+      if(item&&item.g!=='past')next.item=ciSnapshot(item);
+    } else delete next.item;
+    marks[key]=next;
+  };
   const note=sheet?.querySelector('#cinote');
   if(a==='ciallseen') ciNew(id,c.items).forEach(x=>mark(x.key,{s:'seen'}));
   else if(a==='ciseen') mark(k,{s:'seen'});
@@ -7781,10 +7997,40 @@ async function ciAction(a,b){
   if(note) toast('Note saved'); else if(a==='ciallseen') toast('Marked as seen');
 }
 // Coach changes to body-weight moves travel in plan updates only when changed.
-function mvCoachKey(st){ return Object.fromEntries(Object.entries((st&&st.moves)||{}).filter(([k])=>BW_MOVES[k]).map(([k,v])=>[k,{step:Math.max(1,Math.min(BW_MOVES[k].steps.length,+(v&&v.step)||1)),auto:!(v&&v.auto===false)}])); }
-function mvCoachChanges(b){ const was=mvCoachKey(b), now=mvCoachKey(state), out=[];
-  Object.keys(now).forEach(k=>{ const a=was[k], c=now[k]; if(!a) return; if(a.step!==c.step) out.push(`${BW_MOVES[k].n}: step ${a.step} → ${c.step} (${BW_MOVES[k].steps[c.step-1].label})`); if(a.auto!==c.auto) out.push(`${BW_MOVES[k].n}: ${c.auto?'moves up automatically':'moves up only when you move them'}`); });
-  return out; }
+function mvCoachKey(st){
+  const moves={};
+  for(const k of MV_ORDER){
+    const v=st?.moves?.[k]; if(!v) continue;
+    const n=Math.max(1,Math.min(BW_MOVES[k].steps.length,Math.floor(+v.step||1))), s=mvStep(k,n);
+    const reps=+v.rs===n&&+v.reps>0?Math.max(s.start,Math.min(s.goal,+v.reps)):s.start;
+    const grad=n===BW_MOVES[k].steps.length&&+v.grad===n?n:null;
+    moves[k]={step:n,auto:v.auto!==false,grad,reps,ready:!grad&&+v.ready===n?n:null};
+  }
+  return moves;
+}
+function mvCoachPatch(base){
+  const was=mvCoachKey(base),changes={};
+  for(const [k,c] of Object.entries(mvCoachKey(state))){
+    const a=was[k]; if(!a) continue;
+    if(a.step!==c.step||a.grad!==c.grad||a.reps!==c.reps||a.ready!==c.ready) changes[k]=c;
+    else if(a.auto!==c.auto) changes[k]={auto:c.auto}; // Keep the member’s streak.
+  }
+  return changes;
+}
+function mvCoachChanges(b,moves){
+  const was=mvCoachKey(b),out=[];
+  for(const [k,c] of Object.entries(moves||{})){
+    const a=was[k], name=BW_MOVES[k].n;
+    if(c.step){
+      if(a.step!==c.step) out.push(name+': step '+a.step+' → '+c.step+' ('+mvStep(k,c.step).label+')');
+      else if(a.grad!==c.grad) out.push(name+(c.grad?': now a regular exercise':': back to step '+c.step));
+      else if(a.reps!==c.reps) out.push(name+': target '+mvTxt(k,c.step,c.reps));
+      else out.push(name+': '+(c.ready?'ready to move up':'restart this step'));
+    }
+    if(a.auto!==c.auto) out.push(name+': '+(c.auto?'move-up prompts on':'coach chooses when to move up'));
+  }
+  return out;
+}
 
 // Questions used in setup, the one-time pop-up and Settings
 function cardioQs(cur, act1, act2){
@@ -8364,8 +8610,8 @@ function renderGuide(){
     const completion=workoutCompletion(d);
     return `<div class="focus">${fTop(d,slots,'Cool-down complete')}
       <div class="ahead"><h1>All done.</h1><div class="small muted">Great work today. Finish to save your workout.</div></div>
-      <section class="card acard"><div class="ach"><b>Your session</b><span class="goal">Ready to save</span></div><div class="astats"><div><b>${completion.completed} / ${completion.planned}</b><span>Working sets</span></div><div><b>${Math.round(((d.elapsedMs||0)+Math.max(0,Date.now()-d.startedAt))/60000)} min</b><span>Workout time</span></div></div>
-        <div class="small muted">${completion.status==='partial'?'Unfinished sets stay available to resume from Today.':'Your next targets will appear after you finish.'}</div><div class="anote"><button class="linkbtn" data-action="gback">Back to the cool-down</button></div></section>
+      <section class="card acard"><div class="ach"><b>Your session</b><span class="goal">Ready to save</span></div><div class="astats"><div><b>${completion.completed} / ${completion.planned}</b><span>${LIGHT_GUIDED(d)?'Moves':'Working sets'}</span></div><div><b>${Math.round(((d.elapsedMs||0)+Math.max(0,Date.now()-d.startedAt))/60000)} min</b><span>Workout time</span></div></div>
+        <div class="small muted">${d.light?'This session stays separate from your program.':completion.status==='partial'?'Unfinished sets stay available to resume from Today.':'Your next targets will appear after you finish.'}</div><div class="anote"><button class="linkbtn" data-action="gback">Back to the cool-down</button></div></section>
       ${aFoot('<button class="btn primary fbig" data-action="finish">Finish workout</button>','',``)}</div>`;
   }
   const it=items[G.i]; if(!it){gFinishPhase();return renderFocus();}
@@ -8554,13 +8800,14 @@ function addDayBanner(w){
     <div class="row"><button class="btn primary sm" data-action="opensched">Add a day</button><button class="btn ghost sm" data-action="leveldismiss">Not yet</button></div></div>`;
 }
 function todayCompletedWorkout(){
-  if(PAGE.active)return PAGE.summary?.today||null;
+  if(PAGE.active)return cycleSummary()?.today||null;
   const today=dayStart(new Date()).getTime();
-  return logs.filter(l=>l.block===state.block.n && l.status!=='partial'
+  return logs.filter(l=>inCycle(l) && l.status!=='partial'
     && dayStart(new Date(l.completedAt||l.date)).getTime()===today)
     .sort((a,b)=>new Date(b.completedAt||b.date)-new Date(a.completedAt||a.date))[0]||null;
 }
 function todayResumeNext(d,slots){
+  if(LIGHT_GUIDED(d)) return gItems('cool').find(it=>!d.cool?.[it.k])?.t||'Finish session';
   const unfinished=s=>{ const rows=d.sets?.[s.pk]||[]; return rows.length<(d.planCounts?.[s.pk]||0)||rows.some(r=>!r.done||!setHas(r)); };
   if(d.partialSaved){ const next=slots.find(unfinished); return next?EX[next.id].n:'Cool-down'; }
   const step=d.step;
@@ -8745,6 +8992,7 @@ function savePrepEditor(){
   ui.prepEditor=null;save();closeModal();render();toast('Workout plan updated.');
 }
 function renderWorkoutPlan(key, slots, draft, {reorder=false,scope='today'}={}){
+  if(LIGHT_GUIDED(draft)) return guidedMoveList(draft);
   const d=draft||{key,place:state.curPlace,warm:{},cool:{},wsub:{},wskip:{}}, X=draft?draft._x||sessionExtras(d,slots):sessionExtras(d,slots);
   const buckets=prepBuckets(X), editable=scope==='today'&&!draft&&!coachMode, sn=skipNextOf(key);
   const gname={warm:'warm-up',cool:'cool-down'};
@@ -8792,7 +9040,7 @@ function renderToday(){
     const count=(finished.entries||[]).length, recap=[finished.name,finished.dur!=null?finished.dur+' min':null,count?count+' exercise'+(count===1?'':'s'):null].filter(Boolean).join(' · ');
     h+=`<section class="card today-status today-finished" role="status"><div class="eyebrow">✓ Finished today</div><h2>Today’s workout complete</h2><p class="small">${esc(recap)}</p><p class="small muted">Your workout is saved.</p></section>`;
   } else if(restDay&&!LT) h+=restDayCard(planned);
-  const X=draft?draft._x||sessionExtras(draft,slots):null,mins=X?X.min+Math.round(liftSec(slots)/60)+X.coolMin:totalMinutes(mainKey);
+  const X=draft?draft._x||sessionExtras(draft,slots):null,mins=draft?.light?lightMinutes(draft.light,draft.lightRest):X?X.min+Math.round(liftSec(slots)/60)+X.coolMin:totalMinutes(mainKey);
   const location=placeSwitch();
   if(location) h+=`<div class="today-location" aria-label="Training location">${location}</div>`;
   const coverage=workoutMuscles(slots),schedule=draft?(draft.partialSaved?'Partly finished':'Workout paused'):isFlex()?'Any day':planned;
@@ -8800,7 +9048,7 @@ function renderToday(){
   if(LT) h+=lightCards(mainKey); else if(RS){} else h+=`<section class="card stack today-workout"><div class="today-head"><div class="today-schedule"><span class="eyebrow">${draft?'In progress':finished||restDay?'Next workout':'Up next'}</span><span class="tiny muted" aria-hidden="true">·</span><span class="today-schedule-note">${esc(schedule)}</span></div><span class="today-len num" aria-label="About ${mins} minutes"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>~${mins} min</span></div>
     <div class="today-workout-summary"><div class="today-workout-copy"><h1>${esc(draft&&draft.light?lightTitle(draft):t.name)}</h1><p class="muted">${esc(draft&&draft.light?(draft.lightRest?"Rest-day session":"Light session")+" · saved in history only":workoutMuscleSummary(coverage))}</p></div><button type="button" class="today-muscle-preview" data-action="workoutmuscles" data-key="${esc(mainKey)}" aria-label="View muscles worked in ${esc(t.name)}" aria-haspopup="dialog">${bodySVG('f',coverage.color)}${bodySVG('b',coverage.color)}</button></div>
     ${placeNote([mainKey])}
-    ${draft?`<div class="today-resume"><p><b>${completion.completed} of ${completion.planned} sets complete</b></p><p class="small muted">Next: ${esc(todayResumeNext(draft,slots))}</p><div class="today-resume-meter" aria-hidden="true"><span style="width:${completion.planned?Math.min(100,100*completion.completed/completion.planned):0}%"></span></div></div>`:''}
+    ${draft?`<div class="today-resume"><p><b>${completion.completed} of ${completion.planned} ${LIGHT_GUIDED(draft)?'moves':'sets'} complete</b></p><p class="small muted">Next: ${esc(todayResumeNext(draft,slots))}</p><div class="today-resume-meter" aria-hidden="true"><span style="width:${completion.planned?Math.min(100,100*completion.completed/completion.planned):0}%"></span></div></div>`:''}
     <button class="today-exercises-toggle" data-action="todayexercises" data-key="${mainKey}" aria-expanded="${exercisesOpen}" aria-controls="today-exercises"><span>${exercisesOpen?'Hide workout plan':'Show workout plan'}</span><span aria-hidden="true">${exercisesOpen?'▴':'▾'}</span></button>
     <div id="today-exercises" class="today-exercises"${exercisesOpen?'':' hidden'}>${exercisesOpen?renderWorkoutPlan(mainKey,slots,draft):''}</div>
     ${coachMode?`<button class="btn block" data-action="open" data-key="${mainKey}">View workout</button>`:draft?`<button class="btn primary block today-start" data-action="resume">${draft.partialSaved?'Resume remaining sets':'Resume workout'}</button>`:finished?`<button class="btn block today-start" data-action="open" data-key="${mainKey}">View next workout</button>`:`<button class="btn primary block today-start" data-action="fbegin" data-key="${mainKey}">Start workout</button>`}
@@ -8808,7 +9056,7 @@ function renderToday(){
   h+=coachUpdateCard()+cmCoachCard(true);
   const others=RS?keys.slice():keys.filter(k=>k!==mainKey);
   if(others.length) h+=`<details class="card today-other"><summary>Other workouts</summary><div class="stack" style="margin-top:12px">${others.map(k=>{
-    const i=keys.indexOf(k), t=tplOf(k), d=doneKeys.has(k), nx=k===nextKey, log=wl.find(l=>l.key===k), partial=!d&&(PAGE.active?(PAGE.summary?.partials||[]).find(l=>l.week===w&&l.key===k):logs.find(l=>l.block===state.block.n&&l.week===w&&l.key===k&&l.status==='partial'));
+    const i=keys.indexOf(k), t=tplOf(k), d=doneKeys.has(k), nx=k===nextKey, log=wl.find(l=>l.key===k), partial=!d&&(PAGE.active?(cycleSummary()?.partials||[]).find(l=>l.week===w&&l.key===k):logs.find(l=>inCycle(l)&&l.week===w&&l.key===k&&l.status==='partial'));
     return `<button class="day ${d&&!nx?'done':''} ${nx?'next':''}" data-action="open" data-key="${k}"><span class="idx">${dayLabel(i)}</span><span class="grow"><span class="t">${esc(t.name)}</span><br><span class="small muted">${esc(t.focus)}${partial?` · Partial: ${partial.completed}/${partial.planned} sets`:''}</span></span><span class="small muted num" style="text-align:right">${nx?'Up next':d?'Done '+new Date(log.completedAt||log.date).toLocaleDateString([], {weekday:'short'}):lenText(k)}</span></button>`;
   }).join('')}</div></details>`;
   let reminders='';
@@ -9093,7 +9341,6 @@ const LIGHT_WHY=[['sick','Getting over being sick'],['surgery','Coming back afte
 const REST_KINDS=[['none','Nothing, just rest','Rest days stay empty.'],['mobility','Mobility and stretching','A gentle flow for hips, back and shoulders. About 15 min.'],['recovery','Recovery','An easy walk or bike, then light stretching. About 20 min.'],['bw','Easy body weight','A short no-equipment circuit, kept easy. About 15 min.'],['mix','Mix it up','A different one of these each rest day.']];
 const REST_OTHER=[['mobility','Mobility flow','15 min · gentle stretching and joint movement'],['recovery','Recovery','20 min · easy walk or bike, then light stretching'],['bw','Easy body weight','15 min · short circuit, kept easy'],['foam','Foam rolling','10 min · legs, back and hips']];
 const MOBILITY_FLOW=[['Cat-cow','8 slow reps'],['Child’s pose with side reach','45 sec each side'],['90/90 hip switches','6 each side'],['Thread the needle','6 each side'],['Glute bridge hold','3 × 20 sec'],['Half-kneeling hip flexor stretch','45 sec each side'],['Wall slides','2 × 8'],['Open books lying on your side','6 each side'],['World’s greatest stretch','4 each side'],['Bird dog','6 each side, slow'],['Seated hamstring stretch','30 sec each side'],['Figure-4 glute stretch','45 sec each side'],['Box breathing lying down','2 min']];
-const FOAM_FLOW=[['Foam roll quads','45 sec each leg'],['Foam roll hamstrings','45 sec each leg'],['Foam roll glutes','45 sec each side'],['Foam roll calves','30 sec each leg'],['Foam roll upper back','60 sec'],['Foam roll lats','45 sec each side']];
 const BW_EASY={squat:['Chair squat','2 × 10'],sl_knee:['Split squat holding a chair','2 × 8 each leg'],quad_iso:['Wall sit','2 × 20 sec'],hinge:['Bodyweight good morning','2 × 10'],glute:['Glute bridge','2 × 12'],ham_iso:['Glute bridge march','2 × 6 each leg'],sl_hip:['Single-leg reach holding a chair','2 × 6 each leg'],lateral:['Side step-outs','2 × 10 each side'],adab:['Side-lying leg raise','2 × 10 each side'],calf:['Calf raises holding a wall','2 × 12'],push_h:['Incline push-up on a counter','2 × 8'],push_2:['Wall push-up','2 × 10'],push_v:['Wall slides','2 × 10'],shoulder_iso:['Arm circles','2 × 20 sec'],tri:['Wall push-up, elbows in','2 × 8'],pull_v:['Prone Y raises','2 × 8'],pull_h:['Towel row on a door','2 × 10'],pull_2:['Prone T raises','2 × 8'],rear:['Reverse snow angels','2 × 8'],bi:['Towel curl against your foot','2 × 10 each arm'],core:['Dead bug','2 × 6 each side'],rot:['Bird dog','2 × 6 each side']};
 const BW_REST=['squat','push_h','pull_h','glute','core','rot'];
 const ltYmd=d=>{ const x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
@@ -9111,49 +9358,83 @@ function lightCheck(){ if(coachMode||!state||!state.light) return false; const L
   if(!LIGHT_KINDS[L.kind]||!L.start||!L.end){ delete state.light; return true; }
   if(ltYmd(new Date())<=L.end) return false; lightFinish(L.end); return true; }
 function extraToday(rest){ const t=ltYmd(new Date()); return (state.extra||[]).find(x=>ltYmd(x.at)===t&&!!x.rest===!!rest); }
-function lightPlan(kind,key){
-  // Breathing work always closes the flow, never lands in the middle (owner, Dec 8 2026).
-  if(kind==='mobility'){ const br=MOBILITY_FLOW.filter(([n])=>/breath/i.test(n)), mv=MOBILITY_FLOW.filter(([n])=>!/breath/i.test(n)), off=Math.floor(Date.now()/864e5)%mv.length;
-    return [...Array.from({length:8-br.length},(_,i)=>mv[(off+i)%mv.length]),...br].map(([n,d])=>({n,d})); }
-  if(kind==='foam') return FOAM_FLOW.map(([n,d])=>({n,d}));
-  if(kind==='walk') return [{n:'Easy walk or bike',d:'10 min, easy enough to talk'},...STRETCH.full.map(x=>({n:x.replace(/\s*\(.*\)$/,''),d:(x.match(/\((.*)\)/)||[,''])[1]}))];
-  if(kind==='bw'&&!key) return BW_REST.map(k=>({n:BW_EASY[k][0],d:BW_EASY[k][1]}));
-  const slots=(key?sessionSlots(key):[]).filter(s=>s&&EX[s.id]);
-  if(kind==='bw'){ const seen=new Set(); return slots.map(s=>{ const ex=EX[s.id], b=BW_EASY[(s.cfg&&s.cfg.s)||ex.slots[0]]||BW_EASY[ex.slots.find(x=>BW_EASY[x])];
-    if(!b||seen.has(b[0])) return null; seen.add(b[0]); return {n:b[0],d:b[1]+' · instead of '+ex.n}; }).filter(Boolean); }
-  return slots.map(s=>{ const t=target(s), ex=t.ex, w=t.w??t.sug, lw=w!=null&&+w>0&&usesLoad(ex)?snap(ex,(kgU()?+w*2.2046:+w)*0.6):null, reps=t.unit==='sec'?t.lo+' sec':String(t.lo);
-    return {n:ex.n,d:`2 × ${reps}${lw!=null?(+lw<+w?` · ${fmtW(lw)} (usually ${fmtW(w)})`:` · ${fmtW(w)}, already light`):''} · 2 min rest`}; });
-}
 // Light and rest-day sessions run in the real workout screen (owner, Dec 7 2026):
 // recovery is a regular workout with lighter weights, 2 sets, longer rests and no jumps;
 // mobility, body weight and rest-day sessions run like the warm-up and cool-down.
 // Nothing reaches logs, progression, records or the plan: finishLight() saves to state.extra.
 const TIME_SVG='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>';
-const LIGHT_RECOVERY = d => !!(d&&d.light==='recovery');
-const LIGHT_GUIDED = d => !!(d&&d.light&&d.light!=='recovery');
+const LIGHT_RECOVERY = d => !!(d&&d.light==='recovery'&&(!d.lightRest||d.legacyLightLifting));
+const LIGHT_GUIDED = d => !!(d&&d.light&&!LIGHT_RECOVERY(d));
 const ltDur = t => String(t).replace(/(\d+)\s*sec\b/g,'$1 s').replace(/each side/g,'per side').replace(/each leg/g,'per leg').replace(/each arm/g,'per arm');
 function lightTitle(d){ if(!d||!d.light) return ''; if(d.lightRest) return (REST_INFO[d.light]||REST_INFO.mobility)[0];
   return d.light==='mobility'?'Mobility flow':(LIGHT_KINDS[d.light]?LIGHT_KINDS[d.light].tag+' · ':'')+tplOf(d.key).name; }
-function lightExtras(d){
-  const k=d.light, cool=[];
-  if(k==='foam') ['quads','hamstrings','glutes','calves','upper back'].forEach((a,i)=>{ const it=rollItem('foam',a); if(it) cool.push({k:'f'+i,...it,alts:[]}); });
-  else if(k==='mobility') lightPlan('mobility',null).forEach((x,i)=>cool.push({k:'s'+i,t:x.n,d:ltDur(x.d),stretch:true}));
-  else if(k==='recovery'&&d.lightRest){ cool.push({k:'w',t:'Easy walk',d:'10 min, easy enough to talk',alts:[{t:'Easy bike',d:'10 min, no resistance'}]});
-    STRETCH.full.forEach((x,i)=>cool.push({k:'s'+i,t:x.replace(/\s*\(.*\)$/,''),d:ltDur((x.match(/\((.*)\)/)||[,''])[1]),stretch:true})); }
-  else lightPlan('bw',d.lightRest?null:d.key).forEach((x,i)=>cool.push({k:'b'+i,t:x.n,d:x.d}));
-  return {warm:[],cool,finisher:null,min:0,coolMin:Math.max(5,Math.round(cool.length*1.5)),rampPk:null};
+function lightMinutes(kind,rest){ return rest?(REST_INFO[kind]||REST_INFO.mobility)[1]:kind==='mobility'?20:kind==='bw'?25:30; }
+// Use the same ordered moves for the preview, timer and workout list. At start
+// the draft keeps that choice even if the daily rotation or plan changes.
+function guidedMoves(kind,key,day=Math.floor(Date.now()/864e5)){
+  if(kind==='recovery'){
+    const walk={k:'w',t:'Easy walk',d:'10 min, easy enough to talk',alts:[{t:'Easy bike',d:'10 min, no resistance'}]};
+    return [walk,...STRETCH.full.map((x,i)=>({k:'s'+i,t:x.replace(/\s*\(.*\)$/, ''),d:ltDur((x.match(/\((.*)\)/)||[,''])[1]),stretch:true}))];
+  }
+  if(kind==='foam') return ['quads','hamstrings','glutes','calves','upper back'].map((area,i)=>({k:'f'+i,...rollItem('foam',area),alts:[]}));
+  if(kind==='mobility'){
+    // The breathing work always closes the flow.
+    const br=MOBILITY_FLOW.filter(([n])=>/breath/i.test(n)), mv=MOBILITY_FLOW.filter(([n])=>!/breath/i.test(n));
+    return [...Array.from({length:8-br.length},(_,i)=>mv[(day+i)%mv.length]),...br].map(([t,d],i)=>({k:'s'+i,t,d:ltDur(d),stretch:true}));
+  }
+  if(!key) return BW_REST.map((id,i)=>({k:'b'+i,t:BW_EASY[id][0],d:ltDur(BW_EASY[id][1])}));
+  const seen=new Set(), moves=[];
+  for(const s of sessionSlots(key)){
+    const ex=EX[s.id], b=BW_EASY[s.cfg.s||ex.slots[0]]||BW_EASY[ex.slots.find(x=>BW_EASY[x])];
+    if(!b||seen.has(b[0])) continue;
+    seen.add(b[0]); moves.push({k:'b'+moves.length,t:b[0],d:ltDur(b[1])+' · instead of '+ex.n});
+  }
+  return moves;
 }
-function startLight(kind,key,rest){
-  startWorkout(key); const d=state.draft; d.light=kind; if(rest) d.lightRest=true;
-  if(LIGHT_GUIDED(d)){ d.sets={}; d.planCounts={}; d.planned={}; d.shape=[]; d.step={ph:'cool'}; delete d.warmStart; }
-  else { d.sets={}; d.planned={}; d.planCounts={}; delete d.shape;
-    for(const s of dSlotsInner(d)){ const t=target(s); d.planned[s.pk]=usesLoad(t.ex)?(t.w??null):null;
-      d.sets[s.pk]=Array.from({length:t.sets},()=>({w:usesLoad(t.ex)?String(t.w??''):'',r:'',done:false})); d.planCounts[s.pk]=t.sets; }
-    lockShape(d); }
+function lightExtras(d){
+  const cool=d.lightMoves||guidedMoves(d.light,d.lightRest?null:d.key,Math.floor((d.startedAt||Date.now())/864e5));
+  return {warm:[],cool,finisher:null,min:0,coolMin:lightMinutes(d.light,d.lightRest),rampPk:null};
+}
+function guidedMoveList(d,swap=false){
+  return '<ol class="light-list">'+gItems('cool').map(it=>{
+    const option=swap&&it.alts?.length&&!d.cool?.[it.k]?` <button class="linkbtn" data-action="xswap" data-g="cool" data-k="${esc(it.k)}">Swap</button>`:'';
+    const label=it.roll&&rollMode()==='passes'?rollPasses(it.k)+' slow passes'+(it.roll.side?' per side':''):it.d;
+    return `<li><b>${esc(it.t)}</b><span class="tiny muted">${esc(label)}${d.cool?.[it.k]?' · Done':''}${option}</span></li>`;
+  }).join('')+'</ol>';
+}
+function lightPlan(kind,key,day){
+  if(kind!=='recovery'||!key) return guidedMoves(kind,key,day).map(it=>{
+    const roll=it.roll&&rollMode()==='passes';
+    return {n:it.k==='w'?'Easy walk or bike':it.t,d:roll?ROLL_PASSES+' slow passes'+(it.roll.side?' per side':''):it.d};
+  });
+  return dSlotsInner({key,light:'recovery'}).map(s=>{
+    const t=target(s,true), reps=(t.r??t.lo)+(t.unit==='sec'?' sec':'');
+    const load=t.w>0?' · '+fmtW(t.w)+(t.usual>t.w?' (usually '+fmtW(t.usual)+')':''):'';
+    return {n:t.ex.n,d:t.sets+' × '+reps+load+(t.rest?' · '+t.rest+' s rest':'')};
+  });
+}
+function startLight(kind,key,rest,day=Math.floor(Date.now()/864e5)){
+  // Do not save a normal workout first or consume its one-time skips.
+  const d=state.draft=newWorkoutDraft(key);
+  d.light=kind; if(rest)d.lightRest=true;
+  d.planned={};
+  if(LIGHT_GUIDED(d)){
+    d.lightMoves=guidedMoves(kind,rest?null:key,day);
+    d.shape=[]; d.step={ph:'cool'};
+  }else{
+    d.prep=copySync(savedPrep(key,d.place));
+    for(const s of sessionSlots(key)) if(!lightDrop(s)) rememberDraftSlot(d,s);
+    for(const s of dSlotsInner(d)){
+      const t=target(s); d.planned[s.pk]=usesLoad(t.ex)?(t.w??t.sug??null):null;
+      d.sets[s.pk]=Array.from({length:t.sets},()=>({w:usesLoad(t.ex)?String(t.w??''):'',r:'',done:false})); d.planCounts[s.pk]=t.sets;
+    }
+    lockShape(d);
+  }
+  USAGE.capture('workout_started');
 }
 function finishLight(){
   const d=state.draft, guided=LIGHT_GUIDED(d); let done=0, of=0; const entries=[];
-  if(guided){ const X=lightExtras(d); of=X.cool.length; done=X.cool.filter(it=>d.cool&&d.cool[it.k]).length; }
+  if(guided){ const progress=workoutCompletion(d); of=progress.planned; done=progress.completed; }
     else { const slots=dSlots().concat(d.completedSwaps||[]); of=slots.length; slots.forEach(sl=>{ const rows=(d.sets[sl.pk]||[]).filter(x=>x.done&&setHas(x)); if(rows.length) entries.push({name:EX[sl.id].n,sets:rows.map(setOut)}); }); done=entries.length;
     if(!done){ toast('Mark at least one set done first.'); return; } }
   const title=lightTitle(d), mins=Math.max(1,Math.round(((d.elapsedMs||0)+Math.max(0,Date.now()-d.startedAt))/60000));
@@ -9174,14 +9455,14 @@ function lightCards(mainKey){
     <p style="margin:0">${len>1?`${coachMode?who+' is taking':'Taking'} it easy until <b>${ltFmt(L.end)}</b>. ${coachMode?'Their':'Your'} program picks up again ${ltFmt(ltAdd(L.end,1))}.`:`${coachMode?who+' is taking':'Taking'} it easy today. ${coachMode?'Their':'Your'} program picks up again tomorrow.`}</p>
     <p class="tiny muted" style="margin:0">${note}${L.by==='coach'&&!coachMode?' Set by your coach.':''}</p>
     <div class="row" style="gap:8px"><button class="btn sm ghost" data-action="ltopen">Change</button><button class="btn sm ghost" data-action="ltend">End early</button></div></section>`;
-  const items=lightPlan(L.kind,mainKey), title=L.kind==='mobility'?'Mobility flow':tplOf(mainKey).name, mins=L.kind==='mobility'?20:L.kind==='bw'?25:30;
+  const dayNumber=Math.floor(Date.now()/864e5), items=lightPlan(L.kind,mainKey,dayNumber), title=L.kind==='mobility'?'Mobility flow':tplOf(mainKey).name, mins=lightMinutes(L.kind,false);
   const slots=L.kind==='mobility'?[]:sessionSlots(mainKey).filter(s=>s&&EX[s.id]&&!lightDrop(s)), cov=slots.length?workoutMuscles(slots):null, open=ui.todayExercises===mainKey;
   const sub=L.kind==='mobility'?'Hips, back, shoulders and easy breathing':L.kind==='bw'?'Same muscles, no equipment':'Same moves, about 60% of your usual weight';
   h+=`<section class="card stack today-workout light-workout"><div class="today-head"><div class="today-schedule"><span class="eyebrow">${done?'✓ Done today':'Up next'}</span><span class="tiny muted" aria-hidden="true">·</span><span class="today-schedule-note">${esc(k.tag)} version</span></div><span class="today-len num">${TIME_SVG}~${mins} min</span></div>
     <div class="today-workout-summary"><div class="today-workout-copy"><h1>${esc(title)}</h1><p class="muted">${esc(cov?workoutMuscleSummary(cov):sub)}</p></div>${cov?`<button type="button" class="today-muscle-preview" data-action="workoutmuscles" data-key="${esc(mainKey)}" aria-label="View muscles worked in ${esc(title)}" aria-haspopup="dialog">${bodySVG('f',cov.color)}${bodySVG('b',cov.color)}</button>`:''}</div>
     <button class="today-exercises-toggle" data-action="todayexercises" data-key="${esc(mainKey)}" aria-expanded="${open}"><span>${open?'Hide workout plan':'Show workout plan'}</span><span aria-hidden="true">${open?'▴':'▾'}</span></button>
     ${open?`<div class="today-exercises"><p class="tiny muted" style="margin:0 0 8px">${esc(sub)}.</p><ol class="light-list">${items.map(x=>`<li><b>${esc(x.n)}</b><span class="tiny muted">${esc(x.d)}</span></li>`).join('')}</ol></div>`:''}
-    ${coachMode?'':`<button class="btn primary block today-start" data-action="ltrun" data-kind="${L.kind}" data-key="${esc(mainKey)}">${done?'Do it again':'Start '+(L.kind==='mobility'?'mobility flow':L.kind==='recovery'?'recovery workout':'workout')}</button>`}
+    ${coachMode?'':`<button class="btn primary block today-start" data-action="ltrun" data-day="${dayNumber}" data-kind="${L.kind}" data-key="${esc(mainKey)}">${done?'Do it again':'Start '+(L.kind==='mobility'?'mobility flow':L.kind==='recovery'?'recovery workout':'workout')}</button>`}
     ${coachMode?'':`<button class="linkbtn plan-textbtn" style="align-self:center" data-action="open" data-key="${esc(mainKey)}">Do ${esc(tplOf(mainKey).name)} as normal instead</button>`}</section>`;
   return h;
 }
@@ -9198,13 +9479,13 @@ function restDayCard(planned){
   const base=`<section class="card today-status today-rest"><h2>A day to recharge</h2><p class="small muted">No workout scheduled today.</p><p class="small">Next planned: ${esc(planned)}</p></section>`;
   const t=ltYmd(new Date()); if(ui.rdSkip===t) return base;
   const k=(ui.rdPick&&ui.rdPick.d===t&&ui.rdPick.k)||restKindToday(); if(!k||!REST_INFO[k]) return base;
-  const [title,mins,d]=REST_INFO[k], done=!coachMode&&extraToday(true), items=lightPlan(k==='recovery'?'walk':k,null);
+  const dayNumber=Math.floor(Date.now()/864e5), [title,mins,d]=REST_INFO[k], done=!coachMode&&extraToday(true), items=lightPlan(k,null,dayNumber);
   const open=ui.restOpen===t;
   return `<section class="card stack today-workout rest-session"><div class="today-head"><div class="today-schedule"><span class="eyebrow">${done?'✓ Done today':'Today'}</span><span class="tiny muted" aria-hidden="true">·</span><span class="today-schedule-note">Rest day</span></div><span class="today-len num">${TIME_SVG}~${mins} min</span></div>
     <div class="today-workout-copy"><h1>${esc(title)}</h1><p class="muted">Optional. ${esc(d)}</p></div>
     <button class="today-exercises-toggle" data-action="rdtoggle" aria-expanded="${open}"><span>${open?'Hide the moves':'Show the moves'}</span><span aria-hidden="true">${open?'▴':'▾'}</span></button>
     ${open?`<div class="today-exercises"><ol class="light-list">${items.map(x=>`<li><b>${esc(x.n)}</b><span class="tiny muted">${esc(x.d)}</span></li>`).join('')}</ol></div>`:''}
-    ${coachMode?'':`<button class="btn primary block today-start" data-action="ltrun" data-kind="${k}" data-rest="1">${done?'Do it again':'Start '+esc(title.toLowerCase())}</button>
+    ${coachMode?'':`<button class="btn primary block today-start" data-action="ltrun" data-day="${dayNumber}" data-kind="${k}" data-rest="1">${done?'Do it again':'Start '+esc(title.toLowerCase())}</button>
     <div class="row" style="justify-content:center;gap:20px"><button class="linkbtn plan-textbtn" data-action="rdother">Do something else</button><button class="linkbtn plan-textbtn" data-action="rdskip">Just rest today</button></div>`}</section>`;
 }
 const ltOpt=(on,act,v,t,d,dis)=>`<button class="opt ${on?'sel':''}" data-action="${act}" data-v="${v}" aria-pressed="${on}" style="padding:12px 14px" ${dis?'disabled':''}><span style="flex:1"><b>${esc(t)}</b>${d?`<span class="d">${esc(d)}</span>`:''}</span><span class="tkb">${on?'&#10003;':''}</span></button>`;
@@ -9260,7 +9541,7 @@ function lightAction(a,b){
     case 'ltbackok': delete state.lightBack; save(); render(); return true;
     case 'ltmore': { const B=state.lightBack||{}; ui.lt={kind:B.kind||'recovery',len:'week',why:null}; delete state.lightBack; lightSheet(); return true; }
     case 'ltrun': { const kind=b.dataset.kind, rest=!!b.dataset.rest, key=b.dataset.key||nextWorkoutKey();
-      const go=()=>{ startLight(kind,key,rest); ui.tab='workout'; save(); render(); window.scrollTo(0,0); };
+      const go=()=>{ startLight(kind,key,rest,+b.dataset.day||undefined); ui.tab='workout'; save(); render(); window.scrollTo(0,0); };
       if(state.draft){ confirmBox('Switch workouts?',`You have ${esc(state.draft.light?lightTitle(state.draft):tplOf(state.draft.key).name)} in progress. Starting this discards it.`,'Discard and start',()=>{ state.draft=null; fClearTimer(); closeModal(); go(); }); return true; }
       go(); return true; }
     case 'rdopen': restOpen(false); return true;
@@ -9277,20 +9558,41 @@ function lightAction(a,b){
   return false;
 }
 document.addEventListener('change',e=>{ if(e.target&&e.target.matches&&e.target.matches('[data-ltdate]')&&ui.lt){ ui.lt.end=e.target.value; lightSheet(); } });
-function planCode(){ const s=state.settings;
+// A coach sends only the changes made against this particular preview. In v2,
+// missing means unchanged and an explicit empty object clears an edited map.
+function coachPlanPatch(base){
+  const s=state.settings, old=base.settings, patch={}, sched={};
+  const changed=(a,b)=>JSON.stringify(a)!==JSON.stringify(b);
+  for(const k of COACH_FIELDS.block){
+    if(changed(base.block[k]||{},state.block[k]||{})) patch[k]=state.block[k]||{};
+  }
+  for(const k of COACH_MAPS){
+    if(changed(base[k]||{},state[k]||{})) patch[k]=state[k]||{};
+  }
+  if(s.level!==old.level) patch.level=s.level;
+  for(const k of COACH_SCHEDULE){
+    if(changed(old[k],s[k])&&s[k]!==undefined) sched[k]=s[k];
+  }
+  if(splitId()==='custom'&&(old.split!=='custom'||changed(old.dayTypes,s.dayTypes))) sched.dayTypes=customTypes();
+  if(Object.keys(sched).length) patch.sched=sched;
+  if(changed(old.focus||[],s.focus||[])) patch.focus=focusAreas();
+  if(cardioCoachKey(old)!==cardioCoachKey(s)) patch.cardio={after:cAfterOf(s),style:s.cardio?.style||'walk'};
+  if(!!old.planOpen!==!!s.planOpen) patch.open=!!s.planOpen;
+  const moves=mvCoachPatch(base);
+  if(Object.keys(moves).length) patch.moves=moves;
+  const light=l=>l?{kind:l.kind,start:l.start,end:l.end,why:l.why||null}:null;
+  if(changed(light(base.light),light(state.light))) patch.light=light(state.light);
+  const rest=r=>({kind:r?.kind||'none',days:r?.days||[]});
+  if(s.rest&&changed(rest(old.rest),rest(s.rest))) patch.rest=rest(s.rest);
+  return patch;
+}
+function planCode(note=''){
+  if(coachMode?.base) return JSON.stringify({t:'ssplan',v:2,note,...coachPlanPatch(coachMode.base)});
+  // Preserve the legacy full-plan export outside a coach preview.
+  const s=state.settings;
   return JSON.stringify({t:'ssplan', v:1, plan:state.block.plan, orig:state.block.orig, adj:state.adj, note:(state.coach&&state.coach.note)||'', level:s.level,
-    sched:{split:s.split||splitId(), days:(s.days||[]).slice(), flex:!!s.flex, nDays:+s.nDays||nDays(), mins:+s.mins||45, order:s.order||{}, ...(splitId()==='custom'?{dayTypes:customTypes()}:{})}, names:state.names||{}, order:state.order||{}, custom:state.custom||{}, sugg:state.sugg||{},
-    // Focus areas travel only when the coach changed them, so a member's own focus isn't reset by other edits.
-    ...(coachMode&&coachMode.base&&JSON.stringify(coachMode.base.settings.focus||[])!==JSON.stringify(s.focus||[])?{focus:focusAreas()}:{}),
-    // Cardio after lifting travels only when the coach changed it (Nov 23 2026).
-    ...(coachMode&&coachMode.base&&cardioCoachKey(coachMode.base.settings)!==cardioCoachKey(s)?{cardio:{after:cAfterOf(s),style:(s.cardio&&s.cardio.style)||'walk'}}:{}),
-    // Plan editing switch (Nov 24 2026): sent only when the coach changed it.
-    ...(coachMode&&coachMode.base&&!!coachMode.base.settings.planOpen!==!!s.planOpen?{open:!!s.planOpen}:{}),
-    // Body-weight moves (Dec 4 2026): step and automatic move-ups, sent only when the coach changed them.
-    ...(coachMode&&coachMode.base&&JSON.stringify(mvCoachKey(coachMode.base))!==JSON.stringify(mvCoachKey(state))?{moves:mvCoachKey(state)}:{}),
-    // Light stretch and rest-day suggestions (Dec 7 2026): sent only when the coach changed them.
-    ...(coachMode&&coachMode.base&&JSON.stringify(coachMode.base.light||null)!==JSON.stringify(state.light||null)?{light:state.light?{kind:state.light.kind,start:state.light.start,end:state.light.end,why:state.light.why||null}:null}:{}),
-    ...(coachMode&&coachMode.base&&s.rest&&JSON.stringify((coachMode.base.settings.rest||{}).kind||null)+JSON.stringify((coachMode.base.settings.rest||{}).days||[])!==JSON.stringify(s.rest.kind)+JSON.stringify(s.rest.days||[])?{rest:{kind:s.rest.kind,days:s.rest.days||[]}}:{})}); }
+    sched:{split:s.split||splitId(), days:(s.days||[]).slice(), flex:!!s.flex, nDays:+s.nDays||nDays(), mins:+s.mins||45, order:s.order||{}, ...(splitId()==='custom'?{dayTypes:customTypes()}:{})}, names:state.names||{}, order:state.order||{}, custom:state.custom||{}, sugg:state.sugg||{}});
+}
   function cardioCoachKey(st){ const c=st.cardio||{}; return JSON.stringify([c.after==null?null:+c.after, c.style||'walk']); }
 // Bring older saved data up to date
 function migrate(st){
@@ -9319,6 +9621,17 @@ function migrate(st){
   st.weightUnits=st.weightUnits||st.settings.units||'lb';
   st.prep=st.prep&&typeof st.prep==='object'&&!Array.isArray(st.prep)?st.prep:{};
   if(st.draft&&!st.draft.prep)st.draft.prep={items:{}};
+  // Preserve actual work in older rest-day drafts created as lifting sessions.
+  // Empty legacy drafts can safely open the guided recovery they previewed.
+  if(st.draft?.lightRest&&st.draft.light==='recovery'&&!st.draft.lightMoves){
+    const d=st.draft;
+    if(Object.values(d.sets||{}).some(rows=>Array.isArray(rows)&&rows.some(r=>r?.done&&setHas(r)))) d.legacyLightLifting=true;
+    else{
+      d.shape=[]; d.startedSlots={}; d.sets={}; d.planCounts={}; d.planned={}; d.step={ph:'cool'};
+      d.lightMoves=guidedMoves('recovery',null);
+      d.wskip={}; d.wsub={}; d.cool={}; delete d._x; delete d.guide; delete d.rest;
+    }
+  }
   const guide=st.draft?.guide;if(guide){guide.positions=guide.positions||{};if(guide.mode==='ready'||guide.mode==='paused'&&guide.pmode==='ready'){guide.mode='ready';guide.end=null;delete guide.pmode;delete guide.left;}}
   if(st.draft && !st.draft.planCounts) st.draft.planCounts=Object.fromEntries(Object.entries(st.draft.sets||{}).map(([k,v])=>[k,v.length]));
   // keepDraftSlots completes this upgrade only after the matching history has loaded.
@@ -9706,6 +10019,7 @@ function finishWorkout(){
 // Coach preview edits only fields carried by planCode(). This is a UI guard;
 // database permissions remain the authorization boundary.
 function coachActionAllowed(a,b){
+  if(['coachnotereview','coachnotekeep','coachnoteuse','coachnotedrop'].includes(a))return true;
   if(a==='tab') return b.dataset.tab==='settings'||TABS.some(([k])=>k===b.dataset.tab);
   if(a==='sectoggle') return (b.dataset.v||'').startsWith('plan-');
   if(['ltopen','ltkind','ltlen','ltwhy','ltgo','ltend','rdopen','rdkind','rdday','rdsave','rdtoggle','rdikind','rdiday'].includes(a)) return true;
@@ -9820,50 +10134,108 @@ async function coachLookOpen(cm){
   const c=cm.ci=ciBegin(cm.uid); if(!c) return;
   try{
     const {data,error}=await sb.rpc('coach_private',{p_action:'get',p_member:cm.uid,p_body:{}}); if(error) throw error; if(!current()||!ciCurrent(c)) return;
-    cm.notes=data.notes||''; cm.notesLoaded=true;
-    c.marks=data.checkin?.marks||{}; if(ui.tab==='checkin') render();
+    cm.notesBase=cm.notes=data.notes||''; cm.notesLoaded=true;
+    if(Array.isArray(data.activity?.items)) cm.lastActivity=data.activity;
+    c.marks=data.checkin?.marks||{}; if(ui.tab==='checkin'||ui.tab==='plan') render();
     const cmp=coachLookCompare(data.seen,cm.rev), snap=cmp.seen;
     if(data.seen&&data.seen_at){
       const items=cmp.items, w=await sb.from('workout_logs').select('date,data').eq('user_id',cm.uid).gt('date',data.seen_at).order('date');
       if(!current()) return;
+      if(w.error) throw w.error;
       const done=(w.data||[]).map(r=>r.data).filter(Boolean);
       if(done.length) items.unshift(`${done.length} workout${done.length>1?'s':''}: ${done.slice(-4).map(l=>`${l.name||'Workout'} (${new Date(l.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}${l.status&&l.status!=='complete'?', partial':''})`).join(', ')}`);
       done.forEach(l=>{ const add=(l.entries||[]).filter(e=>e.added).map(e=>e.name), rem=Array.isArray(l.removed)?l.removed:[], pr=Array.isArray(l.paired)?l.paired:[]; if(add.length||rem.length||pr.length) items.push(`${l.name||'Workout'}: ${[add.length?'added '+add.join(', '):'',rem.length?'removed '+rem.join(', '):'',pr.length?'supersetted '+pr.map(p=>p.join(' + ')).join(', '):''].filter(Boolean).join('; ')} for that workout`); });
       if(items.length){
         cm.look={since:data.seen_at,items};
-        const stamp=new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
-        cm.notes=(`${stamp} · Since ${new Date(data.seen_at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}:\n`+items.map(x=>'• '+x).join('\n')+(cm.notes?'\n\n'+cm.notes:'')).slice(0,20000);
-        await sb.rpc('coach_private',{p_action:'notes',p_member:cm.uid,p_body:{notes:cm.notes}});
-        if(!current()) return;
+        cm.look.until=new Date().toISOString();
         if(!$('#modal .sheet')) coachLookSheet();
       }
     }
-    await sb.rpc('coach_private',{p_action:'seen',p_member:cm.uid,p_body:{seen:snap}});
+    await sb.rpc('coach_private',{p_action:'seen',p_member:cm.uid,p_body:{seen:snap,...(cm.look?{activity:cm.look}:{})}});
     if(current()&&ui.tab==='plan') render();
-  }catch(e){ if(current()){ cm.notesErr=true; if(ui.tab==='checkin') render(); } }
+  }catch(e){ if(current()){ cm.notesErr=true; if(ui.tab==='checkin'||ui.tab==='plan') render(); } }
 }
 function coachLookSheet(){
-  const L=coachMode&&coachMode.look; if(!L) return;
-  modal(`<div><div class="eyebrow">${esc(coachMode.name)}</div><h2>Since you last looked</h2><p class="tiny muted" style="margin:4px 0 0">${esc(new Date(L.since).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} to now</p></div>
+  const L=coachMode?.look||coachMode?.lastActivity; if(!L) return;
+  modal(`<div><div class="eyebrow">${esc(coachMode.name)}</div><h2>Activity summary</h2><p class="tiny muted" style="margin:4px 0 0">${esc(new Date(L.since).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}))} to ${L.until?esc(new Date(L.until).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})):'now'}</p></div>
     <ul class="small" style="margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px">${L.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-    <p class="tiny muted" style="margin:0">Saved to your private notes about ${esc(coachMode.name)}.</p>
+    <p class="tiny muted" style="margin:0">This activity is separate from your private notes.</p>
     <button class="btn primary block" data-action="closemodal">Got it</button>`);
 }
+function coachNotesDirty(cm){ return cm?.notesLoaded&&cm.notes!==cm.notesBase; }
+function coachNoteStatus(cm){
+  if(cm.notesConflict!=null) return 'Another tab saved different notes. Review both copies.';
+  if(cm.notesFlight) return 'Saving…';
+  if(cm.notesError) return 'Couldn’t save. Your changes are still here. Try again.';
+  if(coachNotesDirty(cm)) return 'Unsaved changes';
+  return cm.notesSaved?'Saved':'';
+}
+function updateCoachNoteStatus(cm){
+  if(cm!==coachMode)return;
+  const status=$('#coachnotes-status'), review=$('[data-action="coachnotereview"]');
+  if(status) status.textContent=coachNoteStatus(cm);
+  if(review) review.hidden=cm.notesConflict==null;
+}
 function coachNotesCard(){
-  if(!coachMode) return '';
-  return `<section class="card stack coach-notes"><div class="row between"><h3>Your private notes</h3><span class="tiny muted">Only you can see these</span></div>${coachMode.look?'<button class="linkbtn plan-textbtn" data-action="coachlook" style="align-self:flex-start">Since you last looked</button>':''}
-    ${coachMode.notesLoaded?`<textarea id="coachnotes" aria-label="Private notes about ${esc(coachMode.name)}" maxlength="20000" placeholder="Goals, injuries, what to watch for…">${esc(coachMode.notes||'')}</textarea>
-    <div class="row between"><span class="tiny muted" id="coachnotes-status">${coachMode.notesSaved?'Saved':''}</span><button class="btn sm" data-action="coachnotessave">Save notes</button></div>`
-      :`<p class="small muted" style="margin:0">${coachMode.notesErr?'Notes couldn’t load. Check your connection and reopen their app.':'Loading notes…'}</p>`}
+  const cm=coachMode;if(!cm)return '';
+  return `<section class="card stack coach-notes"><div class="row between"><h3>Your private notes</h3><span class="tiny muted">Only you can see these</span></div>${cm.look||cm.lastActivity?`<button class="linkbtn plan-textbtn" data-action="coachlook" style="align-self:flex-start">${cm.look?'Since you last looked':'Last activity summary'}</button>`:''}
+    ${cm.notesLoaded?`<textarea id="coachnotes" aria-label="Private notes about ${esc(cm.name)}" maxlength="20000" placeholder="Goals, injuries, what to watch for…">${esc(cm.notes||'')}</textarea>
+    <div class="tiny muted" role="status" id="coachnotes-status">${coachNoteStatus(cm)}</div>
+    <div class="row"><button class="btn sm" data-action="coachnotereview" ${cm.notesConflict==null?'hidden':''}>Review copies</button><button class="btn sm" data-action="coachnotessave">Save notes</button></div>`
+      :`<p class="small muted" style="margin:0">${cm.notesErr?'Notes couldn’t load. Check your connection and reopen their app.':'Loading notes…'}</p>`}
   </section>`;
 }
-async function coachNotesSave(){
-  const t=$('#coachnotes'), cm=coachMode; if(!t||!cm) return; const v=t.value.slice(0,20000), st=$('#coachnotes-status'); if(st) st.textContent='Saving…';
-  const {error}=await sb.rpc('coach_private',{p_action:'notes',p_member:cm.uid,p_body:{notes:v}});
-  if(error){ if(st) st.textContent='Couldn’t save. Try again.'; return; } cm.notes=v; cm.notesSaved=true; if(st) st.textContent='Saved';
+async function coachNotesSave(cm=coachMode){
+  if(!cm||cm!==coachMode||!ciCurrent(cm.ci)||!cm.notesLoaded||!sb)return false;
+  if(cm.notesFlight)await cm.notesFlight;
+  if(cm!==coachMode||!ciCurrent(cm.ci)||cm.notesConflict!=null)return false;
+  if(!coachNotesDirty(cm))return true;
+  if(cm.notesFlight)return cm.notesFlight;
+  const value=cm.notes,expected=cm.notesBase;
+  cm.notesError=false;cm.notesSaved=false;
+  cm.notesFlight=(async()=>{
+    try{
+      const {data,error}=await sb.rpc('coach_private',{p_action:'notes',p_member:cm.uid,p_body:{notes:value,expected_notes:expected}});
+      if(cm!==coachMode||!ciCurrent(cm.ci))return false;
+      if(data?.conflict){cm.notesConflict=data.notes;return false;}
+      if(error||!data?.ok)throw Error('Notes not saved');
+      cm.notesBase=value;cm.notesSaved=cm.notes===value;
+      return cm.notesSaved;
+    }catch{ cm.notesError=true; return false; }
+  })();
+  updateCoachNoteStatus(cm);
+  try{return await cm.notesFlight;}finally{cm.notesFlight=null;updateCoachNoteStatus(cm);}
 }
-document.addEventListener('input',e=>{ if(e.target.id==='coachnotes'&&coachMode){ coachMode.notes=e.target.value; coachMode.notesSaved=false; const st=$('#coachnotes-status'); if(st) st.textContent='Not saved'; } });
-document.addEventListener('focusout',e=>{ if(e.target.id==='coachnotes'&&coachMode&&!coachMode.notesSaved) coachNotesSave(); });
+function coachNoteDialog(a,b){
+  const cm=coachMode;
+  if(!cm||!ciCurrent(cm.ci)||!cm.notesLoaded)return;
+  if(a==='coachnotereview'&&cm.notesConflict!=null){
+    modal(`<h2>Review private notes</h2><p class="small">The saved copy changed while you were editing. You can copy text between versions before saving again.</p>
+      <h3>Latest saved copy</h3><div class="small" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(cm.notesConflict)||'(empty)'}</div>
+      <h3>Your unsaved copy</h3><div class="small" style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(cm.notes)||'(empty)'}</div>
+      <button class="btn" data-action="coachnotekeep" data-id="${esc(cm.uid)}">Keep editing my copy</button>
+      <button class="btn" data-action="coachnoteuse" data-id="${esc(cm.uid)}">Discard my edits and use saved copy</button>
+      <button class="btn ghost" data-action="closemodal">Cancel</button>`);
+    return;
+  }
+  if(cm.uid!==b.dataset.id)return;
+  if(a==='coachnotedrop'){
+    cm.notes=cm.notesBase;cm.notesConflict=null;cm.notesError=false;closeModal();render();
+    return;
+  }
+  if(cm.notesConflict==null)return;
+  cm.notesBase=cm.notesConflict;cm.notesConflict=null;cm.notesError=false;
+  if(a==='coachnoteuse')cm.notes=cm.notesBase;
+  closeModal();ui.tab='plan';render();$('#coachnotes')?.focus();
+}
+document.addEventListener('input',e=>{
+  if(e.target.id!=='coachnotes'||!coachMode?.notesLoaded)return;
+  coachMode.notes=e.target.value;coachMode.notesSaved=false;coachMode.notesError=false;
+  updateCoachNoteStatus(coachMode);
+});
+document.addEventListener('focusout',e=>{
+  if(e.target.id==='coachnotes'&&coachNotesDirty(coachMode)&&!['coachnotessave','coachexit'].includes(e.relatedTarget?.dataset?.action))coachNotesSave();
+});
 /* ---------------- Focus areas (#154, owner decisions Nov 12 and Nov 20 2026) ---------------- */
 // Up to two areas get a little extra: focus-heavy versions of the main moves and one extra move on days that train
 // them, as time allows. The person and their coach can both set it; the coach's choice wins.
@@ -10558,7 +10930,20 @@ document.addEventListener('click', async e=>{
   if(AUTH.deleting) return;
   const workoutSubmenu=a==='fmoredo' && ['flast','adjust','fexit','fskipex'].includes(b.dataset.do);
   if(a==='fmoredo'){ if(!workoutSubmenu) closeModal(); a=b.dataset.do; }
+  if(coachMode?.sending){ toast('Wait for the plan update to finish sending.'); return; }
   if(coachMode && !coachActionAllowed(a,b)){ toast('This control is only available in the member’s own app.'); return; }
+  if(['coachnotereview','coachnotekeep','coachnoteuse','coachnotedrop'].includes(a)){coachNoteDialog(a,b);return;}
+  if(a==='coachexit'&&coachMode?.notesLoaded&&(coachNotesDirty(coachMode)||coachMode.notesFlight)){
+    const cm=coachMode,ok=await coachNotesSave(cm);
+    if(coachMode!==cm)return;
+    if(!ok){
+      if(cm.notesConflict!=null)coachNoteDialog('coachnotereview',b);
+      else modal(`<h2>Private notes are unsaved</h2><p>Stay in this member’s app to retry saving your edits.</p>
+        <button class="btn primary" data-action="closemodal">Stay here</button>
+        <button class="btn" data-action="coachnotedrop" data-id="${esc(cm.uid)}">Discard unsaved note edits</button>`);
+      return;
+    }
+  }
   if(PAGE.active&&!coachMode&&['fbegin','open','resume','newblock','prevblock','sunext','supickdone','supause'].includes(a)){
     if(PAGE.actionBusy)return;PAGE.actionBusy=true;const scope=PAGE.scope;let ready=false;
     try{await flushDevice();await refreshHistory(false);ready=storageOk&&!PAGE.error&&scope===PAGE.scope;}finally{PAGE.actionBusy=false;}
@@ -10816,7 +11201,7 @@ document.addEventListener('click', async e=>{
     case 'redosetup': confirmBox('Redo setup?','You’ll answer the setup questions again and get a fresh plan. Your history and weights stay.','Redo setup',()=>{ startSetup(true); save(); render(); window.scrollTo(0,0); }); break;
     case 'newblock': newBlock(); state.block.bal.fresh=1; save(); ui.tab='today'; render(); window.scrollTo(0,0); toast('Your next program started. Changed your mind? Go back anytime in Settings.'); break;
     case 'prevblock': confirmBox('Go back to your previous program?','You’ll get your previous exercises and swaps back. Your history and weights stay.','Go back',()=>{ goBackBlock(); save(); render(); toast('You’re back on your previous program'); }); break;
-    case 'restartblock': confirmBox('Restart at week 1?','Week 1 starts today with the same plan. Your weights and history stay.','Restart',()=>{ state.block.start=dayStart(new Date()).toISOString(); state.block.sequenceResetAt=Date.now(); state.weekModes={}; save(); ui.tab='today'; render(); }); break;
+    case 'restartblock': confirmBox('Restart at week 1?','Week 1 starts today with the same plan. Your weights and history stay.','Restart',()=>{ state.block.start=dayStart(new Date()).toISOString(); state.block.sequenceResetAt=Date.now(); state.weekModes={}; delete state.weekPlan; save(); ui.tab='today'; render(); }); break;
     case 'animationgallery': if(APP_ENV==='development'){modal('<div><div class="eyebrow">Exercise library</div><h2>All 3D demonstrations</h2><p class="small muted">New animations are drafts ready for your review.</p></div><div class="exercise-guide-mount"></div>');window.StrongStartExerciseGuides?.attach({mount:$('#modal .exercise-guide-mount'),environment:APP_ENV,gallery:true});} break;
     case 'preplibinfo': prepLibraryInfo(b.dataset.id); break;
     case 'libshowall': ui.libShowAll=!ui.libShowAll; render(); break;

@@ -28,7 +28,8 @@ async function parity(page){
     const normalized=normalizeLogs(copySync(records),state.settings.units),weights=normalized.slice().reverse().map(l=>Math.max(0,...l.entries.find(e=>e.ex===id).sets.map(s=>+s.w||0)));
     const sameStall=weights.length>=4&&Math.max(...weights.slice(-3))<=Math.max(...weights.slice(0,-3));if(stalled(id)!==sameStall)problems.push('stall '+id);
   }
-  const finished=all.filter(l=>l.block===state.block.n&&l.status!=='partial'&&l.orderAdvanced!==false&&weekKeys().includes(l.key)&&(!state.block.sequenceResetAt||Date.parse(l.completedAt||l.date)>Date.parse(state.block.sequenceResetAt))).sort((a,b)=>Date.parse(b.completedAt||b.date)-Date.parse(a.completedAt||a.date));
+  const boundary=state.block.sequenceResetAt||0, reset=new Date(/^\d+$/.test(String(boundary))?+boundary:boundary);
+  const finished=all.filter(l=>l.block===state.block.n&&l.status!=='partial'&&l.orderAdvanced!==false&&weekKeys().includes(l.key)&&new Date(l.completedAt||l.date)>reset).sort((a,b)=>Date.parse(b.completedAt||b.date)-Date.parse(a.completedAt||a.date));
   const expectedNext=finished.length?weekKeys()[(weekKeys().indexOf(finished[0].key)+1)%weekKeys().length]:weekKeys()[0];if(nextWorkoutKey()!==expectedNext)problems.push('workout sequence');
   if(logs.length>31||PAGE.store.view.size>31||SYNC.base?.logs?.length>0)problems.push('unbounded raw cache/baseline');
   return {count:all.length,rawInMemory:logs.length,samples,maximumError,problems};

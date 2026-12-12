@@ -259,12 +259,15 @@
       await this.facts(f=>{
         count++;if(!last||f.ms>last.ms||(f.ms===last.ms&&f.id.localeCompare(last.id)<0))last=f;
         const doneMs=Date.parse(f.completedAt||f.date),day=new Date(doneMs);day.setHours(0,0,0,0);
-        if(f.block===context.block?.n){hasBlock=true;
+        if(f.block===context.block?.n)hasBlock=true;
+        // Keep earlier cycles in history and personal records, but not in this
+        // cycle's weekly totals, partials, completion today or next workout.
+        if(f.block===context.block?.n&&(!context.cycleStart||doneMs>context.cycleStart)){
           if(f.status==='partial'&&f.week>=0&&f.week<=context.blockLen+1){const key=f.week+'/'+f.key;if(newer(f,partial.get(key)))partial.set(key,f);}
           if(f.status!=='partial'){
             const key=f.week+'/'+f.key;if(f.week>=0&&f.week<=context.blockLen+1&&newer(f,week.get(key)))week.set(key,f);
             if(+day===+todayStart&&completedLater(f,today))today=f;
-            if(f.orderAdvanced!==false&&context.keys.includes(f.key)&&(!context.block.sequenceResetAt||doneMs>Date.parse(context.block.sequenceResetAt))&&completedLater(f,next))next=f;
+            if(f.orderAdvanced!==false&&context.keys.includes(f.key)&&completedLater(f,next))next=f;
           }
         }
         if(f.cardio?.type==='intervals'&&f.ms>=+ws)intervals++;
@@ -286,7 +289,7 @@
       const rings=new Map(list.filter(g=>g.ready).map(g=>[g.id,{kind:g.kind,values:[]}])),areaIds=Object.fromEntries(Object.entries(graphs).map(([a,g])=>[a,new Set(g.eligible.map(e=>e.id))])),changed=new Set();let date=null;
       const emit=()=>{if(date===null)return;for(const [area,graph] of Object.entries(graphs))if(changed.has(area)&&date>=graph.start){const v=graph.eligible.reduce((n,g)=>n+median(rings.get(g.id).values.map(p=>p.v))/g.baseline*100,0)/graph.eligible.length;graph.totalPoints++;sample(graph.points,{d:new Date(date),v});graph.score=v;}changed.clear();};
       await this.facts(f=>{if(!f.valid||f.status==='partial')return;const relevant=f.entries.filter(e=>e.metric&&rings.get(e.ex)?.kind===e.metric.kind);if(!relevant.length)return;if(date!==null&&date!==f.ms)emit();date=f.ms;for(const e of relevant){const r=rings.get(e.ex);r.values.push({d:f.ms,id:f.id,v:e.metric.v});r.values.sort(chronological);if(r.values.length>3)r.values.shift();for(const area of Object.keys(graphs))if(areaIds[area].has(e.ex))changed.add(area);}});emit();
-      return {count,last,blockN:context.block?.n,hasBlock,today,next,intervals,weeks:[...week.values()],partials:[...partial.values()],groups:list,experience:Object.fromEntries([...experience].map(([id,x])=>[id,{...x,top:x.top.map(p=>p.v)}])),graphs};
+      return {count,last,blockN:context.block?.n,cycleStart:context.cycleStart,hasBlock,today,next,intervals,weeks:[...week.values()],partials:[...partial.values()],groups:list,experience:Object.fromEntries([...experience].map(([id,x])=>[id,{...x,top:x.top.map(p=>p.v)}])),graphs};
     }
   }
   globalThis.StrongStartHistory={Store};

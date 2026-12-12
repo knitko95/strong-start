@@ -406,7 +406,7 @@ The baseline eight public tables had RLS enabled. Development adds the RLS-prote
 | `app_state` | `user_id`; JSONB state; updated_at, saved_at, server revision | Latest whole state |
 | `workout_logs` | Composite `(user_id,id)`; date, JSONB data | Completed sessions |
 | `workout_log_deletions` | `(user_id,id)`; deleted_at | Prevent stale workout resurrection |
-| `plan_updates` | Identity id; user_id, created_by, JSONB update, created_at, applied_at | Coach update queue |
+| `plan_updates` | Identity id, user_id, created_by, JSONB update, created_at, applied_at, optional request_id on dev | Coach update queue |
 | `coaches` | `user_id` -> Auth user | Coach membership |
 | `app_owners` | `user_id` -> Auth user | Owner membership |
 | `feedback` | Identity id; nullable user_id -> profile, kind/tag/message/context, read_at/done_at | Historical app/coach intake; stale-client compatibility |
@@ -460,6 +460,17 @@ These seven SQL migrations are now checked into `supabase/migrations/` with thei
 - Coach check-in requests and marks are scoped to the account generation and member. An open note also carries the event key. Discard stale responses on a switch or reset. Convert suggested weights for display, preserving the stored number and unit when the displayed value is unchanged.
 
 After `node scripts/build-dev.mjs`, run the Chrome tests in `scripts/test-draft-identity.cjs`, `scripts/test-bw-limitations.cjs`, `scripts/test-history-guardrails.cjs` and `scripts/test-coach-guardrails.cjs` with Node. Each also accepts `https://dev.strongstart.app/` as its first argument. These use synthetic data and block backend writes.
+
+## Recovery, restarts and coaching on dev — December 12, 2026
+
+- Guided rest-day sessions use the preview’s move generator and save `draft.lightMoves`. Old recovery drafts with logged lifting retain their original flow via `legacyLightLifting`. Training-day recovery remains a lighter lifting session. No storage key or schema version changed.
+- `cycleStart()` normalizes ISO dates and millisecond reset times before filtering both storage modes. IndexedDB summaries include that boundary. Never reuse a summary for a different cycle. Personal records and earlier history survive a restart.
+- `COACH_FIELDS` defines what can be undone and discarded. `coachPlanPatch()` builds a v2 change set relative to the member preview. The review and request use the same preview and member revision. Keep the UUID across retries of the same payload within that preview.
+- Migration `supabase/migrations/20261212180523_preserve_coach_notes_and_queued_edits.sql` adds a request ID, a guarded queue RPC and a separate latest activity summary. `queue_coach_plan` checks approval, member access and revision under the profile lock also used by sync. A repeated request returns its previous delivery status. Conflicts are checked per top-level field, with individual schedule keys and body-weight moves checked separately. A pending legacy full plan must be applied first. Older clients cannot insert a full plan over a pending patch.
+- `commit_account_changes` continues to defer delivery until no workout draft is active. The v2 path leaves absent fields alone. An auto-only move edit preserves streaks. A new step or graduation resets that move’s streak only. Acknowledgements and member state commit together.
+- `coach_private` compares manual text with `expected_notes` and check-in edits with `expected_marks`. Old manual writes without a baseline fail closed. Existing notes are never split or reclassified. The latest activity summary is stored separately. Saved marks include a short event snapshot, with a fallback for older keys. Done and reply use the last viewed incoming message ID. A retry reuses its original boundary.
+
+Use `scripts/test-coach-consistency.sql` only on the isolated development database. Its synthetic rows roll back. Run `scripts/test-coach-notes.cjs`, `scripts/test-coach-inbox.cjs`, `scripts/test-coach-plan-updates.cjs` and `scripts/test-recovery-restart.cjs` with Node against local source or with the hosted dev URL as the first argument. The browser tests simulate backend calls. Verify SQL and UI separately.
 
 ## Verification and troubleshooting
 
