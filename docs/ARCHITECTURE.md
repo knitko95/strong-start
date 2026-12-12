@@ -472,6 +472,17 @@ After `node scripts/build-dev.mjs`, run the Chrome tests in `scripts/test-draft-
 
 Use `scripts/test-coach-consistency.sql` only on the isolated development database. Its synthetic rows roll back. Run `scripts/test-coach-notes.cjs`, `scripts/test-coach-inbox.cjs`, `scripts/test-coach-plan-updates.cjs` and `scripts/test-recovery-restart.cjs` with Node against local source or with the hosted dev URL as the first argument. The browser tests simulate backend calls. Verify SQL and UI separately.
 
+## Smarter training on dev — December 12, 2026
+
+- `dayPreview()` builds a temporary plan on a copy of state. It uses one location at a time, including the draft-only `day-bodyweight` place with no equipment. The preview and start must agree on account, recommendation and session. An adjusted draft carries its own place, shape, frozen slots and `dayAdjustment.minutes`. Timed sessions omit extra cardio and trim sets or drop exercises before cutting into warm-up, rest or cool-down. A reduced slot retains `cfg.dayPlannedSets`. Individual reductions hold progression for those slots. Recovery uses the existing history-only completion path.
+- `balGapCard()` uses credited weekly sets and checks whether an eligible exercise fits the selected equipment. Setup checks the first place. Step controls check the exact variants for that place and limitations. Workout swaps check the draft place. Only compatible exercises in persistent plan slots can update the plan.
+- Optional `hard: true` on working rows survives saves and history. Automatic between-set rests store `hardSec` (0 or 30) and round identity. Changing effort adjusts only that round’s running timer, once across a pair. Manual rest and final recovery are independent.
+- `applyProgression()` compares the submitted rows with the frozen target. Increases use one equipment increment after a full, consistent load and the level’s rep or time threshold, or an easy effort with no misses. Hard efforts block increases. Mixed loads repeat the lightest weight. A repeated miss requires comparable set count, range, unit of effort and load in `state.ex`, independent of loaded history pages. An incomplete or time-trimmed exercise keeps its previous target.
+- `entry.plan` and `planned` describe the prescription, `sets` the work, and an optional `next` stores a numeric weight or a rep/time target. `msg` holds the reason. Old messages still display. Weight targets convert with the rest of the log. A complete recap pins its log while open so a Keep choice can update the suggestion and working weight even after viewing older or filtered history. Resaving a partial reuses its original progression baseline.
+- An explicit `cfg.stepGoal` distinguishes an active body-weight step from a graduated lift with a custom range. `bwAfterWorkout()` evaluates issued sets once at completion and rebuilds readiness. Meeting a two-set prescription can raise reps. Only three goal sets advance the existing two- or three-session streak. A hard or missed result clears eligibility. The member or coach still chooses when to move up.
+
+These fields are optional in v6. No storage key, backend migration or permission change is required. Exercise with synthetic data using `scripts/test-training-targets.cjs`, `scripts/test-adaptive-rest.cjs`, `scripts/test-equipment-coverage.cjs` and `scripts/test-flex-day.cjs`.
+
 ## Verification and troubleshooting
 
 ### Self-service deletion (dev, November 11, 2026)

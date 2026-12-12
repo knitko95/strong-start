@@ -45,5 +45,5 @@ await p.evaluate(()=>{closeModal();document.querySelector('#app').innerHTML='<se
 await p.screenshot({path:out+'/bw-recap.png'});
 await p.locator('[data-action="mvhow"]').first().click();await p.getByText('When you move up').waitFor();await p.screenshot({path:out+'/bw-sheet.png'});
 assert.ok(await p.getByText('Go back to counter push-ups').count());
-await p.evaluate(()=>{closeModal();ui.tab='move';ui.mvKey='push';ui.mvFrom='plan';render();});await p.getByText('This workout: 3 × 6').waitFor();await p.screenshot({path:out+'/bw-page.png',fullPage:true});
+await p.evaluate(()=>{closeModal();ui.tab='move';ui.mvKey='push';ui.mvFrom='plan';render();});await p.getByText('Target per set · 6 reps').waitFor();await p.screenshot({path:out+'/bw-page.png',fullPage:true});
 assert.deepEqual(errors,[]);console.log('PASS body-weight ladder');await b.close();server.close();})().catch(e=>{console.error(e);process.exit(1);});

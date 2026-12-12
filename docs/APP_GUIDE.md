@@ -238,7 +238,21 @@ Expand **Plan > Muscles this week** below the workouts (since 0.37.1 it holds th
 
 After selection, the muscle's name becomes the outlined selector button (for example, **Quads ⌄**), with estimated weekly sets beside it. Tap that button to choose another muscle; there is no separate repeated muscle heading.
 
+## Adjusting a workout on the test app
+
+**Today → Adjust today** shows why the workout is next and lets you preview a shorter session, choose a saved place or **No equipment**, and switch between **Ready** and **Go light**. The preview lists substitutions, set counts and anything left out. It keeps the warm-up, rests and cool-down. Time is an estimate. A time limit leaves out optional cardio. If nothing fits, choose more time or another place.
+
+Starting saves those choices with this workout. A completed **Ready** session counts toward your program. A **Go light** session uses recovery targets and is saved in history only. Your usual location and weekly plan stay the same. A paused workout keeps its changes when you resume.
+
+In setup and Plan, **Muscles without sets** lists gaps for the selected place. Check available equipment or review a compatible body-weight goal. You can continue with gaps. If a step needs different equipment, your progress stays saved. You can change places or wait before moving up. A swap on a body-weight step lasts for that workout.
+
 ## Doing a workout
+
+On the test app, **Log hard set** records a hard effort in one tap. It adds 30 seconds to an automatic rest between sets, once per round for a superset. **Ready** ends the rest early. To correct an effort, revisit that set and choose **Mark hard** or **Undo hard**. This leaves manual timers and the recovery between exercises alone.
+
+Open **Next targets** after saving to see the original prescription and the reason for each suggestion. An increase needs all prescribed sets at a consistent weight. Different weights give a repeat target based on the lightest one. A hard set prevents an increase. After a suggested increase, **Keep** lets you repeat the weight you used. Find the saved targets in **Progress → Plan & progression** for that session.
+
+If you were assigned two sets of a body-weight step, both sets count toward your rep target. Moving up still requires three sets at the goal for the required number of workouts. A missed target or hard effort clears the move-up prompt.
 
 On a rest day, **Recovery** starts the walk or bike ride and stretches shown in the preview. Guided activities keep their moves when paused and reopened. If an older recovery draft already has logged lifting sets, you can finish that original session. On a training day, **Go light** still offers lighter strength work.
 
