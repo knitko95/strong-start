@@ -1220,6 +1220,15 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.48.3",
+    "date": "2026-12-12",
+    "title": "More reliable set logging",
+    "notes": [
+      "Enter weights with a decimal comma or point. Cleared or invalid entries stay open for correction.",
+      "Set confirmations follow the number on screen and wait for the device to save before celebrating a record."
+    ]
+  },
+  {
     "version": "0.48.2",
     "date": "2026-12-12",
     "title": "Read the full weight on smaller phones",
@@ -7347,23 +7356,45 @@ function fMoreSheet(pk,returnAction=''){
     `<div class="workout-menu-group">${opt('fpause','Pause workout','Resume from Today when you’re ready.')}${sound}${AUTH.user?opt('msgopen','Feedback','', 'data-side="app"'):''}</div>`;
   workoutMenuPage('Workout menu',context,`<div class="endsheet">${h}${opt('fexit','End workout','Save completed work or discard this session.',`data-pk="${esc(pk||'')}"`)}</div>`);
 }
+// Keep incomplete edits separate from numeric values used by history and progression.
+function setInputValue(row,f,raw){
+  const text=raw.trim(), value=text.replace(',','.');
+  const valid=f==='w'?/^(?:\d+(?:\.\d{1,2})?|\.\d{1,2})$/.test(value):/^\d+$/.test(value);
+  if((valid&&Number.isSafeInteger(Math.round(+value*100)))||(!text&&f==='e')){
+    row[f]=value;
+    if(row.input){delete row.input[f];if(!Object.keys(row.input).length)delete row.input;}
+  }else (row.input??={})[f]=raw;
+}
+function setIssue(row,tg){
+  if(usesLoad(tg.ex)&&(row.input?.w!=null||(tg.ex.mode==='L'&&row.w==='')||!Number.isFinite(+row.w)||+row.w<0))return 'w';
+  if(row.input?.r!=null||!Number.isSafeInteger(+row.r)||+row.r<0)return 'r';
+  if(row.input?.e!=null||(row.e!=null&&(!Number.isSafeInteger(+row.e)||+row.e<0)))return 'e';
+  return setHas(row)?null:'r';
+}
+function correctSetField(f,tg){
+  const input=document.querySelector('.asteps input[data-f="'+f+'"]');
+  input?.focus?.();
+  const message=f==='w'?'Enter a weight, for example 22.5 or 22,5.':tg.unit==='sec'?'Enter whole seconds.':'Enter a whole number of reps.';
+  toast(message);
+  const status=document.getElementById('set-status');if(status)status.textContent=message;
+}
 function stepperEm(value){
   const s=String(value??'');
   return Math.max(1,s.length*0.64-(s.includes('.') ? 0.32 : 0));
 }
-function stepper(pk,i,f,val,unit,label,ramp=false){
+function stepper(pk,i,f,row,unit,label,ramp=false){
   const scope=ramp?' data-ramp="true"':'';
-  if(f==='w') val=weightNumber(val);
+  const val=row.input?.[f]??(f==='w'?weightNumber(row.w):row[f]);
   const what=label.toLowerCase().replace(/ \(.*\)$/,'');
   return `<div class="fstep"><div class="fl">${label}</div>
-    <span class="fval"><input class="num" inputmode="decimal" aria-label="${label}" data-pk="${pk}" data-i="${i}" data-f="${f}"${scope} value="${esc(val)}" style="--value-em:${stepperEm(val)}">${unit?`<small>${unit}</small>`:''}</span>
+    <span class="fval"><input class="num" inputmode="${f==='w'?'decimal':'numeric'}" aria-label="${label}" data-pk="${pk}" data-i="${i}" data-f="${f}"${scope} value="${esc(val)}" style="--value-em:${stepperEm(val)}">${unit?`<small>${unit}</small>`:''}</span>
     <div class="abtns"><button class="abtn" data-action="fbump" data-pk="${pk}" data-i="${i}" data-f="${f}"${scope} data-dir="-1" aria-label="Less ${what}">−</button>
     <button class="abtn" data-action="fbump" data-pk="${pk}" data-i="${i}" data-f="${f}"${scope} data-dir="1" aria-label="More ${what}">+</button></div></div>`;
 }
 function setDefaults(d,s,tg,k){
   const st=d.sets[s.pk][k]; if(!st) return;
-  if(usesLoad(tg.ex) && st.w===''){ const prev=d.sets[s.pk].slice(0,k).filter(x=>x.done).pop(); st.w=String(prev&&prev.w!==''?prev.w:(tg.w??tg.sug??'')); }
-  if(st.r===''){ const prev=d.sets[s.pk].slice(0,k).filter(x=>x.done).pop(); const lastR=tg.last&&tg.last[k]?tg.last[k].r:null;
+  if(usesLoad(tg.ex) && st.w==='' && st.input?.w==null){ const prev=d.sets[s.pk].slice(0,k).filter(x=>x.done).pop(); st.w=String(prev&&prev.w!==''?prev.w:(tg.w??tg.sug??'')); }
+  if(st.r==='' && st.input?.r==null){ const prev=d.sets[s.pk].slice(0,k).filter(x=>x.done).pop(); const lastR=tg.last&&tg.last[k]?tg.last[k].r:null;
     st.r=String(prev?prev.r:(usesLoad(tg.ex)?(lastR&&lastR>=tg.lo&&lastR<=tg.hi+2?lastR:tg.lo):tg.r)); }
 }
 function finBlock(d,s,tg,kk,load){
@@ -7372,7 +7403,7 @@ function finBlock(d,s,tg,kk,load){
   const mvStep=isStepGoal(s);
   if(cur.e===undefined){ const range=load&&tg.lo!==tg.hi, n=load?tg.lo:tg.r, q=n>1?`Can’t get ${range?'to':'all'} ${n}?`:'Can’t finish the set?';
     return `<div class="fin-offer"><div class="small muted">${esc(q)} Do what you can, then ${esc(F.sugg)} for the rest.${F.how&&/negatives/.test(F.lab)?' '+esc(F.how):''}</div><button class="btn" data-action="ffinon" data-pk="${s.pk}" data-i="${kk}">＋ ${esc(F.btn)}</button></div>`; }
-  return `<div class="asteps fin-steps">${stepper(s.pk,kk,'e',cur.e,'',F.lab)}</div>
+  return `<div class="asteps fin-steps">${stepper(s.pk,kk,'e',cur,'',F.lab)}</div>
     <div class="small muted fin-how">${F.how?esc(F.how)+' ':''}Only the ${esc(F.main)} count toward ${mvStep?'moving up':'your next target'}. The ${esc(F.easy)} are still saved.</div>
     <div class="fin-off"><button class="linkbtn" data-action="ffinoff" data-pk="${s.pk}" data-i="${kk}">Remove</button></div>`;
 }
@@ -7533,12 +7564,13 @@ function renderFocus(){
   const sets=d.sets[s.pk], k=sets.findIndex(x=>!x.done), kk=Number.isInteger(st.i)&&sets[st.i]?st.i:k<0?sets.length-1:k; setDefaults(d,s,tg,kk);
   const cur=sets[kk],record=setRecord(d,s,kk),lastTxt=workoutSetHint(tg,kk,each), wuN=X.rampPk===s.pk&&(d.rampDone||0)>0&&d.rampDone<99?X.warm.filter(x=>x.ramp&&!x.prepSkipped).length:0;
   const label = `Exercise ${gi+1} of ${gs.length}`;
+  const setLabel=`${kk+1+wuN}${pair?String.fromCharCode(65+pair.moves.findIndex(move=>move.pk===s.pk)):''}`;
   const secs = tg.unit==='sec', goal = (load?`${tg.lo}–${tg.hi} ${tg.unit}`:`${tg.r} ${tg.unit}`)+per;
   return `<div class="focus demo-first">${fTop(d,slots,label)}
     <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc(bwLabel(s)||(EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div>${s.placeFrom?`<div class="tiny muted">Instead of ${esc(EX[s.placeFrom].n)}, since you’re at ${esc(curPlace().n.toLowerCase())}</div>`:''}</div>
     ${workoutHero(ex,s.pk)}
-    <section class="card acard"><div class="ach"><b>Set ${kk+1+wuN}${pair?String.fromCharCode(65+pair.moves.findIndex(move=>move.pk===s.pk)):''} <span>of ${sets.length+wuN}</span></b><span class="goal">${goal}</span></div>
-      <div class="asteps">${load?stepper(s.pk,kk,'w',cur.w,(ex.mode==='B'?'+':'')+state.settings.units+each,'Weight'):''}${stepper(s.pk,kk,'r',cur.r,secs?'sec':'',secs?'Seconds':cur.e!==undefined&&finOf(s,tg)?cap1(finOf(s,tg).main):'Reps')}</div>
+    <section class="card acard"><div class="ach"><b>Set ${setLabel} <span>of ${sets.length+wuN}</span></b><span class="goal">${goal}</span></div>
+      <div class="asteps">${load?stepper(s.pk,kk,'w',cur,(ex.mode==='B'?'+':'')+state.settings.units+each,'Weight'):''}${stepper(s.pk,kk,'r',cur,secs?'sec':'',secs?'Seconds':cur.e!==undefined&&finOf(s,tg)?cap1(finOf(s,tg).main):'Reps')}</div>
       <div class="set-reading tiny">
         <div class="record-pace" id="record-pace" role="status" aria-atomic="true">${recordCue(record)}</div>
         <div class="set-comparison muted" data-last="${esc(lastTxt)}">${esc(lastTxt||record?.baseline||'')}</div>
@@ -7546,7 +7578,7 @@ function renderFocus(){
       ${finBlock(d,s,tg,kk,load)}
       ${workoutPath(d,slots,s,fWuPath(d,X,s))}
     <div class="ffoot"><div class="afoot">${moreBtn}
-      <button class="btn primary fbig" data-action="fdone" aria-describedby="record-pace" data-pk="${s.pk}" data-i="${kk}">${cur.done?'Save changes':'Log set'}</button>
+      <button class="btn primary fbig" data-action="fdone" data-set-label="${setLabel}" aria-describedby="record-pace" data-pk="${s.pk}" data-i="${kk}">${cur.done?'Save changes':'Log set'}</button>
     </div><div class="record-extra tiny muted">${recordExtra(record,lastTxt)}</div>${pair?'':upNext(kk)}</div></section></div>`;
 }
 function flistSheet(){
@@ -7832,6 +7864,26 @@ function fRestoreTimer(){
     timerInt=setInterval(tick,500);
   }
 }
+// Confirm the exact device write. Cloud delivery can happen later, including after reconnect.
+function saveWorkoutSet(d,b,before,message,record){
+  const host=b.closest?.('.focus'),scope=PAGE.scope;
+  if(host)host.inert=true;
+  const finish=ok=>{
+    if(host)host.inert=false;
+    if(state.draft!==d||scope!==PAGE.scope||coachMode)return;
+    if(!ok){
+      fClearTimer();state.draft=before;fRestoreTimer();
+      const warning=DEVICE.error?.code==='stale_device_copy'?'Set not saved. Another tab has newer changes. Open sync details.':'Set not saved. Check device storage and retry.';
+      fLogRender(warning);toast(warning);return;
+    }
+    if(!before.sets[b.dataset.pk][+b.dataset.i].done)USAGE.capture('set_logged');
+    fLogRender(message);
+    if(record?.combo)celebrateSet(record);
+  };
+  save();
+  if(DEVICE.store)DEVICE.flight.then(finish);
+  else finish(storageOk);
+}
 function fLogRender(message){
   render(); window.scrollTo(0,0);
   const status=document.getElementById('set-status');
@@ -7905,6 +7957,10 @@ function fAction(a,b){
       save(); render(); window.scrollTo(0,0); return true; }
     case 'fbump': { const slot=dSlots().find(x=>x.pk===b.dataset.pk); if(!slot) return true;
       const s=b.dataset.ramp?rampSet(d,slot,+b.dataset.i):d.sets[slot.pk][+b.dataset.i], f=b.dataset.f, dir=+b.dataset.dir, ex=EX[slot.id], tg=target(slot);
+      if(s.input?.[f]!=null){
+        if(s.input[f].trim()){correctSetField(f,tg);return true;}
+        setInputValue(s,f,'0');
+      }
       if(f==='w'){ const v=parseFloat(s.w)||0; if(dir>0) s.w=String(nextLoad(ex,v)); else { const pv=prevLoad(ex,v); s.w=String(pv<v?pv:Math.max(0,+(v-inc(ex)).toFixed(2))); } }
       else { const step=f!=='e'&&tg.unit==='sec'?5:1; s[f]=String(Math.max(0,(parseInt(s[f],10)||0)+dir*step)); }
       const focused=document.activeElement===b;
@@ -7921,7 +7977,7 @@ function fAction(a,b){
       }
       return true; }
     case 'ffinon': { const row=(d.sets[b.dataset.pk]||[])[+b.dataset.i]; if(!row) return true; row.e=''; if(d.finOff) delete d.finOff[b.dataset.pk]; save(); render(); return true; }
-    case 'ffinoff': { const row=(d.sets[b.dataset.pk]||[])[+b.dataset.i]; if(!row) return true; delete row.e; d.finOff=d.finOff||{}; d.finOff[b.dataset.pk]=true; save(); render(); return true; }
+    case 'ffinoff': { const row=(d.sets[b.dataset.pk]||[])[+b.dataset.i]; if(!row) return true; delete row.e; if(row.input){delete row.input.e;if(!Object.keys(row.input).length)delete row.input;} d.finOff=d.finOff||{}; d.finOff[b.dataset.pk]=true; save(); render(); return true; }
     case 'fskipex': { const s=dSlots().find(x=>x.pk===b.dataset.pk); if(!s) return true;
       const title=`Skip ${esc(EX[s.id].n)} today?`;
       const message='It won’t count against your progress. Machine taken? You can also come back to it later from the Workout list.';
@@ -7961,22 +8017,23 @@ function fAction(a,b){
       delete d.pathCurrent;delete d.step.restPreview;fRest(sec,{label:'Rest'});save();render();return true; }
     case 'fviewsets': { fKeepPosition(d);const {pk,i}=d.step;d.step={ph:'ex',pk,...(Number.isInteger(i)?{i}:{})};save();render();return true; }
     case 'fdone': { const slots=dSlots(), idx=slots.findIndex(x=>x.pk===b.dataset.pk), s=slots[idx], tg=target(s), arr=d.sets[s.pk], i=+b.dataset.i;
-      if(arr[i]?.done){
-        if(!setHas(arr[i])){ toast('Enter how many reps you did'); return true; }
+      if(!arr[i]||coachMode||b.closest?.('.focus')?.inert)return true;
+      if(!arr[i].done&&!arr[i].input)setDefaults(d,s,tg,i);
+      const issue=setIssue(arr[i],tg);
+      if(issue){correctSetField(issue,tg);return true;}
+      const before=copySync(d);
+      if(arr[i].done){
         if(d.pathCurrent&&slots.some(s=>s.pk===d.pathCurrent.pk)){
           d.step={...d.pathCurrent};delete d.pathCurrent;
           if(d.step.ph==='rest'&&!d.rest){d.step.ph='ex';delete d.step.i;}
-          save(); fLogRender('Changes saved.'); return true;
+          saveWorkoutSet(d,b,before,'Changes saved.'); return true;
         }
         const grp=fGroups(slots).find(g=>g.includes(idx)), n=pickInGroup(d,slots,grp);
         d.step=n>=0?{ph:'ex',pk:slots[n].pk}:{ph:'exdone',pk:s.pk};
-        save(); fLogRender('Changes saved.'); return true;
+        saveWorkoutSet(d,b,before,'Changes saved.'); return true;
       }
-      if(!arr[i])return true;
-      setDefaults(d,s,tg,i);
-      if(!setHas(arr[i])){ toast('Enter how many reps you did'); return true; }
       const record=setRecord(d,s,i);
-      delete d.pathCurrent;fClearTimer();lockShape(d); arr[i].done=true; USAGE.capture('set_logged');
+      delete d.pathCurrent;fClearTimer();lockShape(d); arr[i].done=true;
       // carry weight forward to the next open set if they changed it
       const nx=arr.find(x=>!x.done); if(nx && usesLoad(tg.ex) && nx.w!==arr[i].w) nx.w=arr[i].w;
       const grp=fGroups(slots).find(g=>g.includes(idx)), nIn=pickInGroup(d,slots,grp);
@@ -7990,8 +8047,7 @@ function fAction(a,b){
         if(state.settings.betweenTimer!==false){ const r=recovery(s); fRest(r.sec,{label:'Recover', tip:'', next:n>=0?EX[slots[n].id].n:'Cool-down'}); }
       }
       const message=record?.combo?` Personal record set, ${record.combo}. Finish the workout to count it.`:'';
-      save(); fLogRender(`Set ${i+1} saved.${d.step.ph==='rest'?' Rest for '+d.step.tTot+' seconds.':''}${message}`);
-      if(record?.combo)celebrateSet(record);
+      saveWorkoutSet(d,b,before,`Set ${b.dataset.setLabel||i+1} saved.${d.step.ph==='rest'?' Rest for '+d.step.tTot+' seconds.':''}${message}`,record);
       return true; }
     case 'fready': fClearTimer(); delete d.pathCurrent;d.step.ph='ex'; delete d.step.tEnd; delete d.step.i; save(); fLogRender('Ready for the next set.'); return true;
     case 'fnext': fClearTimer(); fAdvanceFromRest(d); save(); render(); window.scrollTo(0,0); return true;
@@ -9371,6 +9427,12 @@ function renderGuide(){
 }
 function gAction(a,b){
   const d=state.draft, G=d&&d.guide; if(!d) return false;
+  if(a==='framp'||a==='frampclose'){
+    const slot=dSlots().find(s=>s.pk===d.step.pk);
+    if(slot&&d.rampSets?.[slot.pk+':'+slot.id]?.[d.rampView??d.rampDone??0]?.input?.w!=null){
+      correctSetField('w',target(slot));return true;
+    }
+  }
   unlockAudio();
   switch(a){
     case 'gstep': if(gChooseStep(Number(b.dataset.i),Number(b.dataset.s))){save();render();}return true;
@@ -9443,7 +9505,7 @@ function renderRamp(d,s,X,label){
     <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc((EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div></div>
     ${workoutHero(ex,s.pk)}
     <section class="card acard"><div class="ach"><b>Set ${k+1} <span>of ${total}</span> · Warm-up</b><span class="goal">${esc(m?m[2]:'')} reps, light</span></div>
-      <div class="asteps">${stepper(s.pk,k,'w',row.w,state.settings.units+each,'Weight',true)}<div class="fstep fixed"><div class="fl">Reps</div><span class="num big">${esc(m?m[2]:'')}</span></div></div>
+      <div class="asteps">${stepper(s.pk,k,'w',row,state.settings.units+each,'Weight',true)}<div class="fstep fixed"><div class="fl">Reps</div><span class="num big">${esc(m?m[2]:'')}</span></div></div>
       ${row.w===''?`<div class="tiny muted" style="text-align:center">${esc(m?m[1]:r.d)}</div>`:''}
       <div class="tiny muted" style="text-align:center">About half your working weight. Easy and smooth, not logged.</div>
       ${workoutPath(d,dSlots(),s,{n:ramps.length,cur:k,done:Math.min(ramps.length,d.rampDone||0)})}
@@ -10868,7 +10930,7 @@ function prCup(){
 // improve on the first one too, even if the lifter swaps back to this exercise.
 function setRecord(d,s,i){
   const cur=d.sets[s.pk]?.[i];
-  if(!cur||cur.done||d.light||isStepGoal(s)||s.limited||coachMode)return null;
+  if(!cur||cur.input||cur.done||d.light||isStepGoal(s)||s.limited||coachMode)return null;
   const series=trainingReview()?.series.get(s.id);
   if(!series)return null;
   const plan=isTimed(EX[s.id],s.cfg)?'sec':'reps';
@@ -12305,7 +12367,7 @@ document.addEventListener('input', e=>{
   if(coachMode && !['libq','lpq','swapq','histquery'].includes(t.id)) return;
   if(t.id==='histquery'){const start=t.selectionStart,end=t.selectionEnd;ui.histQuery=t.value;render();const input=$('#histquery');input?.focus({preventScroll:true});if(input&&start!=null)input.setSelectionRange(start,end);return;}
   if(t.id==='au-email'){ AUTH.email=t.value; return; } if(t.id==='au-pw'){ AUTH.pw=t.value; return; }
-  if(t.dataset.f && state.draft){ const slot=dSlots().find(x=>x.pk===t.dataset.pk); if(!slot) return; const s=t.dataset.ramp?rampSet(state.draft,slot,+t.dataset.i):state.draft.sets[t.dataset.pk][+t.dataset.i]; s[t.dataset.f]=t.value.replace(/[^0-9.]/g,'');
+  if(t.dataset.f && state.draft){ const slot=dSlots().find(x=>x.pk===t.dataset.pk); if(!slot) return; const s=t.dataset.ramp?rampSet(state.draft,slot,+t.dataset.i):state.draft.sets[t.dataset.pk][+t.dataset.i]; setInputValue(s,t.dataset.f,t.value);
     t.style?.setProperty('--value-em',stepperEm(t.value));
     if(!t.dataset.ramp&&ui.tab==='workout')refreshRecordCue(t.closest?.('.acard'),setRecord(state.draft,slot,+t.dataset.i));
     save(); return; }

@@ -28,7 +28,11 @@ const server=http.createServer((req,res)=>{try{const f=path.join(dist,req.url===
   await page.evaluate(()=>{ui.tab='today';startWorkout(weekKeys()[0]);ui.tab='workout';render();});
   await page.waitForTimeout(100);assert(events.some(e=>e.event==='workout_started'));
   await page.evaluate(()=>{const s=dSlots()[0];state.draft.step={ph:'ex',pk:s.pk};state.draft.rampDone=99;state.draft.pairSeen=Object.fromEntries(dSlots().map(s=>{const pair=fPair(state.draft,dSlots(),s.pk);return [pair?.key||'none',true];}));render();});
-  await page.locator('[data-action="fdone"]').first().click();await page.waitForTimeout(100);
+  const load=page.locator('.asteps input[data-f=w]');
+  if(await load.count()&&!(await load.inputValue()))await load.fill('20');
+  await page.locator('[data-action="fdone"]').first().click();
+  await page.waitForFunction(()=>document.getElementById('set-status').textContent.includes('saved'));
+  await page.waitForTimeout(100);
   assert(events.some(e=>e.event==='set_logged'));
   await page.evaluate(()=>{fAction('fpause',{dataset:{}});});await page.waitForTimeout(100);
   assert(events.some(e=>e.event==='workout_paused'));

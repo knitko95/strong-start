@@ -262,7 +262,9 @@ Open **Next targets** after saving to see the original prescription and the reas
 
 On the test app, a gold trophy below the weight and reps tells you when the numbers would beat your personal record (PR). Change either number to see the cue update. Loaded lifts use estimated max, holds use seconds and rep-based movements use the best rep count. The comparison below **Log set** shows the previous and projected values.
 
-Tap **Log set** to see a brief trophy animation while your workout continues. Reduced motion shows a still trophy. Finish the workout to confirm your record in the recap. First attempts, ties and edits skip the celebration. A later set must also beat your best set in this workout. The recap celebrates your first completed workout, then 5, 10, 25 and each multiple of 50.
+Enter a weight with a decimal point or comma, such as 22.5 or 22,5. If you clear a suggested number, enter its replacement before logging. Use whole reps or seconds. The set stays open if a value needs correction.
+
+Tap **Log set** to save on this device. The confirmation uses the set number shown on screen, including warm-up sets and paired exercise letters. If saving fails, your entry stays open. Check the sync warning before retrying. For a personal record, a brief trophy animation plays after the local save while your workout continues. Reduced motion shows a still trophy. Finish the workout to confirm your record in the recap. First attempts, ties and edits skip the celebration. A later set must also beat your best set in this workout. The recap celebrates your first completed workout, then 5, 10, 25 and each multiple of 50.
 
 If your best set holds steady for four recent workouts, **Next targets** may suggest adding one rep to one set within your existing range. This step keeps the weight the same. Hard efforts, short sessions and mixed weights keep their usual guidance.
 

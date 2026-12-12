@@ -41,7 +41,10 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     },options);
     assert.match(await page.locator('#environment-banner').innerText(),/TESTING/i);
     const byAction=a=>page.locator('[data-action="'+a+'"]');
-    const tap=a=>byAction(a).click();
+    const tap=async a=>{
+      await byAction(a).click();
+      if(a==='fdone')await page.waitForFunction(()=>!DEVICE.pending&&!document.querySelector('.focus[inert]'));
+    };
     const view=id=>page.locator('[data-path-id="'+id+'"]').click();
     const reload=async()=>{
       await page.waitForFunction(()=>!DEVICE.pending&&storageOk);
@@ -71,6 +74,29 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       });
       assert.equal(result,'ok');
     }
+    const trial=await seed(),weight=page.locator('input[data-f=w]'),reps=page.locator('input[data-f=r]');
+    for(const [field,value] of [[weight,'22..5'],[weight,'-10'],[weight,''],[reps,''],[reps,'9.5']]){
+      await weight.fill('20');await reps.fill('9');await field.fill(value);await tap('fdone');
+      assert.equal(await field.inputValue(),value);
+      assert(await field.evaluate(el=>el===document.activeElement));
+      assert.equal((await row(trial.a,0)).done,false);
+      assert.equal(await rest(),undefined);
+    }
+    await reload();assert.equal(await reps.inputValue(),'9.5');
+    await reps.fill('9');await weight.fill('22,5');
+    await page.evaluate(async()=>{
+      await flushDevice();
+      const store=DEVICE.store,write=store.write;
+      store.write=function(){store.write=write;return Promise.reject(Object.assign(new Error('Conflict'),{code:'stale_device_copy'}));};
+    });
+    await tap('fdone');
+    assert.match(await page.locator('#set-status').textContent(),/not saved/i);
+    assert.equal((await row(trial.a,0)).done,false);
+    assert.equal(await rest(),undefined);
+    assert.equal(await weight.inputValue(),'22.5');
+    await tap('fdone');await checkTimer(75);await reload();
+    assert.equal(+(await row(trial.a,0)).w,22.5);
+    assert.equal((await row(trial.a,0)).done,true);
     const {a}=await seed();
     assert.doesNotMatch(await page.locator('meta[name=viewport]').getAttribute('content'),/user-scalable=no|maximum-scale/);
     await page.evaluate(pk=>{
@@ -140,7 +166,9 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     assert.equal(await page.evaluate(()=>ui.timer),null);
     await page.setViewportSize({width:390,height:844});
     const pair=await seed({pair:true});await tap('fpairbegin');
-    await checkLayout();await tap('fdone');await reload();
+    await checkLayout();await tap('fdone');
+    assert.match(await page.locator('#set-status').textContent(),/Set 1A saved/);
+    await reload();
     assert.deepEqual(await page.evaluate(()=>[state.draft.step.pk,ui.timer]),[pair.b,null]);
     await page.evaluate(pk=>{state.draft.sets[pk][0].hard=true;},pair.a);
     await tap('fdone');const first=await checkTimer(75);await checkLayout();
