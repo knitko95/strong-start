@@ -168,6 +168,8 @@ On the test app, **Needs attention** puts replies and unread messages first, fol
 
 Open **Check-in** for new items from the last 30 days and your saved reviews. **Recent bests** compares completed workouts in the most recent 150 logs from the last 120 days. **Moved up**, **Going well** and **Needs a look** show step changes, consistency, repeated skips and missed workouts. Use **Mark all as seen** for new items or **Open full check-in** for individual actions. When a best set holds steady across four recent workouts, **Needs a look** suggests checking how the target feels.
 
+On the test app, use **Draft encouragement** on a new highlight in a quick check-in. The message opens for you to edit. An existing draft for that member takes priority. Private notes stay in the check-in. Only **Send** sends the message.
+
 The full check-in opens in the member's app (also from **Check-in** in the coach banner): each new item has **Seen**, **Save for later** and **Add note**; **Mark the rest as seen** handles the rest. Saved items keep their note until **Done**; seen items show under **Earlier** and are dropped after 30 days. Marks are stored with the coach's private notes for that member (`coach_private` action `checkin`), so only that coach sees them. Coach messages such as "Something hurt" are not part of the check-in yet; they stay in Messages.
 
 ## Setup
@@ -261,6 +263,10 @@ In **Progress**, compare the last two eligible workouts for up to three recent e
 On the test app, **Today** shows one tip for the next workout on a training day. **Progress** shows a weekly tip alongside the usual chart. If your best set stays the same, look for extra reps across the other sets. For example, moving from 24 to 26 reps over three sets at the same weight is progress.
 
 A **Recovery check** can appear when you choose **Too heavy** twice in a row or both recent rep totals are at least 10% below both earlier totals. These tips compare four completed workouts with the same exercise, weight, prescription and set count. **Preview lighter workout** opens **Adjust today** with **Go light** selected. Closing the preview changes nothing. Starting the lighter session keeps your regular workout ready. Coaches can review the same patterns in a member’s check-in.
+
+After a completed workout saves on the test app, the recap shows progress toward your weekly goal. Repeating a workout counts once toward that goal. A new best above your first recorded result can earn **First gain** for that exercise and measurement. The recap also celebrates your first workout, 5, 10, 25 and each multiple of 50. In **Progress**, open a week summary to see the goals reached so far in your program and the previous and new values for personal bests. Rest days don't cost you credit.
+
+After 14 calendar days away, **Today** offers a lighter preview on training days. You can also start the regular workout as usual. A paused workout takes priority, and a recent light or rest-day session prevents a duplicate welcome.
 
 Open **Next targets** after saving to see the original prescription and the reason for each suggestion. An increase needs all prescribed sets at a consistent weight. Different weights give a repeat target based on the lightest one. Choosing **Too heavy** after an exercise prevents an increase. After a suggested increase, **Keep** lets you repeat the weight you used. Find the saved targets in **Progress → Plan & progression** for that session.
 

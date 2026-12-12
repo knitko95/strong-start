@@ -47,7 +47,11 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       sb={rpc:async(name,p)=>{
         calls.push(name);
         if(name==='coaching_organization')return {data:organization};
-        if(name==='coach_messaging')return {data:{inbox}};
+        if(name==='coach_messaging'){
+          if(p.p_action==='read')return {data:{member_name:'Jordan',messages:[],access:[]}};
+          if(p.p_action==='send')throw Error('Unexpected message');
+          return {data:{inbox}};
+        }
         if(name==='admin_coachless')return {data:[{id:'4',removed_at:'2026-01-01'}]};
         if(name==='coach_people')return {data:team};
         if(name==='coach_attention'){
@@ -81,6 +85,23 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     const sheet=await page.locator('.ci-sheet').innerText();
     assert.match(sheet,/Check form/);assert.match(sheet,/80 lb/);assert.doesNotMatch(sheet,/110 lb|160 lb|best yet/);
     assert.deepEqual(await page.evaluate(()=>ciWindow(checkLogs).map(l=>l.id)),['prior','now']);
+    const cheer=page.locator('.ci-sheet [data-action="cicheer"]').first();
+    await cheer.click();
+    const box=page.locator('#cm-text');
+    await box.waitFor();
+    assert.match(await box.inputValue(),/Leg Press/);
+    assert.doesNotMatch(await box.inputValue(),/Check form|Review schedule/);
+    assert.equal(await page.evaluate(()=>CM.thread.member),'1');
+    await fits();
+    if(process.env.REVIEW_SHOTS){
+      fs.mkdirSync(process.env.REVIEW_SHOTS,{recursive:true});
+      await page.screenshot({path:path.join(process.env.REVIEW_SHOTS,'coach-draft.png')});
+    }
+    await box.fill('An existing draft');
+    await page.evaluate(()=>closeModal());
+    await card.getByRole('button',{name:'Review · Jordan'}).click();
+    await cheer.click();
+    assert.equal(await box.inputValue(),'An existing draft');
     await page.evaluate(()=>{closeModal();});
     if(!await reasons.nth(4).isVisible())await card.locator('summary').click();
     await card.getByRole('button',{name:'Review · Casey'}).click();

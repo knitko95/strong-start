@@ -998,6 +998,16 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 .review-more summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--accent);font-weight:600}
 .review-wins{padding:12px 16px;background:var(--good-soft);border-radius:18px;overflow-wrap:anywhere}
 .review-wins .result-row:last-child{padding-bottom:0}
+.review-wins[hidden]{display:none}
+.review-wins .week-meter{margin:0}
+.goal-weeks{display:flex;gap:6px;margin-top:8px}
+.goal-weeks span{flex:1;text-align:center;padding:6px 0;border-radius:12px;background:var(--sunk);font-size:var(--text-sm)}
+.goal-weeks b{display:block}
+.goal-weeks .met{color:var(--good);background:var(--good-soft)}
+@media(prefers-reduced-motion:no-preference){
+  .review-wins:not([hidden]) .week-meter .filled:last-of-type,.review-wins:not([hidden]) .earned{animation:earned-in .4s ease-out}
+}
+@keyframes earned-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 .attention-row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:10px;border-top:1px solid var(--line)}
 .attention-row>div{flex:1 1 115px;overflow-wrap:anywhere}
 .attention-row .btn{min-height:44px}
@@ -1222,6 +1232,16 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.50.0",
+    "date": "2026-12-12",
+    "title": "Celebrate the work you put in",
+    "notes": [
+      "See first improvements, weekly goals and workout milestones in your recap.",
+      "Review the weeks you reached your goal and ease back in after a break.",
+      "Coaches can draft encouragement from a member’s check-in."
+    ]
+  },
   {
     "version": "0.49.0",
     "date": "2026-12-12",
@@ -3064,11 +3084,11 @@ function prefBonus(e){ const t=state.settings.tstyle; return !t||t==='mix' ? 0 :
 // week. The history cursor is ordered by the original save, not completion.
 function createTrainingReview(ctx){
   const series=new Map(), weeks=Array.from({length:ctx.blockLen},()=>({sessions:0,sets:0,keys:new Set()}));
-  const review={series,weeks,completed:0,before:0};
+  const review={series,weeks,completed:0,before:0,lastAt:0};
   function add(f){
     const at=Date.parse(f.completedAt||f.date);
     if(!f.valid||!Number.isFinite(at)||at>ctx.now||f.status==='partial')return;
-    review.completed++;
+    review.completed++;review.lastAt=Math.max(review.lastAt,at);
     const current=ctx.block&&f.block===ctx.block.n&&(!ctx.cycleStart||at>ctx.cycleStart);
     const week=current&&Number.isInteger(f.week)?weeks[f.week-1]:null;
     if(!current) review.before++;
@@ -3088,6 +3108,7 @@ function createTrainingReview(ctx){
       if(!p.kind)continue;
       if(!s.kinds.has(p.kind))s.kinds.set(p.kind,{best:0,before:0,weeks:new Map()});
       const k=s.kinds.get(p.kind);
+      if(!k.first||at<k.first.at)k.first=p;
       k.best=Math.max(k.best,p.v);
       if(!current){k.before=Math.max(k.before,p.v);continue;}
       if(!week)continue;
@@ -4088,6 +4109,8 @@ function setSync(){
   const recapStatus=document.querySelector('#modal [data-workout-save-status]');
   if(recapStatus && recapStatus.textContent!==m[2]) recapStatus.textContent=m[2];
   const result=document.querySelector('#modal [data-workout-result]');
+  const earned=document.querySelector('#modal .review-wins');
+  if(earned)earned.hidden=!!DEVICE.pending||!storageOk;
   if(result)result.textContent=DEVICE.pending?'Saving on device…':storageOk?result.dataset.workoutResult:'Workout not saved';
   if(!el) return;
   const show=m[0]==='warn' && !coachMode;
@@ -5676,7 +5699,7 @@ function cmThrough(t){
   cmTrackViewed(t);
   return t.viewedThrough||'0';
 }
-async function cmOpen(member=null,name='',logId=null){
+async function cmOpen(member=null,name='',logId=null,encouragement=''){
   if(!AUTH.user||coachMode||!sb)return;
   if(CM.owner!==AUTH.user.id)cmReset(AUTH.user.id);
   const mid=member||AUTH.user.id,coach=mid!==AUTH.user.id;
@@ -5684,6 +5707,7 @@ async function cmOpen(member=null,name='',logId=null){
   if(coach&&!AUTH.coach)return;
   cmKeepDraft();
   const draft=CM.drafts[mid]||{text:'',tag:'',tagsOpen:false,clientId:null,workout:coach?null:fbWorkout('coach',logId)};
+  if(coach&&encouragement&&!draft.text&&!draft.sending&&!draft.clientId)draft.text=encouragement;
   if(logId&&!coach)draft.workout=fbWorkout('coach',logId);
   const t={member:mid,coach,name:coach?name:CM.summary&&CM.summary.coach&&CM.summary.coach.name||'Your coach',messages:[],loading:true,err:'',draft,hasMore:false,busy:!!draft.sending};
   CM.thread=t;cmDraw();await cmLoad(t);
@@ -6585,7 +6609,7 @@ function reviewResults(review,week){
       for(let n=1;n<=PROGRAM.blockLen;n++){
         const w=k.weeks.get(n);if(!w)continue;
         first=first||w.first;last=w.last;
-        if(n===week&&improved(w.best,prior||w.first.v))wins.push({name:s.name,p:w.best});
+        if(n===week&&improved(w.best,prior||w.first.v))wins.push({name:s.name,p:w.best,prior:prior||w.first.v});
         prior=Math.max(prior,w.best.v);
       }
       if(!week&&first&&last.at>first.at)changes.push({name:s.name,prior:first.v,p:last});
@@ -6608,6 +6632,12 @@ function weeklyAdvice(w,insight){
   const next=tplOf(nextWorkoutKey()).name;
   return isFlex()?`Choose a day for ${next}. Your workout order stays the same.`:
     `Up next on your schedule · ${next} on ${nextTrainingDate().toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}.`;
+}
+function goalHistory(weeks,n){
+  const elapsed=weeks.slice(0,n),met=elapsed.filter(w=>w.goal>0&&w.credit>=w.goal);
+  if(!met.length)return '';
+  return `<section class="goal-history"><b class="small">Weekly goals reached · ${met.length}</b>
+    <div class="goal-weeks">${elapsed.map(w=>`<span class="${met.includes(w)?'met':''}"><small>W${w.n}</small><b>${met.includes(w)?'✓':w.credit+'/'+w.goal}</b></span>`).join('')}</div></section>`;
 }
 function weekHeadline(w){
   return `<div><div class="eyebrow">Week ${w.n} of ${PROGRAM.blockLen}</div><h2>${w.credit} of ${w.goal} workouts</h2>
@@ -6632,13 +6662,14 @@ function weeklyCard(){
 function weekReview(n){
   const review=trainingReview();
   if(!state.block||!review||!Number.isInteger(n)||n<1||n>Math.min(weekNum(),PROGRAM.blockLen))return;
-  const w=reviewWeeks(review)[n-1],{wins,insight}=reviewResults(review,n);
+  const weeks=reviewWeeks(review),w=weeks[n-1],{wins,insight}=reviewResults(review,n);
   const sessions=w.sessions+' completed session'+(w.sessions===1?'':'s')+(w.sessions&&!w.unknownSets?' · '+w.sets+' working sets':'');
   const details=w.credit<w.sessions?' Repeat workouts count once toward this week’s goal.':'';
   return modal(`<h2>Week ${n} summary</h2>${weekHeadline(w)}
     <p class="small muted">${sessions}. Only completed workouts count.${details}</p>
+    ${goalHistory(weeks,n)}
     ${w.mark?`<b class="review-highlight small">${w.mark}</b>`:''}
-    ${wins.length?`<section><h3>Personal bests</h3>${wins.map(x=>resultRow(x.name,x.p)).join('')}</section>`:''}
+    ${wins.length?`<section><h3>Personal bests</h3>${wins.map(x=>resultRow(x.name,x.p,x.prior)).join('')}</section>`:''}
     ${n===weekNum()?`<section><h3>Next step</h3><p class="small">${esc(weeklyAdvice(w,insight))}</p></section>`:''}
     <div class="row review-nav">${n>1?weekReviewButton(n-1,'← Week '+(n-1)):''}${n<Math.min(weekNum(),PROGRAM.blockLen)?weekReviewButton(n+1,'Week '+(n+1)+' →'):''}</div>
     ${weekNum()>PROGRAM.blockLen?programReviewButton():''}
@@ -8655,7 +8686,8 @@ function ciItems(st,lg){
   // Going well: every planned workout this week, and weight going up since the last session
   const planned=st.settings&&st.settings.flex?Math.max(2,Math.min(5,+st.settings.nDays||3)):((st.settings&&st.settings.days)||[1,3,5]).length;
   const wk=ciWeekStart(now), thisWeek=recent.filter(l=>new Date(l.date)>=wk&&l.status!=='partial');
-  if(thisWeek.length>=planned) out.push({g:'well',key:`wk:${wk.toISOString().slice(0,10)}`,at:thisWeek[thisWeek.length-1].date,t:`${thisWeek.length} of ${planned} workouts this week`,d:thisWeek.every(l=>!l.planned||l.completed>=l.planned)?'Every set finished':'Showing up every planned day'});
+  const distinct=new Set(thisWeek.map(l=>l.key).filter(Boolean)).size;
+  if(planned>0&&distinct>=planned) out.push({g:'well',key:`wk:${wk.toISOString().slice(0,10)}`,at:thisWeek[thisWeek.length-1].date,t:`${planned} of ${planned} workouts this week`,d:thisWeek.every(l=>!l.planned||l.completed>=l.planned)?'Every set finished':'Weekly workout goal reached'});
   const lastBy={}; let upN=0;
   for(const l of L){ for(const e of l.entries){ const b=ciBest(e); if(!b||!e.ex) continue; const p=lastBy[e.ex];
     if(p&&+new Date(l.date)>=since&&b.w>p.w&&p.w>0){ for(let i=out.length-1;i>=0;i--) if(out[i].g==='well'&&out[i].ex===e.ex){ out.splice(i,1); upN--; } if(upN<6&&!out.some(x=>x.g==="rec"&&x.ex===e.ex)){ upN++; out.push({ex:e.ex,g:'well',key:`up:${l.id}:${e.ex}`,at:l.date,t:e.name||(EX[e.ex]||{}).n||e.ex,d:`Up ${weightNumber(b.w-p.w)} ${units} since last time`}); } }
@@ -8750,6 +8782,15 @@ function ciRow(x,id,actions){ const mk=ciMarks(id)[x.key];
   return `<div style="margin-top:10px">${date?`<div class="tiny muted">${x.g==='past'?'Saved':'As of'} ${esc(date)}</div>`:''}<div class="small"><b>${esc(x.t)}</b></div><div class="small muted">${esc(x.d)}</div>${mk&&mk.note?`<div class="small" style="margin-top:4px;padding:8px 10px;background:var(--sunk);border-radius:10px">Your note: ${esc(mk.note)}</div>`:''}
     ${actions?`<div class="row" style="gap:6px;margin-top:6px">${actions}</div>`:''}</div>`; }
 function ciGroups(items,id,actions){ return [...CI_GROUPS,['past','Earlier check-ins']].map(([g,t])=>{ const xs=items.filter(x=>x.g===g); if(!xs.length) return ''; return `<div class="asection"><b class="small">${t}</b>${xs.map(x=>ciRow(x,id,actions&&actions(x))).join('')}</div>`; }).join(''); }
+function ciEncouragement(x){
+  if(!x)return '';
+  if(x.g==='rec')return `Nice work on ${x.t}! How did that new best feel?`;
+  if(x.g==='mv')return `You moved up a step on ${x.t}! How is the new step going?`;
+  if(x.g!=='well')return '';
+  if(x.key.startsWith('wk:'))return 'You reached your workout goal this week! What helped you fit it in?';
+  return x.key.startsWith('volume:')?`Those extra reps on ${x.t} are paying off. Nice work!`:
+    `Nice progress on ${x.t}! How did it feel?`;
+}
 async function ciQuick(id,name){
   if(coachMode||!AUTH.coach) return;
   if(ciEntry(id)?.saving)return;
@@ -8761,7 +8802,7 @@ async function ciQuick(id,name){
   if(!c?.items){ sheet.querySelector('p').textContent=c?.setupPending?'This member hasn’t finished setup yet.':'Couldn’t load the check-in. Check your connection and try again.'; return; }
   const items=ciNew(id,c.items), saved=ciSavedItems(c.marks,c.items);
   modal(`<div><div class="eyebrow">Check-in</div><h2>${esc(name)}</h2><p class="small muted" style="margin:0">${items.length?'New in the last 30 days':'Nothing new right now.'}</p><p class="tiny muted">${CI_SCOPE}</p></div>
-    ${ciGroups(items,id,null)}
+    ${ciGroups(items,id,x=>ciEncouragement(x)?`<button class="btn sm ghost" data-action="cicheer" data-id="${esc(id)}" data-n="${esc(name)}" data-k="${esc(x.key)}">Draft encouragement</button>`:'')}
     ${saved.length?`<section><b>Saved for later</b>${ciGroups(saved,id,null)}</section>`:''}
     <div class="stack" style="gap:8px">${items.length?`<button class="btn primary block" data-action="ciallseen" data-id="${esc(id)}">Mark all as seen</button>`:''}<button class="btn block" data-action="cifull" data-id="${esc(id)}" data-n="${esc(name)}">Open full check-in</button></div>`,{sheetClass:'ci-sheet'});
   $('#modal .ci-sheet').checkin=c;
@@ -8797,6 +8838,12 @@ async function ciAction(a,b){
   if(!b.isConnected||!c?.items||!c.marks||c.saving) return;
   if((preview&&preview.ci!==c)||(b.dataset.id&&b.dataset.id!==id)) return;
   if((!preview||a==='cinotesave')&&sheet?.checkin!==c) return;
+  if(a==='cicheer'){
+    if(preview||!sb||AUTH.access!=='ok')return;
+    const text=ciEncouragement(ciNew(id,c.items).find(x=>x.key===k));
+    if(!text)return;
+    closeModal();await cmOpen(id,b.dataset.n||'Member',null,text);return;
+  }
   if(a==='cifull'){
     closeModal(); await openPerson(id,b.dataset.n||'Member');
     if(coachMode?.uid===id&&orgCurrent(c.owner,c.generation)){ ui.tab='checkin'; render(); window.scrollTo(0,0); }
@@ -9987,8 +10034,14 @@ function remainingSchedule(){
   const first=keys.indexOf(nextWorkoutKey());
   return dates.slice(past).map((date,i)=>({date,key:keys[(first+i)%keys.length]}));
 }
+function returningToTraining(review){
+  if(!review?.lastAt)return false;
+  const cutoff=dayStart(new Date());cutoff.setDate(cutoff.getDate()-13);
+  return review.lastAt<+cutoff&&!(state.extra||[]).some(x=>Date.parse(x.at)>=+cutoff);
+}
 function todayInsight(key,slots){
   const review=trainingReview();
+  if(returningToTraining(review))return '';
   let pick;
   for(const slot of slots){
     const s=review?.series.get(slot.id);
@@ -10043,6 +10096,10 @@ function renderToday(){
   }
   // Welcome back after a light stretch: always above today's card (owner, Dec 9 2026)
   h+=lightBackCard();
+  if(!coachMode&&!draft&&!finished&&!LT&&!over&&!restDay&&!recentLightReturn()&&returningToTraining(trainingReview()))
+    h+=`<section class="card stack return-training"><div class="eyebrow">Welcome back</div><b>${esc(t.name)} is ready when you are</b>
+      <div class="small">Your plan is saved. Pick up where you left off or start with a lighter session.</div>
+      <button class="btn sm" data-action="dayadjust" data-key="${esc(mainKey)}" data-light="1" aria-haspopup="dialog">Preview lighter workout</button></section>`;
   if(finished){
     const count=(finished.entries||[]).length, recap=[finished.name,finished.dur!=null?finished.dur+' min':null,count?count+' exercise'+(count===1?'':'s'):null].filter(Boolean).join(' · ');
     h+=`<section class="card today-status today-finished" role="status"><div class="eyebrow">✓ Finished today</div><h2>Today’s workout complete</h2><p class="small">${esc(recap)}</p><p class="small muted">Your workout is saved.</p></section>`;
@@ -11077,15 +11134,28 @@ function milestone(n){
 function recordRecap(l,review){
   if(!review||l.status!=='complete')return '';
   const mark=milestone(review.completed+1),wins=[];
-  for(const e of historyFact(l,l.units).entries){
-    const p=e.metric, prior=p&&review.series.get(e.ex)?.kinds.get(p.kind)?.best;
-    if(p&&improved(p,prior))wins.push(resultRow(e.name,p,prior));
+  const priorWeek=state.block&&l.block===state.block.n&&reviewWeeks(review)[l.week-1];
+  let weekly='',reached=false;
+  if(priorWeek?.goal&&l.key){
+    const credit=Math.min(priorWeek.goal,priorWeek.credit+(priorWeek.keys.has(l.key)?0:1));
+    reached=credit===priorWeek.goal&&credit>priorWeek.credit;
+    weekly=`<div class="small">${reached?'<b>Weekly goal reached</b> · ':''}${credit} of ${priorWeek.goal} workouts this week</div>
+      <div class="week-meter" aria-hidden="true">${Array.from({length:priorWeek.goal},(_,i)=>`<i class="${i<credit?'filled':''}"></i>`).join('')}</div>`;
   }
-  if(!wins.length&&!mark)return '';
-  return `<section class="review-wins stack">${mark?`<b>${mark}</b>`:''}${wins.length?`<div><div class="eyebrow">${wins.length===1?'New personal best':wins.length+' new personal bests'}</div>${wins.join('')}</div>`:''}</section>`;
+  for(const e of historyFact(l,l.units).entries){
+    const p=e.metric,k=p&&review.series.get(e.ex)?.kinds.get(p.kind);
+    if(!k||!improved(p,k.best))continue;
+    const first=k.first&&!improved({...p,v:k.best},k.first.v);
+    wins.push(resultRow(e.name,p,k.best,first));
+  }
+  if(!wins.length&&!mark&&!weekly)return '';
+  const title=[mark,returningToTraining(review)?'First workout back':''].filter(Boolean).join(' · ');
+  return `<section class="review-wins stack" ${DEVICE.pending||!storageOk?'hidden':''}>
+    ${title?`<b class="earned">✓ ${title}</b>`:''}${weekly}
+    ${wins.length?`<div><div class="eyebrow">${wins.length===1?'New personal best':wins.length+' new personal bests'}</div>${wins.join('')}</div>`:''}</section>`;
 }
-function resultRow(name,p,prior){
-  return `<div class="result-row small"><div><b>${esc(name)}</b><div class="tiny muted">${historyMetricLabel(p.kind)}</div></div><span class="num">${prior?`${esc(metricText({...p,v:prior}))} → `:''}<b class="${!prior||improved(p,prior)?'gain':''}">${esc(metricText(p))}</b></span></div>`;
+function resultRow(name,p,prior,first=false){
+  return `<div class="result-row small"><div><b>${esc(name)}</b><div class="tiny muted">${first?'First gain · ':''}${historyMetricLabel(p.kind)}</div></div><span class="num">${prior?`${esc(metricText({...p,v:prior}))} → `:''}<b class="${!prior||improved(p,prior)?'gain':''}">${esc(metricText(p))}</b></span></div>`;
 }
 function recapTarget(l,e,i){
   const w=+e.sets[0].w||0;
@@ -12201,7 +12271,7 @@ document.addEventListener('click', async e=>{
   if(a.startsWith('su') && a!=='subtoday' && state.setup){ if(a==='suresume'){ syncPausedSetup(); if(state.setup) state.setup.paused=false; save(); render(); window.scrollTo(0,0); return; } setupAction(a,b); return; }
   if(a[0]==='f' && fAction(a,b)) return;
   if((a.startsWith('mv')||a.startsWith('cqmv')) && mvAction(a,b)) return;
-  if(['ciquick','ciallseen','cifull','ciseen','cisave','cinote','cinotesave','ciopen'].includes(a)){ ciAction(a,b); return; }
+  if(['ciquick','cicheer','ciallseen','cifull','ciseen','cisave','cinote','cinotesave','ciopen'].includes(a)){ ciAction(a,b); return; }
   if(a[0]==='c' && cAction(a,b)) return;
   if((a[0]==='g'||a==='framp'||a==='frampskip'||a==='frampview'||a==='frampclose') && gAction(a,b)) return;
   switch(a){

@@ -98,7 +98,8 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       await page.evaluate(async({days,marks})=>{
         const now=+new Date(2026,6,10+days,12);Date.now=()=>now;
         const week=ciWeekStart(+new Date(2026,6,10,12));
-        logs=[1,2,3].map(i=>({id:'session-'+i,date:new Date(+week+i*60000).toISOString(),entries:[]}));
+        logs=[1,2,3].map(i=>({id:'session-'+i,key:'workout-'+i,date:new Date(+week+i*60000).toISOString(),entries:[]}));
+        if(ciItems(state,logs.map(l=>({...l,key:'repeat'}))).some(x=>x.key.startsWith('wk:')))throw Error('Repeat counted as weekly goal');
         window.remoteMarks=marks;window.markWrites=0;
         const q={select(){return this;},eq(){return this;},gte(){return this;},order(){return this;},
           async maybeSingle(){return {data:{state}};},async limit(){return {data:logs.map(data=>({data}))};}};
