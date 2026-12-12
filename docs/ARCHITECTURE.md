@@ -493,6 +493,17 @@ These fields are optional in v6. No storage key, backend migration or permission
 - Quick and full check-ins compare completed sessions within the newest 150 logs and 120 days. A read-only `page(..., {snapshot:true})` on the member’s temporary store leaves pagination and save tracking untouched. Saved review snapshots remain available beyond the window.
 - Verify with `scripts/test-setup-progress.cjs`, `scripts/test-workout-logging.cjs`, `scripts/test-coach-attention.cjs` and the development-only rollback fixture `scripts/test-coach-attention.sql`.
 
+## Program changes and client access on dev — December 12, 2026
+
+- `programBlocked()` guards new, restart and previous program actions, including confirmation callbacks. Only recovery can replace a previous block that holds a draft. Restore the original exercise snapshots, block, timing and partial ID. A newer block with history keeps its number, start and sequence boundary. With no intervening work, restore the previous weekly schedule when available. No storage key or schema reset is necessary.
+- Before recovering a partial outside the loaded page, request it as a pinned history row. Both sync paths clear a deleted ID from the current or previous draft and preserve the remaining sets. A completed old workout remains associated with its original block.
+- `ringStats()` caps calendar progress at six weeks. `programFill()` uses credit for completed workouts and keeps the recorded last-week schedule after the program ends. The accessible ring label includes that credit.
+- An unavailable auth library on a fresh visit renders a retry screen. Existing account caches, local sessions, saved plans and drafts retain offline access. Isolated practice and demo paths keep their entry flow. Authorization stays in the database.
+- Apply `20261212203418_limit_client_grants_and_index_coaching_references.sql` after the coaching migrations. It removes anonymous table access and unused role and maintenance privileges. Authenticated members retain permitted profile fields under RLS. Role tables stay closed to client reads. Four indexes cover references used during reassignment and account deletion.
+- Signed-in clients need privileged routines for account and role checks, invitations, account administration, deletion, profile photos, scoped coaching, messaging and atomic sync. Older clients use the snapshot contract. Keep these routines guarded by caller and membership checks with a fixed search path. The security advisor reports authenticated definer access and closed RLS tables even with these restrictions. Verify leaked-password protection separately in Auth when supported by the project plan.
+- Run `node scripts/build-dev.mjs`, then `node scripts/test-regression.mjs` from the repository root with Playwright and Chrome available. The second command runs 53 local suites, including program transitions, sign-in fallback, keyboard flow and small-screen checks. It disables analytics ingestion. Verify hosted behavior with `node scripts/test-program-transition.cjs https://dev.strongstart.app/`.
+- On the development database run `scripts/test-client-grants.sql`, `scripts/test-incremental-sync.sql`, `scripts/test-coach-consistency.sql` and `scripts/test-coach-attention.sql`. These fixtures roll back. The roster fixture checks 150 members and reports database time without a network or sign-in round trip.
+
 ## Verification and troubleshooting
 
 ### Self-service deletion (dev, November 11, 2026)

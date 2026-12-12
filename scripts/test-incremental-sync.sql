@@ -76,9 +76,24 @@ begin
 end $$;
 -- Coach application/rollback/deferral uses the same transaction as delta saves.
 reset role;
-insert into public.plan_updates(user_id,created_by,update) values
- ('00000000-0000-4000-8000-000000000201','00000000-0000-4000-8000-000000000202','{"plan":{"upper":[]},"note":"Synthetic coach"}');
+insert into auth.users(id,email,email_confirmed_at)
+values('10000000-0000-4000-9000-000000002201','sync-coach@example.invalid',now());
+insert into auth.identities(provider_id,user_id,identity_data,provider)
+select id::text,id,jsonb_build_object('sub',id::text,'email',email),'google' from auth.users
+where id='10000000-0000-4000-9000-000000002201';
+update public.profiles set approved_at=now()
+where id='10000000-0000-4000-9000-000000002201';
+insert into private.coaching_organizations(id,name) values('10000000-0000-4000-9000-000000002200','Synthetic sync team');
+insert into public.coaches(user_id) values('10000000-0000-4000-9000-000000002201');
+insert into private.coaching_staff(user_id,organization_id,role,is_admin)
+values('10000000-0000-4000-9000-000000002201','10000000-0000-4000-9000-000000002200','coach',false);
+update public.profiles set invited_by='10000000-0000-4000-9000-000000002201'
+where id='00000000-0000-4000-8000-000000000201';
+
 set local role authenticated;
+set local request.jwt.claim.sub='10000000-0000-4000-9000-000000002201';
+do $$ begin assert public.queue_coach_plan('00000000-0000-4000-8000-000000000201','{"t":"ssplan","v":2,"note":"Synthetic coach","sched":{"mins":60}}',gen_random_uuid(),(select revision from public.app_state where user_id='00000000-0000-4000-8000-000000000201'))->>'pending'='1','Expected one pending edit';end $$;
+set local request.jwt.claim.sub='00000000-0000-4000-8000-000000000201';
 do $$
 declare r jsonb;s jsonb;rev bigint;
 begin

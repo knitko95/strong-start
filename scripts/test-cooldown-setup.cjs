@@ -2,13 +2,13 @@
 const {chromium}=require('playwright');const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const dist=path.resolve(__dirname,'../dist');
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json'};
-const server=http.createServer((q,r)=>{let f=path.join(dist,q.url.split('?')[0]);if(f.endsWith('/'))f+='index.html';try{r.setHeader('Content-Type',types[path.extname(f)]||'application/octet-stream');r.end(fs.readFileSync(f));}catch{r.writeHead(404);r.end();}});
+const server=http.createServer((q,r)=>{let f=path.join(dist,q.url.split('?')[0]);if(q.url.split('?')[0]==='/')f=path.join(dist,'index.html');try{r.setHeader('Content-Type',types[path.extname(f)]||'application/octet-stream');r.end(fs.readFileSync(f));}catch{r.writeHead(404);r.end();}});
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=`http://127.0.0.1:${server.address().port}`;
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
  try{for(const width of [390,320]){const page=await browser.newPage({viewport:{width,height:844}}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.route('**/*',r=>new URL(r.request().url()).origin===url?r.continue():r.fulfill({status:200,body:''}));
-  await page.goto(url+'/');
+  await page.goto(url+'/');await page.waitForFunction(()=>state&&document.querySelector('#app h1')&&!PAGE.flight&&!DEVICE.pending);
   const r=await page.evaluate(()=>{const run=(eq)=>{sb=null;AUTH.ready=true;AUTH.user=null;ui.qsLater=true;state=defaults();logs=[];state.setup=null;state.onboarded=true;
     Object.assign(state.settings,{goals:['muscle'],days:[1,3,5],split:'fb3',sound:false});state.places=[{k:'gym',n:'Gym',eq}];state.curPlace='gym';newBlock();startWorkout(weekKeys()[0]);
     const d=state.draft;d.rampDone=99;ui.tab='workout';dSlots().forEach(s=>d.sets[s.pk].forEach(x=>{x.w='20';x.r='10';x.done=true;}));d.cmin=0;d._x=null;d.step={ph:'cool'};gStart('cool');

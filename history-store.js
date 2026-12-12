@@ -161,7 +161,8 @@
           const p=await request(pending.get(row.id));
           if(row.deleted){
             raw.delete('local/'+row.id);raw.put({key:'base/'+row.id,deleted:true},'base/'+row.id);t.objectStore('facts').delete(row.id);pending.delete(row.id);
-            if(next.state?.draft?.logId===row.id){delete next.state.draft.logId;next.state.draft.partialSaved=false;}return;
+            for(const d of [next.state?.draft,next.state?.prevBlock?.draft])if(d?.logId===row.id){delete d.logId;d.partialSaved=false;}
+            return;
           }
           if(!row.data.units)row.data.units=remote.state?.settings?.units||next.state?.settings?.units||'lb';
           const normalize=x=>x?this.options.normalize(x,next.state?.settings?.units):null;

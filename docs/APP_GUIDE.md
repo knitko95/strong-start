@@ -12,7 +12,7 @@ On dev, secondary actions have larger touch areas, mode selectors use a shared h
 
 The profile icon opens **Profile & settings**. Equipment returns to **Places & equipment**. Weekly weigh-ins opened from **Your profile** return there and keep the profile icon highlighted; weigh-ins opened from Today return to **Today**. Coach tools return to **Profile & settings**. Browser Back and the visible Back control preserve the menu you came from.
 
-Privacy and Terms use the same fonts, color palette and light/dark choice as the app, including **Match my phone**. They keep their reading layout and existing policy wording. The app stores only the color and appearance choices in a small display-preference cache on this browser; no account or workout data is read by the policy pages. Direct visits without that cache use Blush and the system appearance. Back to Strong Start uses the previous app page when the browser can restore it, with the app root as its normal link destination.
+Privacy and Terms use the same fonts, color palette and light/dark choice as the app, including **Match my phone**. The privacy page describes how optional profile photos are cropped, saved, shared and removed. The app stores only the color and appearance choices in a small display-preference cache on this browser; no account or workout data is read by the policy pages. Direct visits without that cache use Blush and the system appearance. Back to Strong Start uses the previous app page when the browser can restore it, with the app root as its normal link destination.
 
 ## Connected sign-ins on testing — November 15, 2026
 
@@ -119,7 +119,7 @@ The public sign-in page describes workout planning, exercise instructions, track
 3. A cancelled, expired, or already-used invite needs attention from the coach. A disabled account sees **This account is paused**. **Check again** retries access; it does not reactivate the account.
 4. Use **Forgot your password?** for the email reset flow. Finish it on the link's destination page. Do not create a second account to recover an existing one.
 
-The ordinary guest button is hidden during beta. Local-only handlers/storage remain for older local sessions and fallback behavior, not as the normal new-user workflow.
+The beta requires an invitation. If a new device cannot load sign-in, it shows **Sign-in unavailable**. Check your connection and tap **Try again**. A device with a saved workout, plan or existing local session can still work offline. Let it sync after reconnecting.
 
 ## Putting it on a phone
 
@@ -317,7 +317,11 @@ Your **Progress score** appears once an exercise has four comparable completed w
 
 Programs last six weeks, measured from the program start date. Targets depend on experience, goals, completed work, and difficulty feedback. Beginner/returning users have easier introductory weeks; older beginners can have a longer easing period. The app offers later check-ins and suggestions to adjust workload.
 
-At the end of a program, Today offers **Start the next program**. Settings also lets the person start early, restart week 1, or return to a stored previous program when available. Starting a new program carries exercise progression forward; the variety setting governs which exercises change. It is a user action, not an automatic calendar reset.
+Today tracks workouts this week and your six-week program. The week count moves forward at the end of a week or when you complete that week's schedule. After week six it stays at **6 / 6 weeks**. The program ring shows workout credit. With a steady schedule you can see **13 / 18 workouts**, for example. If your weekly schedule changes, the app shows a percentage of planned work instead.
+
+After six weeks, **Start the next program** appears above the workout on Today. Starting is optional. Settings also lets you start early, restart week one or return to your previous program. Exercise progression carries forward and your variety setting controls which exercises change.
+
+Finish or explicitly discard an open workout before changing programs. Saved partials can be resumed. If a previous program has an unfinished workout from an older version, choose **Recover previous workout**, confirm, then resume on Today. Recovering brings back the earlier exercises. Completed workouts and weights stay saved. If you’ve already logged workouts in the newer program, its dates and workout order stay in effect.
 
 Weekly weigh-ins are optional and can show a trend while hiding the number. A saved weigh-in also updates the body-weight setting used by starting-weight suggestions.
 

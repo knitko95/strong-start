@@ -424,6 +424,7 @@ body.in-setup .wrap{padding-bottom:calc(24px + var(--safe-bottom))}
 .today-progress .rings svg{width:132px;height:132px}
 .today-progress .rings .mv{font-size:var(--title-lg);white-space:nowrap}
 .today-progress .rings .mv small{display:inline;margin-left:4px}
+.today-progress .program-credit{margin-top:4px;font-variant-numeric:tabular-nums}
 .today-progress .rings .ml{font-size:var(--text-2xs);letter-spacing:var(--label-track)}
 @media(max-width:360px){
   .today-progress .rings{grid-template-columns:112px minmax(0,1fr);gap:12px}
@@ -445,9 +446,6 @@ body.in-setup .wrap{padding-bottom:calc(24px + var(--safe-bottom))}
 .today-workout .today-exercises-toggle{padding:6px 0;min-height:44px}
 .today-workout .today-exercises[hidden]{display:none}
 .today-workout:has(#today-exercises){row-gap:8px}
-.workout-muscle-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-.workout-muscle-head h2{margin-top:6px}
-.workout-muscle-head button{flex:none}
 .workout-muscle-sheet .bodypair{background:none;padding:0;gap:24px;max-width:280px;margin:0 auto}
 .workout-muscle-sheet .bodybig{max-height:200px;display:block}
 .workout-muscle-sheet .map-view-label{text-align:center;font-size:var(--text-xs);color:var(--muted)}
@@ -952,7 +950,7 @@ html{scroll-padding-bottom:calc(var(--nav-height) + 12px)}
 @media(max-height:740px){
  /* Reserve the same space before the manifest, during loading and during playback.
     The attached player overlaps the heading by 36px. Expanded demos keep their full height. */
- .demo-first .exercise-hero{--compact-demo:clamp(112px,calc(100svh - 495px),220px)}
+ .demo-first .exercise-hero{--compact-demo:clamp(92px,calc(100svh - 500px),220px)}
  .demo-first .exercise-hero:not(.has-demo):has(.workout-demo:empty:not([hidden])){min-height:calc(var(--compact-demo) - 36px)}
  .demo-first .exercise-hero .eg-inline:not(.expanded):not([data-guide-status]){min-height:var(--compact-demo)}
  .demo-first .exercise-hero .eg-inline:not(.expanded) :is(.pose-stage,.ss-stage,model-viewer){height:var(--compact-demo)}
@@ -1166,6 +1164,16 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.47.1",
+    "date": "2026-12-12",
+    "title": "Keep your workout when changing programs",
+    "notes": [
+      "Finish or discard an open workout before changing programs. You can recover a paused workout from your previous program.",
+      "Today shows your program week and completed workouts separately, including after week six.",
+      "If sign-in cannot load on a new device, you can retry. Log set fits better on small screens."
+    ]
+  },
   {
     "version": "0.47.0",
     "date": "2026-12-12",
@@ -2611,7 +2619,7 @@ function workoutMuscleInfo(key,selected){
   const coverage=workoutMuscles(draft?dSlots():sessionSlots(key)),{p,s,items,color}=coverage;
   const all=[...p,...s],sel=all.includes(selected)?selected:all[0];
   const choices=(ids,label)=>ids.length?`<div><div class="eyebrow">${label}</div><div class="workout-muscle-choices">${ids.map(m=>`<button type="button" class="workout-muscle-choice" data-action="workoutmusclepick" data-key="${esc(key)}" data-v="${m}" aria-pressed="${m===sel}">${esc(MUSCLES[m])}</button>`).join('')}</div></div>`:'';
-  modal(`<div class="workout-muscle-head"><div><div class="eyebrow">${esc(tplOf(key).name)}</div><h2>Muscles worked</h2></div><button type="button" class="btn sm ghost" data-action="closemodal">Close</button></div>
+  modal(`<div><div class="eyebrow">${esc(tplOf(key).name)}</div><h2>Muscles worked</h2></div>
     <div class="bodypair">${['f','b'].map(view=>`<div>${bodySVG(view,color,{cls:'bodybig'})}<div class="map-view-label">${view==='f'?'Front':'Back'}</div></div>`).join('')}</div>
     <div class="workout-muscle-legend"><span><i aria-hidden="true"></i>Main muscles</span><span><i class="supporting" aria-hidden="true"></i>Supporting muscles</span></div>
     ${choices(p,'Main muscles')}${choices(s,'Supporting muscles')}
@@ -3082,20 +3090,45 @@ function applyAdj(s){
   return {...s,cfg};
 }
 // Keep the program you're leaving so you can go back to it
-function snapBlock(){ if(!state.block) return; state.prevBlock=JSON.parse(JSON.stringify({block:state.block, adj:state.adj||{}, weekModes:state.weekModes||{}, draft:state.draft||null, checkin:state.checkin||null, easeUntil:state.easeUntil||0})); }
+// Resolve the current draft before changing programs. Older versions could also
+// leave the only copy of an unfinished workout inside the previous block.
+function programBlocked(back=false){
+  return !!(state.draft||(!back&&state.prevBlock?.draft));
+}
+function programControls(settings=false){
+  const pending=state.prevBlock?.draft;
+  if(state.draft)return '<p class="small muted">Finish or discard your current workout before changing programs.</p>'+
+    (settings?'<button class="btn sm" data-action="resume">Resume workout</button>':'');
+  if(pending)return '<p class="small">Your previous program has an unfinished workout. Return to it to keep logging your sets.</p><button class="btn primary sm" data-action="prevblock">Recover previous workout</button>';
+  if(!settings)return '<button class="btn primary sm" data-action="newblock">Start the next program</button>';
+  return (state.prevBlock?'<button class="btn sm block" data-action="prevblock" style="width:100%">Go back to my previous program</button>':'')+
+    '<div class="row"><button class="btn sm" data-action="newblock">Start the next program now</button><button class="btn sm ghost" data-action="restartblock">Restart at week 1</button></div>';
+}
+function snapBlock(){ if(!state.block) return; state.prevBlock=JSON.parse(JSON.stringify({block:state.block, weekPlan:state.weekPlan, adj:state.adj||{}, weekModes:state.weekModes||{}, draft:state.draft||null, checkin:state.checkin||null, easeUntil:state.easeUntil||0})); }
 function goBackBlock(){
-  const P=state.prevBlock; if(!P) return; const cur=state.block, usedNew=hasBlockHistory(cur.n);
+  const P=state.prevBlock; if(!P||programBlocked(true)) return false; const cur=state.block, usedNew=hasBlockHistory(cur.n);
   state.block=P.block; state.adj=P.adj; state.weekModes=P.weekModes; state.checkin=P.checkin; state.easeUntil=P.easeUntil;
-  if(usedNew){ state.block.n=cur.n; state.block.start=cur.start; } else if(P.draft && !state.draft) state.draft=P.draft;
+  if(usedNew){
+    state.block.n=cur.n; state.block.start=cur.start;
+    if(cur.sequenceResetAt!=null) state.block.sequenceResetAt=cur.sequenceResetAt;
+    else delete state.block.sequenceResetAt;
+  }else if(P.weekPlan)state.weekPlan=P.weekPlan;
+  else delete state.weekPlan;
+  // Retain the frozen slots, original block and partial-log ID even if the
+  // newer program already has history. Never credit old work to its order.
+  if(P.draft)state.draft=P.draft;
   state.prevBlock=null;
+  return true;
 }
 function newBlock(){
+  if(programBlocked())return false;
   snapBlock();
   const prev = state.block && state.block.plan;
   state.block = {n:(state.block?state.block.n+1:1), start:dayStart(new Date()).toISOString(), plan:generatePlan(prev), catalogFix:1};
   state.block.orig = {...state.block.plan};
   state.weekModes={}; state.draft=null; state.adj={}; state.levelDismiss=null; state.checkin=null; state.easeUntil=0;
   balancePlan(); state.block.orig = {...state.block.plan};
+  return true;
 }
 // Place switch: swap what this place can't do for the closest match it can
 function placeSub(pk, id, cfg){
@@ -3192,10 +3225,10 @@ async function refreshHistory(draw=true){
   });
   await flight;
 }
-async function loadHistoryPage(before=null,exercise=null,draw=true){
+async function loadHistoryPage(before=null,exercise=null,draw=true,pin=null){
   if(!PAGE.active)return;await flushDevice();const store=PAGE.store,scope=PAGE.scope;
   // Keep the just-finished record available for a weight choice, even from a filtered page.
-  const rows=await store.page(before,30,exercise,state.draft?.logId||ui.recapId,state.settings.units);
+  const rows=await store.page(before,30,exercise,pin||state.draft?.logId||ui.recapId,state.settings.units);
   if(PAGE.scope!==scope||store!==PAGE.store)return;
   logs=rows;PAGE.view={before,exercise};PAGE.more=store.pageMore;PAGE.next=store.pageCursor;PAGE.loadedHistory=store.historyVersion||0;if(draw)render();
 }
@@ -3817,7 +3850,11 @@ function lsGet(k){ try{ return localStorage.getItem(storageKey(k)); }catch(e){ r
 function lsSet(k,v){ try{ const key=storageKey(k); v==null?localStorage.removeItem(key):localStorage.setItem(key,v); }catch(e){} }
 function rememberedAcct(){ try{ return JSON.parse(lsGet(ACCT_KEY)||'null'); }catch(e){ return null; } }
 function localOnly(){ return lsGet(LOCAL_ONLY_KEY)==='1'; }
-function needsAuth(){ return !!sb && !AUTH.user && !rememberedAcct() && !localOnly() && !coachMode; }
+function needsAuth(){
+  if(DEMO_MODE||AUTH.user||rememberedAcct()?.id||localOnly()||coachMode)return false;
+  // A missing client is not a guest sign-in. Keep existing device workouts usable offline.
+  return !!sb||!(state?.draft||state?.block||state?.onboarded);
+}
 function withTimeout(p,ms){ return Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej({code:'timeout'}),ms))]); }
 function saveStatus(){
   if(coachMode) return ['warn','Coach preview','Changes here are not saved until you send a plan update.'];
@@ -3968,8 +4005,8 @@ function mergeSnapshots(base,local,account,choice){
   st=copySync(st||local.state);
   // Keep unfinished effort when its previously saved partial log was deleted on
   // another device. Finishing it creates a new session, never revives that ID.
-  if(st.draft && deleted.has(st.draft.logId)){
-    delete st.draft.logId; st.draft.partialSaved=false;
+  for(const d of [st.draft,st.prevBlock?.draft])if(d?.logId&&deleted.has(d.logId)){
+    delete d.logId; d.partialSaved=false;
   }
   normalizeLogs(result,st.settings.units);
   result.sort((a,b)=>new Date(b.date)-new Date(a.date)||String(a.id).localeCompare(String(b.id)));
@@ -4481,6 +4518,9 @@ function finishAccountLink(){
 /* Sign in / create account screens */
 function authMsg(){ return AUTH.err?`<p class="small" role="alert" style="margin:0;color:var(--warn,#b3261e)">${esc(AUTH.err)}</p>`:AUTH.msg?`<p class="small" role="status" style="margin:0">${esc(AUTH.msg)}</p>`:''; }
 function renderAuth(){
+  if(!sb)return `<section class="ob" role="status"><h1>Sign-in unavailable</h1>
+    <p>We couldn’t load sign-in. Check your connection and try again.</p>
+    <button class="cta" data-action="authreload">Try again</button></section>`;
   const m=AUTH.recovery?'recovery':AUTH.mode, busy=AUTH.busy?'disabled':'';
   const email=`<label class="field2" for="au-email"><span class="flabel">Email</span><input class="in" id="au-email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(AUTH.email)}"></label>`;
   const pw=(lbl,ac)=>`<label class="field2" for="au-pw"><span class="flabel">${lbl}</span><input class="in" id="au-pw" type="password" autocomplete="${ac}" minlength="8" value="${esc(AUTH.pw)}"></label>`;
@@ -4549,6 +4589,7 @@ async function authSubmit(kind){
   AUTH.busy=false; render();
 }
 function authAction(a,b){
+  if(a==='authreload'){ location.reload();return; }
   if(a==='authmode'){ AUTH.mode=b.dataset.v; AUTH.err=''; AUTH.msg=''; render(); window.scrollTo(0,0); }
   else if(a==='authgoogle'||a==='authapple') authOAuth(a==='authapple'?'apple':'google');
   else if(a==='authmethods') signInMethods();
@@ -5805,19 +5846,24 @@ function coachDiscard(){
 function weekRaw(i){ return weekLogs(i).length; }
 function programFill(wk,perWeek,L){
   const b=state.block; if(!b||!perWeek||!L) return null;
-  if(!coachMode){ if(!state.weekPlan||state.weekPlan.b!==b.n) state.weekPlan={b:b.n,w:{}}; state.weekPlan.w[wk]=perWeek; }
+  if(!coachMode&&weekNum()<=L){ if(!state.weekPlan||state.weekPlan.b!==b.n) state.weekPlan={b:b.n,w:{}}; state.weekPlan.w[wk]=perWeek; }
   const P=(state.weekPlan&&state.weekPlan.b===b.n&&state.weekPlan.w)||{};
   let credit=0, missing=0, extra=0;
-  for(let i=1;i<=wk;i++){ const plan=i===wk?perWeek:(+P[i]||perWeek), raw=weekRaw(i), got=Math.min(raw,plan);
+  for(let i=1;i<=wk;i++){ const plan=i===wk&&weekNum()<=L?perWeek:(+P[i]||perWeek), raw=weekRaw(i), got=Math.min(raw,plan);
     credit+=got/plan; if(i<wk) missing+=(plan-got)/plan; extra+=Math.max(0,raw-plan)/plan; }
   return Math.max(0,Math.min(1,(credit+Math.min(missing,extra))/L)); }
 function ringStats(w, keys, wl, o){
   const L=o.L, wk=Math.min(w,L), perWeek=keys.length;
-  const blockTotal = o.total + Math.max(0,perWeek-wl.length) + Math.max(0,L-wk)*perWeek;
-  const fmtLeft=(n,u)=> n<=0 ? 'done!' : `${n} ${u}${n===1?'':'s'} to go`;
+  const f=programFill(wk,perWeek,L);
+  // Weeks are calendar positions. The arc separately reflects credited workouts.
+  // After the end, do not use the next week's empty log to recount week six.
+  const elapsed=w>L?L:w-1+(wl.length>=perWeek?1:0);
+  const plan=state.weekPlan?.b===state.block?.n?state.weekPlan.w:{};
+  const same=Array.from({length:wk},(_,i)=>+plan?.[i+1]||perWeek).every(n=>n===perWeek);
+  const credit=same?`${Math.round(f*perWeek*L)} / ${perWeek*L} workouts`:`${Math.round(f*100)}% of planned work`;
   return [
-    {cls:'r1', label:'This week', v:wl.length, of:perWeek, unit:'workouts', sub: fmtLeft(perWeek-wl.length,'workout')},
-    {cls:'r3', label:'This program', f:programFill(wk,perWeek,L), v:Math.max(0,wk-1)+(wl.length>=perWeek?1:0), of:L, unit:'weeks done', sub: (n=> n<=0 ? 'next program coming up' : `${n} week${n===1?'':'s'} until your next program`)(L-(wk-1)-(wl.length>=perWeek?1:0))},
+    {cls:'r1', label:'This week', v:wl.length, of:perWeek, unit:'workouts'},
+    {cls:'r3', label:'This program', f, v:elapsed, of:L, unit:'weeks', sub:credit},
   ];
 }
 function ringsCard(w, keys, wl, o){
@@ -5827,8 +5873,8 @@ function ringsCard(w, keys, wl, o){
       <circle class="arc" cx="${C}" cy="${C}" r="${r}" fill="none" stroke="currentColor" style="color:var(--${['accent','gold'][i]})" stroke-width="${sw}" stroke-linecap="round" stroke-dasharray="${(f*circ).toFixed(1)} ${circ.toFixed(1)}" transform="rotate(-90 ${C} ${C})" ${f===0?'stroke-opacity="0"':''}/>`; }).join('');
   return `<section class="card stack today-progress" aria-label="Progress">
     <div class="rings">
-      <svg viewBox="0 0 ${2*C} ${2*C}" role="img" aria-label="${R.map(m=>`${m.label} ${m.v} of ${m.of}`).join(', ')}">${arcs}</svg>
-      <div>${R.map(m=>`<div class="m"><div class="ml ${m.cls}">${m.label}</div><div class="mv">${m.v} / ${m.of}<small>${m.unit}</small></div></div>`).join('')}</div>
+      <svg viewBox="0 0 ${2*C} ${2*C}" role="img" aria-label="${R.map(m=>`${m.label} ${m.v} of ${m.of} ${m.unit}${m.sub?', '+m.sub:''}`).join(', ')}">${arcs}</svg>
+      <div>${R.map(m=>`<div class="m"><div class="ml ${m.cls}">${m.label}</div><div class="mv">${m.v} / ${m.of}<small>${m.unit}</small></div>${m.sub?`<div class="tiny muted program-credit">${m.sub}</div>`:''}</div>`).join('')}</div>
     </div>
   </section>`;
 }
@@ -6446,7 +6492,7 @@ function buildPlanFromSetup(){
   const prev = state.block && state.block.plan;
   const n = state.block ? (hasBlockHistory(state.block.n) ? state.block.n+1 : state.block.n) : 1;
   state.block = {n, start:dayStart(new Date()).toISOString(), plan:generatePlan(prev,{keepAll:!!prev})};
-  applyStylePref(); state.block.orig={...state.block.plan}; state.block.ease=true; state.adj={}; state.checkin=null; state.easeUntil=0; state.draft=null;
+  applyStylePref(); state.block.orig={...state.block.plan}; state.block.ease=true; state.adj={}; state.checkin=null; state.easeUntil=0;
   balancePlan(); state.block.orig={...state.block.plan}; state.block.bal.fresh=1;
 }
 // Change one part of setup from the plan page, then come straight back
@@ -9546,6 +9592,9 @@ function renderToday(){
   const date=nextTrainingDate(), planned=date.getTime()===dayStart(new Date()).getTime()?'Today':date.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
   const resumeSetup=!coachMode&&state.setup?.paused?`<section class="card row between"><b>Finish setting up</b><button class="btn sm" data-action="suresume">Continue</button></section>`:'';
   let h=(draft?'':resumeSetup)+ringsCard(w,keys,wl,{L});
+  if(over||(!coachMode&&state.prevBlock?.draft&&!draft)){
+    h+='<section class="card stack program-change">'+(over?'<b>Your 6-week program has ended</b>':'')+(coachMode?'':programControls())+'</section>';
+  }
   // Welcome back after a light stretch: always above today's card (owner, Dec 9 2026)
   h+=lightBackCard();
   if(finished){
@@ -9573,7 +9622,6 @@ function renderToday(){
     return `<button class="day ${d&&!nx?'done':''} ${nx?'next':''}" data-action="open" data-key="${k}"><span class="idx">${dayLabel(i)}</span><span class="grow"><span class="t">${esc(t.name)}</span><br><span class="small muted">${esc(t.focus)}${partial?` · Partial: ${partial.completed}/${partial.planned} sets`:''}</span></span><span class="small muted num" style="text-align:right">${nx?'Up next':d?'Done '+new Date(log.completedAt||log.date).toLocaleDateString([], {weekday:'short'}):lenText(k)}</span></button>`;
   }).join('')}</div></details>`;
   let reminders='';
-  if(over) reminders+=`<section class="card row between"><b>Your 6-week program is complete</b>${coachMode?'':'<button class="btn primary sm" data-action="newblock">Start the next program</button>'}</section>`;
   if(!AUTH.user && state.coach && state.coach.note) reminders+=`<details class="card today-other"><summary>Note from ${esc(coachName())}</summary><p class="small">${esc(state.coach.note)}</p></details>`;
   if(!coachMode && weighDue()) reminders+=`<button class="btn block today-reminder" data-action="tab" data-tab="weigh"><span>Weekly weigh-in</span><span class="small muted">Log it ›</span></button>`;
   reminders+=checkinCard(w)+addDayBanner(w);
@@ -9819,8 +9867,7 @@ function settingsFields(){
   `)}
   ${setting('training','block','Your 6-week program',`Week ${Math.min(weekNum(),PROGRAM.blockLen)} of ${PROGRAM.blockLen} · next program, restart`,`
     <p class="small muted" style="margin:0">Week ${Math.min(weekNum(),PROGRAM.blockLen)} of ${PROGRAM.blockLen}. When it ends, tap Start the next program on Today, or start it here when you’re ready. Your weights carry over, and how much your exercises change follows your Exercise variety setting.</p>
-    ${state.prevBlock?`<button class="btn sm block" data-action="prevblock" style="width:100%">Go back to my previous program</button>`:''}
-    <div class="row"><button class="btn sm" data-action="newblock">Start the next program now</button><button class="btn sm ghost" data-action="restartblock">Restart at week 1</button></div>
+    ${programControls(true)}
   `)}
   ${setting('account','backup','Backup',saveStatus()[1]+' · copy or restore',`
     <p class="small muted" style="margin:0">${backupOwner()?'Your workouts sync to your account when connected. Check the save indicator for the latest status. You can also copy a backup to keep somewhere else.':'Your workouts are saved in this browser on this device. Copy a backup now and then and keep it somewhere safe (a note or an email to yourself). To move to a new phone, paste it in there.'}</p>
@@ -11543,12 +11590,20 @@ document.addEventListener('click', async e=>{
       return;
     }
   }
-  if(PAGE.active&&!coachMode&&['fbegin','daystart','open','resume','newblock','prevblock','sunext','supickdone','supause'].includes(a)){
+  if(PAGE.active&&!coachMode&&['fbegin','daystart','open','resume','newblock','prevblock','restartblock','sunext','supickdone','supause'].includes(a)){
     if(PAGE.actionBusy)return;PAGE.actionBusy=true;const scope=PAGE.scope;let ready=false;
-    try{await flushDevice();await refreshHistory(false);ready=storageOk&&!PAGE.error&&scope===PAGE.scope;}finally{PAGE.actionBusy=false;}
+    try{
+      await flushDevice();await refreshHistory(false);
+      // A previous partial may have scrolled out of the 30-row history page.
+      // Pin it before recovery so the next save updates that record in place.
+      const id=a==='prevblock'?state.prevBlock?.draft?.logId:null;
+      if(scope===PAGE.scope&&id&&!logs.some(l=>l.id===id))await loadHistoryPage(PAGE.view.before,PAGE.view.exercise,false,id);
+      ready=storageOk&&!PAGE.error&&scope===PAGE.scope;
+    }catch{ready=false;}finally{PAGE.actionBusy=false;}
     if(!ready){toast('Your history could not be checked. Keep this page open and retry.');return;}
     if(a==='fbegin'&&ui.tab==='today'&&!state.draft&&b.dataset.key!==nextWorkoutKey()){render();toast('Your next workout has updated. Choose Start again.');return;}
   }
+  if(['newblock','prevblock','restartblock'].includes(a)&&programBlocked(a==='prevblock')){render();toast('Resolve your unfinished workout first.');return;}
   if((a.startsWith('lt')||a.startsWith('rd'))&&lightAction(a,b)) return;
   if(a==='firstworkoutdismiss'){ state.tips.firstWorkout=false; save(); render(); return; }
   if(a==='releasenotes'){ releaseNotes(b.dataset.v||APP_VERSION); return; }
@@ -11802,9 +11857,20 @@ document.addEventListener('click', async e=>{
     case 'weighdel': state.weigh.list=state.weigh.list.filter(x=>x.d!==b.dataset.d); save(); render(); break;
     case 'editsetup': editSheet(true); break;
     case 'redosetup': confirmBox('Redo setup?','You’ll answer the setup questions again and get a fresh plan. Your history and weights stay.','Redo setup',()=>{ startSetup(true); save(); render(); window.scrollTo(0,0); }); break;
-    case 'newblock': newBlock(); state.block.bal.fresh=1; save(); ui.tab='today'; render(); window.scrollTo(0,0); toast('Your next program started. Changed your mind? Go back anytime in Settings.'); break;
-    case 'prevblock': confirmBox('Go back to your previous program?','You’ll get your previous exercises and swaps back. Your history and weights stay.','Go back',()=>{ goBackBlock(); save(); render(); toast('You’re back on your previous program'); }); break;
-    case 'restartblock': confirmBox('Restart at week 1?','Week 1 starts today with the same plan. Your weights and history stay.','Restart',()=>{ state.block.start=dayStart(new Date()).toISOString(); state.block.sequenceResetAt=Date.now(); state.weekModes={}; delete state.weekPlan; save(); ui.tab='today'; render(); }); break;
+    case 'newblock': if(!newBlock()){render();break;} state.block.bal.fresh=1; save(); ui.tab='today'; render(); window.scrollTo(0,0); toast('Your next program started. Changed your mind? Go back anytime in Settings.'); break;
+    case 'prevblock': {
+      if(!state.prevBlock||programBlocked(true)){render();break;}
+      const pending=!!state.prevBlock.draft;
+      confirmBox(pending?'Recover your previous workout?':'Go back to your previous program?',
+        pending?'Your previous exercises and paused workout will return. Completed workouts and weights stay saved.':'You’ll get your previous exercises and swaps back. Your history and weights stay.',
+        pending?'Recover workout':'Go back',()=>{
+          if(!goBackBlock()){render();return;}
+          if(state.draft)ui.tab='today';
+          save(); render(); toast(state.draft?'Workout recovered. Resume it on Today.':'You’re back on your previous program');
+        });
+      break;
+    }
+    case 'restartblock': confirmBox('Restart at week 1?','Week 1 starts today with the same plan. Your weights and history stay.','Restart',()=>{ if(programBlocked()){render();return;} state.block.start=dayStart(new Date()).toISOString(); state.block.sequenceResetAt=Date.now(); state.weekModes={}; delete state.weekPlan; save(); ui.tab='today'; render(); }); break;
     case 'animationgallery': if(APP_ENV==='development'){modal('<div><div class="eyebrow">Exercise library</div><h2>All 3D demonstrations</h2><p class="small muted">New animations are drafts ready for your review.</p></div><div class="exercise-guide-mount"></div>');window.StrongStartExerciseGuides?.attach({mount:$('#modal .exercise-guide-mount'),environment:APP_ENV,gallery:true});} break;
     case 'preplibinfo': prepLibraryInfo(b.dataset.id); break;
     case 'libshowall': ui.libShowAll=!ui.libShowAll; render(); break;

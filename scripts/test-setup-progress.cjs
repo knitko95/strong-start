@@ -27,7 +27,7 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     const fits=async()=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'no horizontal page scrolling');
     const act=(k,v)=>page.locator('[data-action="'+k+'"]'+(v?'[data-v="'+v+'"]':'')).first();
     const tap=(...args)=>act(...args).click();
-    await page.evaluate(()=>{closeModal();sb=null;AUTH.ready=true;AUTH.user=null;CLOUD.ok=false;ui.qsLater=true;state=defaults();logs=[];render();});
+    await page.evaluate(()=>{closeModal();sb=null;AUTH.ready=true;AUTH.user=null;CLOUD.ok=false;ui.qsLater=true;lsSet(LOCAL_ONLY_KEY,'1');state=defaults();logs=[];render();});
     const next=()=>tap('sunext');
     assert.match(await page.locator('#app').innerText(),/Step 1 of 8/i);
     await next();await tap('sugoal','muscle');await next();

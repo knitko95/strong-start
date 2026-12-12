@@ -8,9 +8,11 @@ const server=http.createServer((req,res)=>{try{const f=path.join(dist,req.url===
  try{for(const width of (process.env.ANALYTICS_VERIFY_INGESTION?[390]:[1280,390,320])){
   const page=await browser.newPage({viewport:{width,height:844}}),events=[],errors=[];
   page.on('pageerror',e=>errors.push(e.message));
-  await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname.endsWith('.posthog.com')){events.push(JSON.parse(r.request().postData()));if(process.env.ANALYTICS_VERIFY_INGESTION)return r.continue();return r.fulfill({status:200,body:'1'});}return u.origin===new URL(url).origin?r.continue():r.fulfill({status:200,body:''});});
+  await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname.endsWith('.posthog.com')){events.push(JSON.parse(r.request().postData()));if(process.env.ANALYTICS_VERIFY_INGESTION&&new URL(url).hostname==='dev.strongstart.app')return r.continue();return r.fulfill({status:200,body:'1'});}return u.origin===new URL(url).origin?r.continue():r.fulfill({status:200,body:''});});
   await page.goto(url);await page.waitForFunction(()=>state&&document.querySelector('#app h1')&&!PAGE.flight&&!DEVICE.pending);await page.evaluate(()=>{
    if(location.hostname==='dev.strongstart.app')APP_BUILD.variant='analytics-verification';
+   // Local builds intentionally ship with analytics disabled. All fixture requests are intercepted.
+   if(location.hostname==='127.0.0.1')Object.assign(USAGE_CONFIG,{enabled:true,token:'phc_synthetic',host:'https://us.i.posthog.com'});
    sb=null;AUTH.ready=true;AUTH.user={id:'synthetic-analytics-account'};AUTH.access='ok';ui.qsLater=true;
    state=defaults();logs=[];state.setup=null;state.onboarded=true;
    state.settings.goals=['muscle'];state.settings.days=[1,3,5];state.settings.split='fb3';

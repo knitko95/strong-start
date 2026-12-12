@@ -16,9 +16,10 @@ const server=http.createServer((req,res)=>{
   await page.clock.setFixedTime(new Date('2026-11-15T12:00:00-05:00'));
   page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
   await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname.endsWith('.supabase.co')&&r.request().method()!=='GET')mutations.push(u.pathname);return u.origin===origin?r.continue():r.fulfill({status:200,body:''});});
-  const response=await page.goto(url);assert.equal(response.status(),200);assert.equal((await response.text()).replace(/\r\n/g,'\n'),expected.replace(/\r\n/g,'\n'));
+  const response=await page.goto(url);await page.waitForFunction(()=>state&&document.querySelector('#app h1')&&!PAGE.flight&&!DEVICE.pending);assert.equal(response.status(),200);assert.equal((await response.text()).replace(/\r\n/g,'\n'),expected.replace(/\r\n/g,'\n'));
   await page.evaluate(theme=>{
    closeModal();sb=null;AUTH.ready=true;AUTH.user=null;AUTH.coach=false;ui.qsLater=true;
+   let seed=41729;Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
    state=defaults();state.setup=null;state.onboarded=true;logs=[];
    Object.assign(state.settings,{goals:['muscle'],days:[0,2,4],split:'ulf3',mins:45,theme,color:'blush',sound:false});
    state.places=[{k:'gym',n:'Gym',eq:PLACE_TYPES.gym.eq.split(' ')},{k:'home',n:'Home',eq:PLACE_TYPES.home.eq.split(' ')}];state.curPlace='gym';newBlock();ui.tab='today';render();
@@ -48,6 +49,7 @@ const server=http.createServer((req,res)=>{
     assert.deepEqual(await page.locator('.workout-muscle-item').evaluateAll(es=>es.map(e=>({name:e.firstElementChild.textContent,role:e.lastElementChild.textContent}))),mapping.items[id]);
    }
    const first=page.locator('#modal button[data-action="closemodal"]'),last=page.locator('.workout-muscle-choice').last();
+   assert(mapping.p.length+mapping.s.length>0,'workout must include mapped exercises');
    await last.focus();await page.keyboard.press('Tab');assert.equal(await first.evaluate(e=>e===document.activeElement),true);
    await first.focus();await page.keyboard.press('Shift+Tab');assert.equal(await last.evaluate(e=>e===document.activeElement),true);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
@@ -61,21 +63,22 @@ const server=http.createServer((req,res)=>{
   await page.locator('.today-exercises-toggle').click();
   await page.locator('#today-exercises [data-action="swap"]').first().click();
   const replacement=await page.locator('[data-action="swapselect"]').first().getAttribute('data-id');
-  await page.locator('[data-action="swapselect"]').first().click();await page.locator('[data-action="swapapply"]').click();
+  await page.locator(`[data-action="swapselect"][data-id="${replacement}"]`).first().click();
+  await page.locator(`[data-action="swapapply"][data-id="${replacement}"]`).click();
   assert.equal(await page.evaluate(id=>sessionSlots(nextWorkoutKey()).some(s=>s.id===id),replacement),true);
   await checkCoverage();
-  await page.locator('.today-start').click();assert.equal(await page.evaluate(()=>state.draft.step.ph),'warm');
+  await page.locator('.today-start').click();await page.waitForFunction(()=>!!state.draft);assert.equal(await page.evaluate(()=>state.draft.step.ph),'warm');
   await page.evaluate(()=>{fAction('fpause',{});});
   const draft=await page.evaluate(()=>JSON.stringify(state.draft));
   await page.locator('.today-location [data-v="home"]').click();await checkCoverage();
   assert.equal(await page.evaluate(()=>JSON.stringify(state.draft)),draft,'changing preview place preserves the paused session');
-  await page.reload();await page.evaluate(()=>{sb=null;AUTH.ready=true;AUTH.user=null;ui.qsLater=true;ui.tab='today';render();});
+  await page.evaluate(()=>flushDevice());await page.reload();await page.waitForFunction(()=>state&&document.querySelector('#app h1')&&!PAGE.flight&&!DEVICE.pending);await page.evaluate(()=>{sb=null;AUTH.ready=true;AUTH.user=null;ui.qsLater=true;ui.tab='today';render();});
   await checkCoverage();
   await page.evaluate(()=>{coachMode={name:'Synthetic member',own:{state:structuredClone(state),logs:structuredClone(logs)}};render();});
   await checkCoverage();assert.equal(await page.locator('.today-workout [data-action="fbegin"],.today-workout [data-action="resume"]').count(),0);
   await page.evaluate(()=>{coachMode=null;state.draft=null;state.settings.split='ppl3';state.settings.days=[0,2,4];newBlock();ui.tab='today';render();});
   for(const key of await page.evaluate(()=>weekKeys())){
-   await page.evaluate(key=>{state.draft={key,place:state.curPlace,week:weekNum(),subs:{},sets:{},planCounts:{},step:{ph:'warm'}};render();},key);
+   await page.evaluate(key=>{state.draft=null;startWorkout(key);fAction('fpause',{});render();},key);
    await checkCoverage();
   }
   await page.evaluate(()=>{state.draft=null;state.settings.split='ulf3';newBlock();ui.tab='today';render();});

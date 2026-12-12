@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{try{const f=path.resolve(dist,'.'+(re
   await page.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname.endsWith('.supabase.co')&&r.request().method()!=='GET'){mutations.push(u.pathname);return r.abort();}return u.origin===origin?r.continue():r.fulfill({status:200,body:''});});
   const time=async d=>page.clock.setFixedTime(new Date(d+'T12:00:00-05:00'));
   await time('2026-11-11');
-  const response=await page.goto(url);assert.equal(response.status(),200);assert.equal((await response.text()).replace(/\r\n/g,'\n'),expected);
+  const response=await page.goto(url);await page.waitForFunction(()=>state&&document.querySelector('#app h1')&&!PAGE.flight&&!DEVICE.pending);assert.equal(response.status(),200);assert.equal((await response.text()).replace(/\r\n/g,'\n'),expected);
   await page.evaluate(()=>{
    closeModal();sb=null;AUTH.ready=true;AUTH.user=null;AUTH.coach=false;ui.qsLater=true;
    state=defaults();state.setup=null;state.onboarded=true;logs=[];
@@ -23,22 +23,26 @@ const server=http.createServer((req,res)=>{try{const f=path.resolve(dist,'.'+(re
   assert.equal(await page.evaluate(()=>APP_ENV),'development');assert.match(await page.locator('#environment-banner').innerText(),/TESTING/);
   const keys=await page.evaluate(()=>weekKeys());
   const check=async key=>{if(await page.locator('.today-workout [data-action="resume"]').count()){assert.equal(await page.evaluate(()=>state.draft.key),key);return;}assert.equal(await page.locator('.today-workout [data-action="fbegin"],.today-workout [data-action="open"]').getAttribute('data-key'),key);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);};
-  const start=async key=>{await page.locator(`.today-workout [data-action="fbegin"][data-key="${key}"]`).click();assert.equal(await page.evaluate(()=>state.draft.key),key);};
-  const finish=async(partial=false)=>page.evaluate(partial=>{
-   const rows=Object.values(state.draft.sets);for(const list of rows)for(const r of list){r.w='20';r.r='8';r.done=!partial;}
-   if(partial)rows[0][0].done=true;finishWorkout();closeModal();render();
-  },partial);
-  await check(keys[0]);assert.match(await page.locator('#app').innerText(),/Planned Today/);
+  const start=async key=>{await page.locator(`.today-workout [data-action="fbegin"][data-key="${key}"]`).click();await page.waitForFunction(()=>!!state.draft);assert.equal(await page.evaluate(()=>state.draft.key),key);};
+  const finish=async(partial=false)=>{
+   await page.evaluate(partial=>{
+    const rows=Object.values(state.draft.sets);for(const list of rows)for(const r of list){r.w='20';r.r='8';r.done=!partial;}
+    if(partial)rows[0][0].done=true;finishWorkout();closeModal();
+   },partial);
+   // Close the recap immediately. The app must update Today on its own after the write.
+   await page.waitForFunction(()=>!DEVICE.pending&&!PAGE.reloadFlight&&!PAGE.flight&&PAGE.loadedHistory===PAGE.store.historyVersion);
+  };
+  await check(keys[0]);assert.match(await page.locator('#app').innerText(),/Up next\s*·\s*Today/i);
   assert.equal(await page.locator('.today-other').first().evaluate(e=>e.open),false);
   assert.deepEqual(await page.locator('.day .idx').allTextContents(),['2','3']);
   await start(keys[0]);await finish();await check(keys[1]);assert.equal(await page.evaluate(()=>weekLogs(weekNum()).length),1);
-  assert.match(await page.locator('#app').innerText(),/Planned Fri, Nov 13/);
+  assert.match(await page.locator('#app').innerText(),/Next workout\s*·\s*Fri, Nov 13/i);
   await time('2026-11-13');await page.evaluate(()=>render());await start(keys[1]);await finish(true);await check(keys[1]);
   const partialId=await page.evaluate(()=>state.draft.logId);
-  await time('2026-11-18');await page.reload();
+  await time('2026-11-18');await page.reload();await page.waitForFunction(()=>state&&document.querySelector('#app h1')&&!PAGE.flight&&!DEVICE.pending);
   await page.evaluate(()=>{sb=null;AUTH.ready=true;AUTH.user=null;AUTH.coach=false;ui.qsLater=true;ui.tab='today';render();});
   await check(keys[1]);assert.equal(await page.evaluate(()=>weekNum()),2);assert.equal(await page.evaluate(()=>weekLogs(weekNum()).length),0);
-  await page.locator('[data-action="resume"]').click();await finish();await check(keys[2]);
+  await page.locator('[data-action="resume"]').click();await page.waitForFunction(()=>ui.tab==='workout');await finish();await check(keys[2]);
   assert.equal(await page.evaluate(()=>logs[0].id),partialId);assert.equal(await page.evaluate(()=>logs[0].week),2);
   assert.equal(await page.evaluate(()=>logs[0].completedAt.slice(0,10)),'2026-11-18');assert.equal(await page.evaluate(()=>weekLogs(2).length),1);
   await time('2026-11-20');await page.evaluate(()=>render());await start(keys[2]);await finish();await check(keys[0]);

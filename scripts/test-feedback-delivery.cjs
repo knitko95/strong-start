@@ -19,7 +19,7 @@ const server=http.createServer((req,res)=>{try{const file=path.join(root,'dist',
    }
    return u.origin===origin?r.continue():r.fulfill({status:200,body:''});
   });
-  await page.goto(url);
+  await page.goto(url);await page.waitForFunction(()=>state&&document.querySelector('#app h1')&&!PAGE.flight&&!DEVICE.pending);
   await page.evaluate(()=>{
    state=defaults();state.setup=null;state.onboarded=true;state.settings.goals=['muscle'];state.settings.days=[1,4];state.settings.split='ul2';state.places=[{k:'gym',n:'Gym',eq:PLACE_TYPES.gym.eq.split(' ')}];state.curPlace='gym';logs=[];newBlock();
    AUTH.user={id:'synthetic-feedback-owner'};AUTH.access='ok';AUTH.ready=true;AUTH.coach=false;FB.owner=true;
@@ -54,8 +54,8 @@ const server=http.createServer((req,res)=>{try{const file=path.join(root,'dist',
   await page.evaluate(()=>{window.coachOpened=false;cmOpen=()=>{window.coachOpened=true;};});
   await page.locator('#fbbtn').click();await dialog.getByRole('tab',{name:'To my coach'}).click();
   assert.equal(await page.evaluate(()=>window.coachOpened),true);assert.equal(reports.length,2);
-  await page.evaluate(()=>{closeModal();AUTH.coach=true;CM.summary={inbox:[]};ui.tab='people';render();});
-  await page.locator('[data-action="msginbox"][data-k="coach"]').click();
+  await page.evaluate(()=>{closeModal();AUTH.coach=true;CM.summary={inbox:[]};ui.tab='settings';settingsResetNavigation();render();});
+  await page.locator('[data-action="settingsmessages"]').click();
   await page.getByRole('heading',{name:'Messages',exact:true}).waitFor();
   assert.deepEqual(errors,[]);console.log(JSON.stringify({width,failedDraftKept:true,retryDeduplicated:true,queuedReceipt:true,coachRouting:true,errors}));await page.close();
  }}finally{await browser.close();server.close();}
