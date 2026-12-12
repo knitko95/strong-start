@@ -1,5 +1,5 @@
-// One-tap hard sets and rest timing with synthetic state. No auth or backend requests.
-// node scripts/test-adaptive-rest.cjs [http://127.0.0.1:8731/ | https://dev.strongstart.app/]
+// Single-button logging, manual rest, explicit pauses and small screens with synthetic state. No auth or backend requests.
+// node scripts/test-workout-logging.cjs [http://127.0.0.1:8731/ | https://dev.strongstart.app/]
 const {chromium}=require('playwright'), assert=require('node:assert/strict');
 const path=require('node:path'), fs=require('node:fs');
 const root=path.resolve(__dirname,'..'), url=new URL(process.argv[2]||'http://127.0.0.1:8731/');
@@ -9,8 +9,8 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
 (async()=>{
   const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||(fs.existsSync(chrome)?chrome:undefined)});
   try{
-    const page=await browser.newPage({viewport:{width:320,height:568},serviceWorkers:'block',reducedMotion:'reduce'}), errors=[];
-    page.setDefaultTimeout(6000);
+    const page=await browser.newPage({viewport:{width:320,height:568},isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'}), errors=[];
+    page.setDefaultTimeout(16000);
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
     await page.route('**/*',route=>{
@@ -49,112 +49,104 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     };
     const rest=()=>page.evaluate(()=>state.draft.rest);
     const row=(pk,i)=>page.evaluate(([pk,i])=>state.draft.sets[pk][i],[pk,i]);
-    async function checkTimer(total,extra,end){
+    const checkTimer=async(total,end)=>{
       const r=await rest();
       assert.equal(r.total,total);
-      assert.equal(r.hardSec,extra);
+      assert.equal(r.hardSec,undefined);
       if(end!=null) assert.equal(r.end,end);
       assert.deepEqual(await page.evaluate(()=>[ui.timer.label,ui.timer.end,ui.timer.total]),['Rest',r.end,total]);
-      assert.equal(await page.locator('.hard-rest').count(),extra?1:0);
-      if(extra) assert.match(await page.locator('.hard-rest').innerText(),/Hard set\s*\+30 s/);
       assert.equal(await byAction('fready').isVisible(),true);
       return r.end;
-    }
+    };
     async function checkLayout(){
       const result=await page.evaluate(()=>{
-        const rect=s=>document.querySelector(s)?.getBoundingClientRect();
         if(document.documentElement.scrollWidth>innerWidth) return 'Page is wider than screen';
-        for(const e of document.querySelectorAll('.set-logging button,.atimer button,.hard-rest,.afoot button')){
+        for(const e of document.querySelectorAll('.atimer button,.abtn,.afoot button')){
           const box=e.getBoundingClientRect();
           if(box.x<0||box.right>innerWidth||e.scrollWidth>e.clientWidth+1||e.scrollHeight>e.clientHeight+1)return 'Clipped '+e.innerText;
-          if(e.matches('button')&&(box.width<44||box.height<44))return 'Small tap target '+e.innerText;
+          if(box.width<44||box.height<44)return 'Small tap target '+e.innerText;
+          if(e.closest('.afoot')&&box.bottom>innerHeight)return e.innerText+' is below the fold at '+box.bottom;
         }
-        const reason=rect('.hard-rest');
-        if(reason&&(reason.left<rect('.atimer .fring').right||reason.bottom>rect('.atimer .aside:last-child').top)) return 'Rest explanation overlaps timer';
         return 'ok';
       });
       assert.equal(result,'ok');
     }
-
     const {a}=await seed();
+    assert.doesNotMatch(await page.locator('meta[name=viewport]').getAttribute('content'),/user-scalable=no|maximum-scale/);
+    await page.evaluate(pk=>{
+      const s=state.draft.startedSlots[pk];
+      state.ex[s.id]={last:[{w:15,r:9}],lastUnit:'sec'}; render();
+    },a);
+    assert.doesNotMatch(await page.locator('.acard').innerText(),/Last time/);
+    await page.evaluate(pk=>{state.ex[state.draft.startedSlots[pk].id].lastUnit='reps';render();},a);
+    assert.match(await page.locator('.acard').innerText(),/Last time.*15 lb.*9 reps/);
     assert.equal(await byAction('fdone').innerText(),'Log set');
-    assert.match(await byAction('fhard').innerText(),/Log hard set\s*\+30 s rest/);
+    assert.equal(await byAction('fhard').count(),0);
+    await page.waitForTimeout(500);
     await checkLayout();
-    await tap('fhard');
-    assert.equal((await row(a,0)).hard,true);
-    assert.equal(await page.evaluate(()=>dSlots()[0].cfg.rest),75);
-    const end=await checkTimer(105,30);
+    await tap('fdone');
+    assert.equal((await row(a,0)).hard,undefined);
+    assert.match(await page.locator('#set-status').textContent(),/Set 1 saved.*75 seconds/);
+    assert.equal(await page.evaluate(()=>document.activeElement.tagName),'H1');
+    const end=await checkTimer(75);
     await checkLayout();
     await page.getByRole('button',{name:'15 seconds more'}).click();
-    await tap('fmore'); await page.locator('[data-do="fexit"]').click(); await tap('fpause'); await tap('resume');
-    // The ring scales to the larger of the old duration and the seconds
-    // remaining at the tap. The deadline must always move exactly 15 s.
     const adjusted=end+15000, ring=(await rest()).total;
-    assert.ok(ring>=105&&ring<=120);
-    await checkTimer(ring,30,adjusted);
-    await reload();
-    await checkTimer(ring,30,adjusted);
+    await tap('fmore');await page.locator('[data-do="fexit"]').click();await tap('fpause');
+    await page.evaluate(()=>{const d=state.draft;d.startedAt=d.pausedAt-34*60000;d.pausedAt-=30*60000;save();});
+    await page.waitForFunction(()=>!DEVICE.pending&&storageOk);
+    await page.reload();await page.waitForFunction(()=>state?.draft?.pausedAt);
+    assert.equal(await page.evaluate(()=>ui.tab),'today');
+    assert.equal(await page.evaluate(()=>workoutActiveMs(state.draft)),240000);
+    await tap('resume');
+    assert.equal(await page.evaluate(()=>Math.round(workoutActiveMs(state.draft)/60000)),4);
+    await checkTimer(ring,adjusted);
+    await reload();await checkTimer(ring,adjusted);
     await view('s0');
-    assert.equal(await byAction('fdone').innerText(),'Save changes'); await checkLayout();
-    await page.locator('[data-action="fbump"][data-f="r"][data-dir="1"]').click();
-    await tap('fdone');
-    assert.equal(+(await row(a,0)).r,11);
-    await checkTimer(ring,30,adjusted);
-    await view('s0');
-    assert.equal(await byAction('fhard').innerText(),'Undo hard'); await tap('fhard');
-    assert.equal((await row(a,0)).hard,undefined);
-    await checkTimer(ring-30,0,adjusted-30000);
-    await view('s0');
-    assert.equal(await byAction('fhard').innerText(),'Mark hard'); await tap('fhard');
-    await checkTimer(ring,30,adjusted);
-    await tap('fready'); await tap('fdone');
-    const normal=await checkTimer(75,0);
-    await view('s0'); await tap('fhard'); // A past round cannot change the current timer.
-    await checkTimer(75,0,normal);
-    await tap('fready');
-    assert.equal(await byAction('fhard').innerText(),'Log hard set');
-    await tap('fhard');
-    assert.equal((await row(a,2)).hard,true);
+    assert.equal(await byAction('fdone').innerText(),'Save changes');await checkLayout();
+    const plus=page.locator('[data-action="fbump"][data-f="r"][data-dir="1"]');
+    await plus.focus();await page.keyboard.press('Enter');
+    assert.equal(await plus.evaluate(el=>el===document.activeElement),true);
+    assert.equal(await page.locator('#set-status').textContent(),'11 reps');
+    await tap('fdone');assert.equal(+(await row(a,0)).r,11);await checkTimer(ring,adjusted);
+    await tap('fready');await tap('fdone');await checkTimer(75);
+    await tap('fready');await tap('fdone');
     assert.equal(await page.evaluate(()=>state.draft.step.ph==='exdone'&&ui.timer.label==='Recover'&&ui.timer.total===recovery(dSlots()[0]).sec),true);
 
-    await seed({autoRest:false}); await tap('fhard');
+    await seed({autoRest:false});await tap('fdone');
     assert.equal(await page.evaluate(()=>ui.timer),null);
-    await view('r0'); await tap('freststart');
-    const manual=await checkTimer(75,undefined);
-    await view('s0'); await tap('fhard'); await checkTimer(75,undefined,manual);
-    await seed({rest:0}); await tap('fhard');
+    await view('r0');await tap('freststart');await checkTimer(75);
+    await seed({rest:0});await tap('fdone');
     assert.equal(await page.evaluate(()=>ui.timer),null);
-    const short=await seed({rest:15});
-    await page.locator('input[data-f="r"]').fill('0'); await tap('fhard');
-    assert.equal((await row(short.a,0)).done,false);
-    assert.equal((await row(short.a,0)).hard,undefined);
-    await page.locator('input[data-f="r"]').fill('8'); await tap('fhard');
-    await checkTimer(45,30);
-    for(let i=0;i<2;i++) await page.getByRole('button',{name:'15 seconds less'}).click();
-    await view('s0'); await tap('fhard'); // No time left after undo.
-    assert.deepEqual(await page.evaluate(()=>[state.draft.step.ph,ui.timer,state.draft.rest]),['ex',null,undefined]);
-
     await page.setViewportSize({width:390,height:844});
-    const pair=await seed({pair:true});
-    await tap('fpairbegin');
-    assert.match(await byAction('fhard').innerText(),/\+30 s after pair/); await checkLayout();
-    await tap('fhard'); await reload();
+    const pair=await seed({pair:true});await tap('fpairbegin');
+    await checkLayout();await tap('fdone');await reload();
     assert.deepEqual(await page.evaluate(()=>[state.draft.step.pk,ui.timer]),[pair.b,null]);
-    await tap('fdone');
-    const first=await checkTimer(105,30); await checkLayout();
-    await view('s0b'); await tap('fhard'); // Both hard means a single extension.
-    await checkTimer(105,30,first);
-    await view('s0a'); await tap('fhard'); // Partner still hard.
-    await checkTimer(105,30,first);
-    await tap('fready'); await tap('fdone'); await tap('fhard');
-    await checkTimer(105,30);
-    await tap('fready'); await tap('fhard'); await tap('fhard');
+    await page.evaluate(pk=>{state.draft.sets[pk][0].hard=true;},pair.a);
+    await tap('fdone');const first=await checkTimer(75);await checkLayout();
+    await view('s0a');await tap('fdone');await checkTimer(75,first);
+    await tap('fready');await tap('fdone');await tap('fdone');await checkTimer(75);
+    await tap('fready');await tap('fdone');await tap('fdone');
     assert.equal(await page.evaluate(()=>ui.timer.label==='Recover'&&ui.timer.total===recovery(dSlots()[1]).sec),true);
     const uneven=await seed({pair:true});
     await page.evaluate(pk=>{state.draft.sets[pk].length=1;},uneven.b);
-    await tap('fpairbegin'); await tap('fdone'); await tap('fdone'); await tap('fready');
-    await tap('fhard'); await checkTimer(75,30); // A continues alone on its own 45 s plan.
+    await tap('fpairbegin');await tap('fdone');await tap('fdone');await tap('fready');
+    await tap('fdone');await checkTimer(45);
+    // Exercise the viewport and the sheet with two simultaneous touch points.
+    await page.setViewportSize({width:320,height:568});await seed();
+    const cdp=await page.context().newCDPSession(page);
+    const pinch=async(y)=>{
+      const touch=(type,d)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints:d?[{x:156-d,y,id:1},{x:156+d,y,id:2}]:[]});
+      await touch('touchStart',30);
+      for(let i=32;i<=110;i+=4){await touch('touchMove',i);await page.waitForTimeout(18);}
+      await touch('touchEnd',0);await page.waitForTimeout(240);return page.evaluate(()=>visualViewport.scale);
+    };
+    assert.ok(await pinch(280)>=2,'workout should allow 200% zoom');
+    await cdp.send('Emulation.setPageScaleFactor',{pageScaleFactor:1});
+    await tap('fmore');
+    assert.match(await page.locator('.sheet').evaluate(el=>getComputedStyle(el).touchAction),/pinch-zoom/);
+    assert.ok(await pinch(370)>=2,'menu should allow 200% zoom');
     assert.deepEqual(errors,[]);
-    console.log('Adaptive rest passed at '+url.origin);
+    console.log('PASS one-button logging, active minutes, manual rest, reload, paired sets and small screens '+url.origin);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

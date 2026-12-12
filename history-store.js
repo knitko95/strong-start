@@ -97,14 +97,16 @@
       return {...m.value,logs:await this.page(null,30,null,m.value.state?.draft?.logId,m.value.state?.settings?.units)};
     }
     async facts(visit,direction='next',range=null){return this.tx(['facts'],'readonly',t=>scan(t.objectStore('facts').index('timeline'),range,direction,visit));}
-    async page(before=null,limit=30,exercise=null,pin=null,units='lb'){
+    async page(before=null,limit=30,exercise=null,pin=null,units='lb',{snapshot=false}={}){
       const rows=[];const range=before?IDBKeyRange.upperBound(before,true):null;
       await this.facts(f=>{if(!exercise||f.entries.some(e=>e.ex===exercise)){rows.push(f);if(rows.length>=limit+1)return false;}},'prev',range);
       const more=rows.length>limit;rows.length=Math.min(rows.length,limit);
-      this.pageMore=more;this.pageCursor=more&&rows.length?[rows.at(-1).ms,rows.at(-1).id]:null;
+      // A coach check-in must not move the history cursor or change the save baseline.
+      if(!snapshot){this.pageMore=more;this.pageCursor=more&&rows.length?[rows.at(-1).ms,rows.at(-1).id]:null;}
       const records=await this.tx(['logs'],'readonly',async t=>{const result=[];for(const f of rows){const r=await request(t.objectStore('logs').get('local/'+f.id));if(r)result.push(this.options.normalize(r.data,units));}
         if(pin&&!result.some(l=>l.id===pin)){const r=await request(t.objectStore('logs').get('local/'+pin));if(r)result.push(this.options.normalize(r.data,units));}return result;});
-      this.track(records);return records;
+      if(!snapshot)this.track(records);
+      return records;
     }
     track(records){this.view=new Map(records.map(l=>[l.id,this.options.signature(l)]));this.keys=this.view;this.pageGeneration=(this.pageGeneration||0)+1;}
     async get(id,units){return this.tx(['logs'],'readonly',async t=>{const r=await request(t.objectStore('logs').get('local/'+id));return r?this.options.normalize(r.data,units):null;});}
@@ -282,7 +284,7 @@
           }
         }
       });
-      const list=[...groups.values()].map(g=>{const a=g.types[g.kind];return {...g,types:undefined,records:[{l:{date:g.lastDate}}],points:(a?.points||[]).sort(chronological),ready:(a?.count||0)>=4,baseline:a?.count>=4?median(a.first.map(p=>p.v)):null,ratio:a?.count>=4?median(a.last.map(p=>p.v))/median(a.first.map(p=>p.v)):null,start:a?.first[1]?.d};}).sort((a,b)=>Date.parse(b.lastDate)-Date.parse(a.lastDate)||a.name.localeCompare(b.name));
+      const list=[...groups.values()].map(g=>{const a=g.types[g.kind];return {...g,types:undefined,recent:a?.last.slice(-2)||[],records:[{l:{date:g.lastDate}}],points:(a?.points||[]).sort(chronological),ready:(a?.count||0)>=4,baseline:a?.count>=4?median(a.first.map(p=>p.v)):null,ratio:a?.count>=4?median(a.last.map(p=>p.v))/median(a.first.map(p=>p.v)):null,start:a?.first[1]?.d};}).sort((a,b)=>Date.parse(b.lastDate)-Date.parse(a.lastDate)||a.name.localeCompare(b.name));
       const graphs={};for(const area of ['overall','upper','lower']){
         const eligible=list.filter(g=>g.ready&&(area==='overall'||g.area===area));graphs[area]={eligible,points:[],totalPoints:0,score:null,start:eligible.length?Math.max(...eligible.map(g=>+g.start)):Infinity};
       }

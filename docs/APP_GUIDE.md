@@ -125,7 +125,7 @@ The ordinary guest button is hidden during beta. Local-only handlers/storage rem
 
 The live app is now [strongstart.app](https://strongstart.app/). Use your existing account there after checking that the old GitHub Pages app says **Synced**. An unfinished workout saved only in the old browser/app does not move automatically. The new address needs its own Home Screen installation; keep the old one until your account data is verified. See [transition details](DOMAIN-TRANSITION-2026-11-11.md).
 
-The app fits the phone's width and scrolls vertically. The bottom menu stays fixed, with extra clearance for rounded edges and the home indicator; it remains hidden during setup and the focused workout flow. Touch zoom is restricted where the browser allows it, though browser accessibility settings may override this. Form fields use at least 16px text on phones to avoid focus zoom.
+The app fits the phone's width and scrolls vertically. The bottom menu stays fixed, with extra clearance for rounded edges and the home indicator; it remains hidden during setup and the focused workout flow. The test app allows pinch zoom on the page and in panels. A short phone shows a smaller exercise demo so the set controls stay in reach. Use the expand button for a larger view. Form fields use at least 16px text on phones to avoid focus zoom.
 
 After sign-in, supported phone browsers show Home Screen instructions before setup. On iPhone/iPad, use the browser's Share menu and **Add to Home Screen**. On Android, use **Install Strong Start** if available or the browser's install/Home Screen menu. Browser versions can change the exact controls.
 
@@ -148,7 +148,7 @@ Each option opens its controls directly. Changes save automatically; the save in
 
 ## Body-weight moves
 
-Setup asks, right after limitations, whether the person wants any body-weight moves in their plan: pull-ups, chin-ups, push-ups, dips, hanging leg raises or single-leg squats. Each one picked gets a "How are your ___ right now?" question. People who already finished setup see the same question once in the new-questions pop-up.
+In quick setup, open **Body-weight goals (optional)** on the limitations screen to pick pull-ups, chin-ups, push-ups, dips, hanging leg raises or single-leg squats. Each choice adds a starting-level question. The longer setup and the separate goal editor keep their own selection screen.
 
 Each move is a ladder of steps. Your answer sets your starting step. On the test app, meeting the goal in all three sets for the required number of workouts prompts you to move up when you control progression. A swap for that workout does not count. The final step can become a regular exercise with added weight.
 
@@ -164,15 +164,17 @@ On the test app, **Saved for later** keeps an item and its note until **Done**, 
 
 On the test app, private notes stay with the member and check-in item you opened. Reopen the item if you switched accounts or members while editing.
 
-Each person in **Your people** has a **Check-in** button ("Check-in · N new" when there is something new). It lists, from the last 30 days of workouts: **New records** (an exercise's best set beats every earlier session), **Moved up** (body-weight steps), **Going well** (every planned workout this week, weight up since last time) and **Needs a look** (same weight and reps 3 workouts in a row, a move skipped in 2 or more workouts, missed workouts last week). The pop-up has **Mark all as seen** and **Open full check-in**.
+On the test app, **Needs attention** puts replies and unread messages first, followed by saved reviews, waiting plan updates and unfinished setup. A member appears once with all the reasons. The list respects the selected coach and excludes disabled members and people without a coach. The roster counts logs in the last 7 and 28 days, including partial sessions.
+
+Open **Check-in** for new items from the last 30 days and your saved reviews. **Recent bests** compares completed workouts in the most recent 150 logs from the last 120 days. **Moved up**, **Going well** and **Needs a look** show step changes, consistency, repeated skips and missed workouts. Use **Mark all as seen** for new items or **Open full check-in** for individual actions.
 
 The full check-in opens in the member's app (also from **Check-in** in the coach banner): each new item has **Seen**, **Save for later** and **Add note**; **Mark the rest as seen** handles the rest. Saved items keep their note until **Done**; seen items show under **Earlier** and are dropped after 30 days. Marks are stored with the coach's private notes for that member (`coach_private` action `checkin`), so only that coach sees them. Coach messages such as "Something hurt" are not part of the check-in yet; they stay in Messages.
 
 ## Setup
 
-New users have eight screens: optional profile details, goals, training places, equipment confirmation, experience and equipment comfort, limitations, schedule, and first-week preview. Equipment presets show a compact selected list with **Change equipment** for the full checklist; every selected place must be confirmed. Age, body weight, and gender are behind an optional disclosure. Colors and detailed exercise/cardio preferences can be changed later in Settings. New plans initially use suitable exercises for the available equipment, a walking warm-up, and no additional cardio after lifting. A short first-workout guide appears on Today.
+The eight core screens cover optional profile details, goals, training places, equipment confirmation, experience and equipment comfort, limitations, schedule and a first-week preview. Open the workout list to review each day. Equipment gaps and paused goals stay visible above the list. Equipment presets show a compact selected list with **Change equipment** for the full checklist; every selected place must be confirmed. Age, body weight, and gender are behind an optional disclosure. Colors and detailed exercise/cardio preferences can be changed later in Settings. New plans initially use suitable exercises for the available equipment, a walking warm-up, and no additional cardio after lifting. Today offers a first-workout guide and a choice of rest-day activities. Choose **Just rest** to skip scheduling.
 
-Existing in-progress setups keep their longer question flow and saved answers. Pausing a new setup before plan review saves the checkpoint without generating an unchecked plan.
+Saved answers carry over. Older setups retain their longer question flow, and a checkpoint on the previous movement selection screen can still be completed. Pausing a new setup before plan review saves the checkpoint without generating an unchecked plan.
 
 If you pause setup and update your information in Settings, those saved changes carry into the paused answers. Once you have a plan, goals, training places, experience/comfort, and a valid schedule saved, a Settings change clears **Finish setting up** without rebuilding your plan or resetting progress. If setup is still incomplete, Continue keeps your saved information and unfinished answers.
 
@@ -248,9 +250,13 @@ In setup and Plan, **Muscles without sets** lists gaps for the selected place. C
 
 ## Doing a workout
 
-On the test app, **Log hard set** records a hard effort in one tap. It adds 30 seconds to an automatic rest between sets, once per round for a superset. **Ready** ends the rest early. To correct an effort, revisit that set and choose **Mark hard** or **Undo hard**. This leaves manual timers and the recovery between exercises alone.
+Tap **Log set**. When the previous workout used the same exercise and unit, **Last time** shows the corresponding set. Tap a completed set to correct the weight or reps, then **Save changes**. Rest follows the planned time. Adjust by 15 seconds or tap **Ready**. Paired exercises still rest after the pair.
 
-Open **Next targets** after saving to see the original prescription and the reason for each suggestion. An increase needs all prescribed sets at a consistent weight. Different weights give a repeat target based on the lightest one. A hard set prevents an increase. After a suggested increase, **Keep** lets you repeat the weight you used. Find the saved targets in **Progress → Plan & progression** for that session.
+Use **Pause workout** when you leave. Today keeps your place after a reload. New workout times include rest between sets and exclude explicit pauses and breaks between partial saves. Older saved times stay as recorded.
+
+In **Progress**, compare the last two eligible workouts for up to three recent exercises. Tap a row to inspect its sets. Loaded lifts show an estimated maximum, holds show seconds and rep-based movements show the best set. This comparison can appear before the four workouts needed for the progress score. **Light and rest-day sessions** shows up to 200 separate activities.
+
+Open **Next targets** after saving to see the original prescription and the reason for each suggestion. An increase needs all prescribed sets at a consistent weight. Different weights give a repeat target based on the lightest one. Choosing **Too heavy** after an exercise prevents an increase. After a suggested increase, **Keep** lets you repeat the weight you used. Find the saved targets in **Progress → Plan & progression** for that session.
 
 If you were assigned two sets of a body-weight step, both sets count toward your rep target. Moving up still requires three sets at the goal for the required number of workouts. A missed target or hard effort clears the move-up prompt.
 
@@ -402,7 +408,7 @@ See [architecture](ARCHITECTURE.md) for permission boundaries and [the review](R
 
 ## Dialog accessibility
 
-Dialogs have accessible names, place focus inside on opening, keep Tab/Shift+Tab within the dialog, and close with Escape. Closing restores focus to the opening control (or a nearby page heading if it no longer exists). The underlying page is temporarily inert. Confirmation dialogs initially focus Cancel. Touch zoom restrictions and safe-area layout are preserved.
+Dialogs have accessible names, place focus inside on opening, keep Tab/Shift+Tab within the dialog, and close with Escape. Closing restores focus to the opening control (or a nearby page heading if it no longer exists). The underlying page is temporarily inert. Confirmation dialogs initially focus Cancel. On the test app, dialogs allow pinch zoom and retain safe-area spacing.
 
 ## App versions and release notes
 

@@ -44,7 +44,7 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       }
       check(attempt([40,40,''],'easy').next.w===20,'missing weight');
       check(attempt([40],'easy').next.w===20,'unfinished');
-      check(attempt(even,'easy',12,true).next.w===40,'hard set wins over easy');
+      check(attempt(even,'easy',12,true).next.w===45,'retired per-set flag ignored');
       check(attempt(even,'hard').next.w===40,'hard session');
       check(attempt(even,'easy',10).next.w===45,'easy complete sets');
       check(attempt([40,40],'easy',12,false,{...slot,cfg:{...slot.cfg,sets:2,dayPlannedSets:3}}).next.w===45,'shortened session held');
@@ -131,8 +131,8 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
         return bwAfterWorkout([s],{sets:{[s.pk]:rows},feel:{[s.pk]:feel}})[0];
       }
       if(!run(st.reps,'good',false,2).held||st.hits!==0) throw Error('two goal sets are not three');
-      for(const fail of [()=>run(st.reps,'hard'),()=>run(st.reps,'good',true),()=>run(st.reps-1)]){
-        run();run();if(!mvReady('push')) throw Error('expected prompt');
+      for(const fail of [()=>run(st.reps,'hard'),()=>run(st.reps-1)]){
+        run(st.reps,'good',true);run();if(!mvReady('push')) throw Error('expected prompt');
         fail();if(mvReady('push')||st.ready||st.hits!==0) throw Error('stale prompt');
       }
       st.auto=false;run();run();
