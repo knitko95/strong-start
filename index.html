@@ -1102,6 +1102,17 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.44.1",
+    "date": "2026-12-12",
+    "title": "More reliable workout saves and coach edits",
+    "notes": [
+      "Completed sets keep their exercise when the plan changes. Resuming after deleting a partial entry saves a new workout.",
+      "Restore checks the backup and shows what will change before replacing your history.",
+      "Body-weight steps respect the limitations you select.",
+      "Coach check-in notes stay with the selected member, and weight suggestions keep their value when units change."
+    ]
+  },
+  {
     "version": "0.44.0",
     "date": "2026-12-11",
     "title": "Body-weight moves wait until you're ready",
@@ -2748,6 +2759,8 @@ function hasGoal(k){ return goals().includes(k); }
 function painRe(){ return (state.settings.pain||[]).map(k=>PAIN[k]&&PAIN[k].re).filter(Boolean); }
 // Caution-only exercises stay eligible for plans and suggested swaps.
 const PAIN_CAUTION_ONLY = {back:new Set(['cable-pull-through','band-pull-through'])};
+// Setup has its own unfinished answers. Never use the saved profile for that step.
+function painExclusions(ex, pain=state.settings.pain||[]){ return pain.filter(k=>PAIN[k]?.re.test(ex.n)); }
 function painConflicts(ex){ return (state.settings.pain||[]).filter(k=>PAIN[k]&&(PAIN[k].re.test(ex.n)||PAIN_CAUTION_ONLY[k]?.has(ex.id))); }
 function painAreas(keys){ return keys.map(k=>PAIN[k].n.toLowerCase()).join(', ').replace(/, ([^,]*)$/,' and $1'); }
 function painWarningIcon(){ return '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path d="M10.3 4.2a2 2 0 0 1 3.4 0l8 13.8a2 2 0 0 1-1.7 3H4a2 2 0 0 1-1.7-3z" fill="currentColor"/><path d="M12 9v5" stroke="#fff8e9" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17" r="1" fill="#fff8e9"/></svg>'; }
@@ -2764,7 +2777,7 @@ function painWarningCard(ex){
 }
 function allowed(ex){
   const L=lvl(), comfort=state.settings.comfort||'machines';
-  if(painRe().some(re=>re.test(ex.n))) return false;
+  if(painExclusions(ex).length) return false;
   if(ex.mode==='P' || ex.slots[0]==='jump'){ if(noJumps()) return false; if(!(L==='up' || (L==='regular' && hasGoal('sport'))) || ((+state.settings.age||0)>=50 && L!=='up')) return false; }
   if(STARTER.has(ex.id)) return true;
   if(L==='start' || comfort==='learning') return false;
@@ -2874,6 +2887,7 @@ function applyStylePref(){
 }
 function origId(pk){ return (state.block.orig||state.block.plan)[pk]; }
 function ensurePlan(){
+  keepDraftSlots();
   // Re-pick anything that's no longer allowed (level, pain or equipment changed)
   const plan=state.block.plan, eqset=placeEq(homeBase()), fixed=[];
   for(const key of Object.keys(TPL)) TPL[key].slots.forEach((slot,i)=>{
@@ -3063,17 +3077,37 @@ async function enablePaged(saved){
 }
 function historySaved(p){
   DEVICE.pending++;DEVICE.error=null;
-  DEVICE.flight=p.then(()=>{storageOk=true;},e=>{storageOk=false;DEVICE.error=e;}).finally(()=>{DEVICE.pending--;setSync();});return DEVICE.flight;
+  DEVICE.flight=p.then(()=>{storageOk=true;return true;},e=>{storageOk=false;DEVICE.error=e;return false;}).finally(()=>{DEVICE.pending--;setSync();});return DEVICE.flight;
 }
 async function pagedDelete(id){
-  if(!PAGE.active||coachMode)return;
-  await historySaved(PAGE.store.remove(id,{state,sync:compactSync(SYNC)}));
-  await loadHistoryPage(PAGE.view.before,PAGE.view.exercise,false);await refreshHistory();queueCloud();
+  if(coachMode||AUTH.deleting)return;
+  const scope=PAGE.scope;
+  if(CLOUD.flight)await CLOUD.flight;
+  if(!await flushDevice()||scope!==PAGE.scope||coachMode||(!PAGE.active&&!logs.some(l=>l.id===id))){
+    toast('Check your saved history and try again.');return;
+  }
+  const previous=logs,drafts=[state.draft,state.prevBlock?.draft].filter(d=>d?.logId===id);
+  // A paused draft still needs its remaining sets and elapsed time on resume.
+  // Detach it in the same write as the delete, before the ID becomes a tombstone.
+  for(const d of drafts)delete d.logId;
+  logs=logs.filter(l=>l.id!==id);
+  state.updatedAt=Math.max(Date.now(),(state.updatedAt||0)+1);
+  if(PAGE.active)await historySaved(PAGE.store.remove(id,{state:copySync(state),sync:compactSync(SYNC)}));
+  else persistLocal();
+  if(scope!==PAGE.scope)return;
+  if(!storageOk){
+    logs=previous;for(const d of drafts)d.logId=id;
+    toast('The session could not be deleted. Check the save status and try again.');return;
+  }
+  queueCloud();
+  if(PAGE.active){await loadHistoryPage(PAGE.view.before,PAGE.view.exercise,false);await refreshHistory(false);}
+  render();
 }
 async function downloadHistoryBackup(recovery=false){
   await flushDevice();
   const store=PAGE.store;let parts;
-  if(recovery){const pair=SYNC.conflict?{device:{state},account:{state:SYNC.conflict.state}}:SYNC.recovery;
+  if(!PAGE.active)parts=[JSON.stringify({state,logs})];
+  else if(recovery){const pair=SYNC.conflict?{device:{state},account:{state:SYNC.conflict.state}}:SYNC.recovery;
     parts=['{"device":',...await store.exportParts(pair.device.state,SYNC.conflict?'local':'device',SYNC.conflict?logs:[]),',"account":',...await store.exportParts(pair.account.state,SYNC.conflict?'base':'account'),'}'];
   }else parts=await store.exportParts(state,'local',logs);
   const url=URL.createObjectURL(new Blob(parts,{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=recovery?'strong-start-recovery.json':'strong-start-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Backup downloaded. Keep it private.');
@@ -3273,26 +3307,87 @@ function baseSlot(pk,fid){
 const tplOf = key => { const t=TPL[key]||DERIVED[key], n=typeof state!=='undefined'&&state&&state.names&&state.names[key]; return t&&n?{...t,name:n}:t; };
 const tplDefaultName = key => (TPL[key]||DERIVED[key]||{}).name||'';
 function dSlots(){ const d=state.draft, keep=state.curPlace; if(d.place) state.curPlace=d.place; try{ return dSlotsInner(d); } finally{ state.curPlace=keep; } }
+// A plan key can resolve to a different exercise after a settings edit, rebalance or move-up.
+// Keep IDs and the prescription with the actual workout. Numeric loads stay in planned/sets,
+// which already participate in unit conversion. Explicit swaps and Adjust update only their slot.
+function rememberDraftSlot(d,s){
+  d.startedSlots ||= {};
+  const k=s.cfg.mv, old=d.startedSlots[s.pk];
+  d.startedSlots[s.pk]={...s,cfg:{...s.cfg},startReps:target(s).r,
+    startOrig:old?old.startOrig:origId(s.pk)||null,
+    moveStep:k&&mvOn(k)&&s.cfg.custom?bwCur(k):null,
+    initialConflicts:painExclusions(EX[s.id])};
+}
+function keepDraftSlots(){
+  const d=state?.draft;
+  if(!d||coachMode||!state.block||d.startedSlots||!d.sets||LIGHT_GUIDED(d)) return;
+  // Legacy drafts have no ID snapshot. Prefer the saved partial over today's plan.
+  const previous=d.logId&&logs.find(l=>l.id===d.logId);
+  lockShape(d);
+  d.startedSlots={};
+  d.placeName=(state.places||[]).find(p=>p.k===d.place)?.n||curPlace().n;
+  const live=new Map(dSlots().map(s=>[s.pk,s]));
+  for(const [pk,g] of d.shape){
+    let s=live.get(pk);
+    const old=previous&&previous.entries.find(e=>e.pk===pk);
+    // An explicit swap after the last partial is newer than that history entry.
+    const id=d.subs?.[pk]||old?.ex;
+    if(id&&EX[id]&&s?.id!==id){
+      const cfg=cfgFor(focusSlotFor(id));
+      cfg.sets=d.planCounts?.[pk]||d.sets[pk]?.length||cfg.sets;
+      s={pk,g,id,cfg,sub:!!d.subs?.[pk]};
+    }
+    if(!s) continue;
+    rememberDraftSlot(d,s);
+    const saved=d.startedSlots[pk];
+    if(!d.subs?.[pk]) saved.initialConflicts=[];
+    if(old&&old.ex===s.id){
+      saved.startOrig=old.swap?slugify(old.swap):old.ex;
+      // Earlier versions stored the prescription only as this short label.
+      const match=/^\d+×(\d+)(?:–(\d+))? (reps|sec)$/.exec(old.plan);
+      if(match){
+        saved.cfg={...saved.cfg,sets:d.planCounts?.[pk]||saved.cfg.sets,lo:+match[1],hi:+(match[2]||match[1]),custom:true,unit:match[3]};
+        if(!match[2]) saved.startReps=+match[1];
+      }
+    }
+  }
+}
 // A started workout keeps its exercises, order and pairings (d.shape). Changing sets or rest with Adjust re-fits the
 // plan to the time budget, which must not drop, add or re-pair an exercise in the middle of a workout.
 // redo: the person reordered the workout before logging anything, so take the new order.
 function lockShape(d,redo){
   if(d!==state.draft || (d.shape && !redo)) return;
-  const have=Object.keys(d.sets||{}); delete d.shape;
-  const sl=dSlots().filter(s=>d.sets[s.pk]); let g=Math.max(0,...sl.map(s=>s.g));
+  const have=Object.keys(d.sets||{}).filter(pk=>!(d.completedSwaps||[]).some(s=>s.pk===pk)); delete d.shape;
+  const sl=dSlots().filter(s=>have.includes(s.pk)); let g=Math.max(0,...sl.map(s=>s.g));
   d.shape=sl.map(s=>[s.pk,s.g]); have.forEach(pk=>{ if(!sl.some(s=>s.pk===pk)) d.shape.push([pk,++g]); });
 }
 // Recovery: no jumps or explosive moves; 2 sets, low end of the rep range, 30 s more rest.
 function lightDrop(s){ const ex=EX[s.id]; return !ex||ex.mode==='P'||ex.slots.includes('jump')||/jump|bound|hop|explosive|plyo/i.test(ex.n); }
 function lightSlots(sl){ return sl.map(s=>({...s,cfg:{...s.cfg,sets:Math.min(2,s.cfg.sets||2),rest:(s.cfg.rest||60)+30}})); }
 function shapedSlots(d){
-  const raw=rawSlots(d.key); if(!d.shape) return raw;
-  const have=new Map(raw.map(s=>[s.pk,s]));
-  return d.shape.map(([pk,g])=>{ let s=have.get(pk); if(!s){ const x=baseSlot(pk); s=x&&applyAdj({...x,g,label:String(g)}); } return s?{...s,g}:null; }).filter(Boolean);
+  if(!d.shape) return rawSlots(d.key);
+  let live;
+  return d.shape.map(([pk,g])=>{
+    const saved=d.startedSlots?.[pk];
+    if(saved&&EX[saved.id]) return {...saved,pk,g};
+    // A move added mid-workout or a draft from before snapshots.
+    live ||= new Map(rawSlots(d.key).map(s=>[s.pk,s]));
+    let s=live.get(pk);
+    if(!s){ const x=baseSlot(pk); s=x&&applyAdj({...x,g,label:String(g)}); }
+    return s?{...s,g}:null;
+  }).filter(Boolean);
 }
 // Remove superset (owner request Dec 11, 2026): moves in d.unpair get their own group, so this workout does them one at a time.
 function unpaired(d,arr){ const u=d.unpair; return u&&u.length?arr.map(s=>u.includes(s.pk)?{...s,g:'u:'+s.pk,chosenPair:false}:s):arr; }
-function dSlotsInner(d){ if(LIGHT_GUIDED(d)) return []; if(LIGHT_RECOVERY(d)) return lightSlots(finalize(unpaired(d,shapedSlots(d)).filter(s=>!lightDrop(s)).map(s=>d.subs&&d.subs[s.pk]&&EX[d.subs[s.pk]]?swapTargetSlot({...s,id:d.subs[s.pk],sub:d.subs[s.pk]!==planId(s.pk),placeFrom:null}):s))); return finalize(unpaired(d,shapedSlots(d)).map(s=>d.subs&&d.subs[s.pk]&&EX[d.subs[s.pk]]?swapTargetSlot({...s,id:d.subs[s.pk],sub:d.subs[s.pk]!==planId(s.pk),placeFrom:null}):s)); }
+function dSlotsInner(d){
+  if(LIGHT_GUIDED(d)) return [];
+  const light=LIGHT_RECOVERY(d);
+  const slots=finalize(unpaired(d,shapedSlots(d)).filter(s=>!light||!lightDrop(s)).map(s=>{
+    const id=d.subs?.[s.pk];
+    return id&&EX[id]&&id!==s.id?swapTargetSlot({...s,id,sub:id!==planId(s.pk),placeFrom:null,startReps:null}):s;
+  }));
+  return light?lightSlots(slots):slots;
+}
 
 /* ---------------- Progression ---------------- */
 const KB_LB=[9,13,18,26,35,44,53,62,70,80], KB_KG=[4,6,8,12,16,20,24,28,32,36];
@@ -3363,7 +3458,7 @@ function target(slot){
   if(cfg.mv&&cfg.custom&&ex.mode==='B'){ t.w=0; t.sug=null; }
   if(usesLoad(ex) && t.w==null){ t.sug = suggestW(ex,cfg); }
   if(LIGHT_RECOVERY(state.draft)&&usesLoad(ex)){ const w0=t.w??t.sug; if(w0!=null&&+w0>0){ const lw=snap(ex,(kgU()?+w0*2.2046:+w0)*0.6); t.usual=w0; t.w=+lw<+w0?lw:+w0; } t.hi=t.lo; }
-  if(!usesLoad(ex)){ t.r = ex.mode==='P' ? lo : (cfg.mv&&cfg.custom ? lo : (st.r || lo)); }
+  if(!usesLoad(ex)){ t.r = slot.startReps ?? (ex.mode==='P' ? lo : (cfg.mv&&cfg.custom ? lo : (st.r || lo))); }
   return t;
 }
 function applyProgression(slot, done, feel){
@@ -3391,7 +3486,7 @@ function applyProgression(slot, done, feel){
   } else if(ex.mode==='P'){
     msg='keep every rep quick and springy; when it feels easy, jump higher or pick a harder version';
   } else {
-    const goal = st.r || lo, step = isTimed(ex,cfg)?5:1;
+    const goal = slot.startReps || st.r || lo, step = isTimed(ex,cfg)?5:1;
     if(full && reps.every(r=>r>=goal)){ st.r = goal+step; msg=`next target ${st.r} ${isTimed(ex,cfg)?'sec':'reps'}`; }
     else { st.r = goal; msg=`repeat target ${goal}`; }
     if(!isTimed(ex,cfg) && st.r > hi+5) msg += ' (ready to make it harder: lean further, use a thicker band, or pick a harder version)';
@@ -3511,7 +3606,6 @@ function lenText(key){const slots=sessionSlots(key),X=sessionExtras({key,place:s
 let remote={status:'local'};   // replaced by the cloud block below
 let coachMode=null;   // {own:{state,logs}, name} while viewing someone else's app; nothing is saved then
 function save(){ state.updatedAt = Math.max(Date.now(),(state.updatedAt||0)+1); if(coachMode) return; syncPausedSetup(); persistLocal(); queueCloud(); }
-function pushLog(){ queueCloud(); } function deleteRemoteLog(id){ if(PAGE.active){pagedDelete(id);return;}queueCloud(); }
 /* ---------------- Accounts (Supabase) ----------------
    Everyone signs in with email + password. Their app state and each finished workout are saved to their account,
    so they follow them to any device. The phone keeps a copy too, so the app works with no signal at the gym.
@@ -3559,6 +3653,8 @@ function setSync(){
   const m=saveStatus(), el=document.getElementById('sync');
   const recapStatus=document.querySelector('#modal [data-workout-save-status]');
   if(recapStatus && recapStatus.textContent!==m[2]) recapStatus.textContent=m[2];
+  const result=document.querySelector('#modal [data-workout-result]');
+  if(result)result.textContent=DEVICE.pending?'Saving on device…':storageOk?result.dataset.workoutResult:'Workout not saved';
   if(!el) return;
   const show=m[0]==='warn' && !coachMode;
   el.hidden=!show;
@@ -3733,16 +3829,64 @@ function copySyncRecovery(){
   try{ navigator.clipboard.writeText(text).then(()=>toast('Both versions copied'),fallback); }catch(e){fallback();}
 }
 function newLogId(){ return 'log-'+(window.crypto&&window.crypto.randomUUID?window.crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)+'-'+Math.random().toString(36).slice(2)); }
+function backupOwner(){return AUTH.user?.id||rememberedAcct()?.id||SYNC.owner;}
+function validBackup(o){
+  const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+  const rows=x=>Array.isArray(x)&&x.every(record);
+  const st=o?.state;
+  // Older backups can omit IDs and units. A missing history array never means
+  // "clear every workout", even if the plan itself is usable.
+  if(!record(st)||!record(st.block)||!record(st.block.plan)||!rows(o.logs))return false;
+  if(st.v!=null&&(!Number.isInteger(st.v)||st.v>defaults().v))return false;
+  if(st.v>=4&&(!record(st.settings)||!['lb','kg'].includes(st.settings.units)||
+    !rows(st.places)||!st.places.every(p=>Array.isArray(p.eq))))return false;
+  if(st.draft&&(!record(st.draft.sets)||!Object.values(st.draft.sets).every(rows)))return false;
+  const ids=new Set();
+  return o.logs.every(l=>{
+    if(l.id!=null&&(typeof l.id!=='string'||!l.id||ids.has(l.id)))return false;
+    if(l.id)ids.add(l.id);
+    return Number.isFinite(Date.parse(l.date))&&(!l.units||['lb','kg'].includes(l.units))&&
+      rows(l.entries)&&l.entries.every(e=>rows(e.sets));
+  });
+}
 function restoreSnapshot(o){
-  if(PAGE.active)return restorePagedBackup(o);
-  state=migrate(copySync(o.state)); logs=normalizeLogs(copySync(o.logs||[]),state.settings.units);
+  if(!validBackup(o))throw Error('Invalid backup');
+  const st=migrate(copySync(o.state)),items=normalizeLogs(copySync(o.logs),st.settings.units);
+  st.updatedAt=Math.max(Date.now(),(state.updatedAt||0)+1);
   // An explicit restore is allowed to restore previously deleted content, under
   // new identities. Ordinary reconnects must never reuse deleted workout IDs.
-  if(AUTH.user||rememberedAcct()){
+  if(backupOwner()){
     const ids=new Map();
-    logs.forEach(l=>{ const id=newLogId(); ids.set(l.id,id); l.id=id; });
-    for(const d of [state.draft,state.prevBlock&&state.prevBlock.draft]) if(d&&ids.has(d.logId)) d.logId=ids.get(d.logId);
+    items.forEach(l=>{ const id=newLogId(); ids.set(l.id,id); l.id=id; });
+    for(const d of [st.draft,st.prevBlock?.draft])if(d&&ids.has(d.logId))d.logId=ids.get(d.logId);
   }
+  if(PAGE.active)return restorePagedBackup(st,items);
+  // Only swap the displayed copy after a durable write succeeds.
+  localStorage.setItem(LS,JSON.stringify({state:st,logs:items,sync:SYNC}));
+  state=st;logs=items;
+}
+async function reviewBackup(){
+  let o;
+  try{o=JSON.parse($('#restore').value);}catch{}
+  if(!validBackup(o)){toast('Incomplete or invalid backup. Paste the full backup including workout history. No changes made.');return;}
+  if(!await flushDevice()||SYNC.conflict||CLOUD.busy||PAGE.error){
+    toast('Resolve save or sync issues and wait for syncing to finish before restoring.');return;
+  }
+  const owner=backupOwner(),scope=PAGE.scope,stamp=state.updatedAt,count=historyCount();
+  confirmBox('Load this data?',`This replaces your current plan, weights and <b>${count} workouts</b> with ${o.state.settings?.name?esc(o.state.settings.name)+"’s":'the pasted'} backup containing <b>${o.logs.length} workouts</b>. ${owner?'This replacement syncs to your account and other devices when connected. Workouts missing from the backup may be deleted from your account.':'This replaces your saved data in this browser.'} Download your current backup first and keep it private.
+    <button type="button" class="btn sm" data-action="backupbeforeload">Download current backup</button>`,'Load',async()=>{
+    if(coachMode||AUTH.deleting||owner!==backupOwner()||scope!==PAGE.scope||stamp!==state.updatedAt||
+      count!==historyCount()||CLOUD.busy||SYNC.conflict||DEVICE.pending||!storageOk){
+      toast('Your saved copy changed. Review the backup again.');return;
+    }
+    DEVICE.restoring=true;
+    try{
+      await restoreSnapshot(o);
+      if(owner!==backupOwner()||scope!==PAGE.scope)return;
+      queueCloud();ui.tab='today';render();window.scrollTo(0,0);toast('Backup loaded.');
+    }catch{toast('Could not load the backup. Check device storage and the backup file before retrying.');}
+    finally{DEVICE.restoring=false;}
+  });
 }
 
 async function onSignedIn(u){
@@ -3810,6 +3954,7 @@ function workoutDelta(base,next){
   return {upserts:next.logs.filter(l=>!sameSync(l,before.get(l.id))).slice(0,250),deletes:[...before.keys()].filter(id=>!after.has(id)).slice(0,250)};
 }
 function pushCloud(){
+  if(DEVICE.restoring)return Promise.resolve(false);
   if(PAGE.active&&!coachMode)return pushPagedCloud();
   if(!CLOUD.ok || !AUTH.user || !sb || coachMode || AUTH.deleting) return Promise.resolve(false);
   clearTimeout(CLOUD.t); CLOUD.t=null;
@@ -3931,12 +4076,10 @@ async function resolvePagedConflict(choice){
   if(!storageOk){toast('The recovery copy could not be saved. Download both versions before continuing.');return;}
   await adoptPaged(next,before);closeModal();CLOUD.pending=true;await pushCloud();
 }
-async function restorePagedBackup(o){
-  const st=migrate(copySync(o.state)),items=normalizeLogs(copySync(o.logs||[]),st.settings.units),ids=new Map();
-  if(AUTH.user||rememberedAcct())for(const l of items){const id=newLogId();ids.set(l.id,id);l.id=id;}
-  for(const d of [st.draft,st.prevBlock?.draft])if(d&&ids.has(d.logId))d.logId=ids.get(d.logId);
-  await historySaved(PAGE.store.replace({state:st,logs:items,sync:compactSync(SYNC)}));
-  if(!storageOk)throw Error('Backup could not be saved');
+async function restorePagedBackup(st,items){
+  const scope=PAGE.scope;
+  await PAGE.store.replace({state:st,logs:items,sync:compactSync(SYNC)});
+  if(scope!==PAGE.scope)return;
   state=st;await loadHistoryPage(null,null,false);await refreshHistory(false);
 }
 async function flushCloud(){
@@ -4336,7 +4479,12 @@ async function loadPeople(){
 }
 /* Organization roles and reporting lines are authorized by guarded database RPCs. */
 const ORG={owner:null,data:null,err:'',loading:false,generation:0,flight:null,peopleRequest:0,tab:'members',coach:null,invites:false,dialog:null,busy:false};
-function orgReset(owner=null){Object.assign(ORG,{owner,data:null,err:'',loading:false,generation:ORG.generation+1,flight:null,tab:'members',coach:null,invites:false,dialog:null,busy:false});ui.people=null;ui.invites=null;}
+function orgReset(owner=null){
+  Object.assign(ORG,{owner,data:null,err:'',loading:false,generation:ORG.generation+1,flight:null,tab:'members',coach:null,invites:false,dialog:null,busy:false});
+  ui.people=null;ui.invites=null;ui.ci={};
+  if(coachMode) delete coachMode.ci;
+  if($('#modal .ci-sheet')) closeModal();
+}
 function orgCurrent(owner,generation){return AUTH.user?.id===owner&&ORG.owner===owner&&ORG.generation===generation&&!AUTH.deleting;}
 function orgAdmin(){return ORG.owner===AUTH.user?.id&&ORG.data?.self?.is_admin===true;}
 function orgCoachName(id){return ORG.data?.coaches?.find(c=>c.id===id)?.name||'Organization admin';}
@@ -4517,8 +4665,10 @@ async function acctDelete(id,b){
 }
 async function openPerson(id,name){
   if(PAGE.active)return openPagedPerson(id,name);
+  const owner=AUTH.user?.id,generation=ORG.generation;
   toast('Opening…');
   const [st,lg]=await Promise.all([ sb.from('app_state').select('state,revision').eq('user_id',id).maybeSingle(), sb.from('workout_logs').select('data').eq('user_id',id).order('date',{ascending:false}) ]);
+  if(!orgCurrent(owner,generation)||!AUTH.coach||coachMode)return;
   if(st.error||lg.error){ toast('Couldn’t open their app. Check your connection.'); return; }
   if(!st.data || !st.data.state || !st.data.state.block){ toast(`${name} hasn’t finished setup yet`); return; }
   try{ fClearTimer(); }catch(e){}
@@ -4526,6 +4676,7 @@ async function openPerson(id,name){
   state=migrate(st.data.state); coachMode.base=JSON.parse(JSON.stringify(state)); logs=normalizeLogs((lg.data||[]).map(r=>r.data),state.settings.units); ui.tab='today'; render(); setSync('coach'); window.scrollTo(0,0); toast(`Viewing ${name}’s app`); coachLookOpen(coachMode);
 }
 async function openPagedPerson(id,name){
+  const owner=AUTH.user?.id,generation=ORG.generation;
   if(!await flushCloud()){toast('Sync your changes before opening another app.');return;}
   await refreshHistory(false);const ownStore=PAGE.store,ownUser=AUTH.user?.id,ownScope=PAGE.scope;
   const temporary=createHistoryStore(LS+'_preview');
@@ -4543,6 +4694,7 @@ async function openPagedPerson(id,name){
     await temporary.applyIncoming({state:head.state,revision:String(head.revision)},{state:migrate(copySync(head.state)),sync:{owner:id,base:null,conflict:null,recovery:null}});
     if(PAGE.store!==ownStore||AUTH.user?.id!==ownUser||PAGE.scope!==ownScope)throw Error('Account changed while opening preview');
     if(!await flushCloud())throw Error('Own account has pending changes');await refreshHistory(false);
+    if(!orgCurrent(owner,generation)||!AUTH.coach||coachMode||PAGE.store!==ownStore||PAGE.scope!==ownScope)throw Error('Preview expired');
     const own={state:copySync(state),logs:copySync(logs),page:{...PAGE,view:{...PAGE.view}}};
     try{fClearTimer();}catch{}
     coachMode={own,name,uid:id,temporary,rev:head.revision==null?null:String(head.revision)};state=migrate(copySync(head.state));coachMode.base=copySync(state);PAGE.scope++;PAGE.store=temporary;PAGE.flight=null;PAGE.sig=null;PAGE.summary=null;PAGE.view={before:null,exercise:null};
@@ -5312,6 +5464,7 @@ function workoutCompletion(d){
   return {completed,planned,status:planned>0&&completed>=planned?'complete':'partial'};
 }
 function resumePartial(){
+  keepDraftSlots();
   const d=state.draft; if(!d||!d.partialSaved) return;
   const slots=dSlots();
   for(const s of slots){
@@ -5326,13 +5479,14 @@ function resumePartial(){
 }
 function startWorkout(key){
   const w=weekNum();
-  state.draft = {key, week:Math.min(w,PROGRAM.blockLen), block:state.block.n, mode:splitN(), place:curPlace().k, startedAt:Date.now(), warm:{}, cool:{}, sets:{}, planCounts:{}, subs:{}, feel:{}};
+  state.draft = {key, week:Math.min(w,PROGRAM.blockLen), block:state.block.n, mode:splitN(), place:curPlace().k, placeName:curPlace().n, startedSlots:{}, startedAt:Date.now(), warm:{}, cool:{}, sets:{}, planCounts:{}, subs:{}, feel:{}};
   state.draft.prep=JSON.parse(JSON.stringify(savedPrep(key,curPlace().k)));
   for(const s of sessionSlots(key)){
     const t=target(s);
     state.draft.planned=state.draft.planned||{}; state.draft.planned[s.pk]=usesLoad(t.ex)?(t.w ?? t.sug ?? null):null;
     state.draft.sets[s.pk] = Array.from({length:t.sets},(_,i)=>({w: usesLoad(t.ex) ? String(t.w ?? (t.last&&t.last[i]?t.last[i].w:null) ?? t.sug ?? '') : '', r:'', done:false}));
     state.draft.planCounts[s.pk]=t.sets;
+    rememberDraftSlot(state.draft,s);
   }
   lockShape(state.draft);
   const sn=skipNextOf(key), d=state.draft;
@@ -5360,7 +5514,11 @@ function coachSelf(){ return !coachMode&&!hasCoach()&&!(AUTH.user&&CM.owner===AU
 function editWho(){ return coachMode?coachMode.name:'you'; }
 function gripBtn(kind,label){ return `<button type="button" class="drag-grip" data-grip="${kind}" aria-label="${esc(label)}. Use arrow keys to move it.">${GRIP}</button>`; }
 // Coach-suggested weight for an exercise (state.sugg). The member's own working weight is never changed.
-function suggOf(id){ const g=state.sugg&&state.sugg[id]; return g&&typeof g==='object'&&+g.w>0?{w:+g.w,u:g.u==='kg'?'kg':'lb'}:null; }
+function suggOf(id){
+  const g=state.sugg?.[id], u=state.settings.units==='kg'?'kg':'lb';
+  if(!g||!Number.isFinite(+g.w)||+g.w<=0) return null;
+  return {w:convertWeight(+g.w,g.u==='kg'?'kg':'lb',u),u};
+}
 function suggTag(id){ const g=suggOf(id); return g?`<span class="coach-tag">Coach: try ${weightNumber(g.w)} ${g.u}</span>`:''; }
 // Small exercise picture: the approved demonstration's still when there is one, otherwise the muscle diagram.
 // Same in every view (member, coach, admin). Tap opens the how-to with the demo.
@@ -5727,7 +5885,10 @@ function setupValid(step,a){
   if(step==='style') return !!a.tstyle;
   if(step==='pain') return a.pain.length>0 || a.painNone;
   if(step==='schedule') return a.flex || a.days.length>=2;
-  if(step.startsWith('mv_')) return !!(a.mvLvl&&a.mvLvl[step.slice(3)]);
+  if(step.startsWith('mv_')){
+    const k=step.slice(3), v=a.mvLvl?.[k];
+    return !!v&&!mvStepBlock(k,mvStepFromLevel(k,v),a.pain||[]);
+  }
   return true;
 }
 function levelRows(L,a){
@@ -5822,11 +5983,11 @@ function renderSetup(){
         + eqGrid(tab.eq,'sueq')+next();
     }
   } else if(step==='moves'){
-    const eq=new Set(a.places.flatMap(p=>p.eq)); a.mvPick=(a.mvPick||[]).filter(k=>mvEquipOk(k,eq));
+    const eq=new Set(a.places.flatMap(p=>p.eq)); a.mvPick=(a.mvPick||[]).filter(k=>mvEquipOk(k,eq)&&!mvAllBlocked(k,a.pain||[]));
     b=`<h1>Any body-weight moves you want in your plan?</h1><p class="lead">Optional. Pick any, whether you’re working toward your first one or already doing sets.</p>`+mvPickOpts(a.mvPick,eq,a.pain,'sumv')+next(a.mvPick.length?'Next':'Skip');
   } else if(step.startsWith('mv_')){
     const k=step.slice(3), m=BW_MOVES[k];
-    b=`<h1>How are your ${esc(m.one)} right now?</h1><p class="lead">Pick the hardest one you can do today. We’ll start you there and move you up as you get stronger.</p>`+mvLevelOpts(k,(a.mvLvl||{})[k]||null,'sumvl')+next();
+    b=`<h1>How are your ${esc(m.one)} right now?</h1><p class="lead">Pick the hardest one you can do today. We’ll start you there and move you up as you get stronger.</p>`+mvLevelOpts(k,(a.mvLvl||{})[k]||null,'sumvl',a.pain||[])+next();
   } else if(step==='experience'){
     b=`<h1>What feels like your starting point?</h1><p class="lead">Choose the closest match. You can change your level in Settings.</p>`
       + LEVEL_ORDER.map(k=>suOpt('sulevel',k,'',LEVELS[k].n,LEVELS[k].d,a.level===k)).join('')
@@ -5928,8 +6089,8 @@ function setupAction(act, b){
     case 'sueqedit': su.eqCustomize=!su.eqCustomize; break;
     case 'sueqconfirm': { const p=a.places.find(p=>p.k===su.tab)||a.places[0]; if(p) p.confirmed=true; break; }
     case 'suquickcomfort': a.comfort=b.dataset.v; break;
-    case 'sumv': { const k=b.dataset.k; a.mvTouched=true; a.mvPick=a.mvPick||[]; if(!mvEquipOk(k,new Set(a.places.flatMap(p=>p.eq)))){ toast(BW_MOVES[k].needTxt+' Add one in your equipment.'); return; } const ix=a.mvPick.indexOf(k); if(ix>=0) a.mvPick.splice(ix,1); else a.mvPick.push(k); break; }
-    case 'sumvl': a.mvLvl=a.mvLvl||{}; a.mvLvl[b.dataset.k]=b.dataset.v; break;
+    case 'sumv': { const k=b.dataset.k; if(mvAllBlocked(k,a.pain||[])) return; a.mvTouched=true; a.mvPick=a.mvPick||[]; if(!mvEquipOk(k,new Set(a.places.flatMap(p=>p.eq)))){ toast(BW_MOVES[k].needTxt+' Add one in your equipment.'); return; } const ix=a.mvPick.indexOf(k); if(ix>=0) a.mvPick.splice(ix,1); else a.mvPick.push(k); break; }
+    case 'sumvl': if(mvStepBlock(b.dataset.k,mvStepFromLevel(b.dataset.k,b.dataset.v),a.pain||[])) return; a.mvLvl=a.mvLvl||{}; a.mvLvl[b.dataset.k]=b.dataset.v; break;
     case 'sueq': case 'sueqall': {
       const tab=a.places.find(p=>p.k===su.tab)||a.places[0]; if(!tab) return;
       tab.confirmed=false;
@@ -6410,8 +6571,44 @@ function workoutSetHint(tg){
   const ex=tg.ex,load=usesLoad(ex),w=tg.w??tg.sug;
   return tg.last?.length?'':load?(w!=null?'':'First time: start light.'):startTip(ex);
 }
+// If a newly reported limitation excludes a saved move, let the member see the
+// change before dropping unfinished sets. Completed work keeps its own identity.
+function limitedDraftSlots(d,slots){
+  return slots.filter(s=>openN(d,s.pk)&&painExclusions(EX[s.id]).some(k=>!s.initialConflicts?.includes(k)));
+}
+function skipLimitedDraftSlots(d){
+  const blocked=limitedDraftSlots(d,dSlots());
+  if(!blocked.length) return;
+  fClearTimer();
+  for(const s of blocked){
+    const pk=s.pk, done=d.sets[pk].filter(x=>x.done&&setHas(x));
+    if(done.length){
+      d.completedSwaps=d.completedSwaps||[];
+      d.completedSwaps.push({...s,limited:true});
+      d.sets[pk]=done; updateDraftSetCount(pk);
+    } else { delete d.sets[pk]; delete d.planCounts[pk]; }
+    d.shape=d.shape.filter(([key])=>key!==pk);
+    d.removed=[...new Set([...(d.removed||[]),EX[s.id].n])];
+  }
+  delete d._x; delete d.guide; delete d.pathCurrent;
+  const next=dSlots().find(s=>openN(d,s.pk));
+  d.step=next?{ph:'ex',pk:next.pk}:{ph:'cool'};
+  save(); render(); window.scrollTo(0,0);
+}
 function renderFocus(){
-  const d=state.draft, slots=dSlots(), X=sessionExtras(d,slots); d._x=X; d.wsub=d.wsub||{}; d.wskip=d.wskip||{};
+  const d=state.draft, slots=dSlots(), limited=limitedDraftSlots(d,slots);
+  if(limited.length){
+    const empty=limited.length===slots.length&&!workoutCompletion(d).completed;
+    return `<div class="focus"><section class="card stack">
+      <h1>Your limitations changed</h1>
+      <p>These exercises no longer fit your settings.</p>
+      <ul>${limited.map(s=>`<li>${esc(EX[s.id].n)}</li>`).join('')}</ul>
+      <p>${empty?'No sets have been logged yet.':'Any sets you logged will stay with the original exercises.'}</p>
+      ${empty?'<button class="btn primary" data-action="fend">End workout</button>':'<button class="btn primary" data-action="flimited">Skip remaining sets for these exercises</button>'}
+      <button class="btn" data-action="fpause">Back to Today</button>
+    </section></div>`;
+  }
+  const X=sessionExtras(d,slots); d._x=X; d.wsub=d.wsub||{}; d.wskip=d.wskip||{};
   const st=fStep(d,slots), t=tplOf(d.key);
   if((st.ph==='warm'||st.ph==='cool') && !d.listView){ if(!d.guide || d.guide.ph!==st.ph) gStart(st.ph); return renderGuide(); }
   if(st.ph==='warm'){
@@ -6578,11 +6775,13 @@ function fAddExercise(id){
   const s=dSlots().find(x=>x.pk===pk); if(!s){ d.shape=d.shape.filter(e=>e[0]!==pk); toast('Couldn’t add that one here'); return; }
   const t=target(s); d.sets[pk]=Array.from({length:t.sets},(_,i)=>({w:usesLoad(t.ex)?String(t.w ?? (t.last&&t.last[i]?t.last[i].w:null) ?? t.sug ?? ''):'', r:'', done:false}));
   d.planCounts=d.planCounts||{}; d.planCounts[pk]=t.sets; d.planned=d.planned||{}; d.planned[pk]=usesLoad(t.ex)?(t.w ?? t.sug ?? null):null;
+  rememberDraftSlot(d,s);
   d.addedPks=[...new Set([...(d.addedPks||[]),pk])]; save();
 }
 function fRemoveExercise(pk){
   const d=state.draft; if(!d||doneN(d,pk)>0) return; lockShape(d); const s=dSlots().find(x=>x.pk===pk); const name=s?EX[s.id].n:'';
   d.shape=d.shape.filter(e=>e[0]!==pk); delete d.sets[pk]; if(d.planCounts) delete d.planCounts[pk]; if(d.planned) delete d.planned[pk]; if(d.adds) delete d.adds[pk];
+  delete d.startedSlots?.[pk]; delete d.subs?.[pk];
   d.addedPks=(d.addedPks||[]).filter(x=>x!==pk);
   if(ui.fScope==='week'&&fCanPlan()&&!pk.startsWith('w.')){ exRemove(d.key,pk); if(s) hideMove('ex',d.key,name,s.id); } else if(name) d.removed=[...new Set([...(d.removed||[]),name])];
   save(); return name;
@@ -6786,6 +6985,7 @@ function fRestoreTimer(){
 function fAction(a,b){
   const d=state.draft;
   switch(a){
+    case 'flimited': if(d&&!coachMode) skipLimitedDraftSlots(d); return true;
     case 'fpathscroll': { const rail=b.closest('.workout-path')?.querySelector('.path-scroll');
       if(rail)rail.scrollBy({left:(+b.dataset.dir||1)*128,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});return true; }
     case 'funpair': { if(!d) return true; const pair=fPair(d,dSlots(),b.dataset.pk);if(!pair) return true;
@@ -7085,7 +7285,7 @@ const BW_FINISH={
 };
 // The easier finish for this exercise, if there is one and it fits where they are training
 function finOf(slot,tg){ const F=BW_FINISH[slot&&slot.id]; if(!F||!EX[F.f]||!tg||tg.unit==='sec') return null;
-  try{ if(!hasEq(EX[F.f],mvEqSet())) return null; }catch(e){} return F; }
+  try{ if(!hasEq(EX[F.f],mvEqSet())||painExclusions(EX[F.f]).length) return null; }catch(e){ return null; } return F; }
 function setHas(x){ return !!x&&(+x.r>0||+x.e>0); }
 function setOut(x){ const o={w:x.w===''||x.w==null?null:+x.w, r:+x.r||0}; if(+x.e>0) o.e=+x.e; return o; }
 const BW_MOVES={
@@ -7146,7 +7346,31 @@ function mvAmt(k,n,r){ const u=mvUnit(k,n); return u==='sec'?`${r} sec`:u==='per
 function mvGoalTxt(k,n){ const st=BW_MOVES[k].steps[n-1]; return `3 × ${mvAmt(k,n,st.goal)}${st.note?', '+st.note:''}`; }
 function mvStepName(k,n){ return BW_MOVES[k].steps[n-1].label; }
 function mvEqSet(){ return placeEq(state.curPlace||homeBase()); }
-function bwStepId(k,n,eqset){ if(!mvOn(k)) return null; n=n||bwCur(k); const st=BW_MOVES[k].steps[n-1], eq=eqset||mvEqSet(); return st.ids.find(id=>EX[id]&&hasEq(EX[id],eq))||null; }
+// A ladder supplies its own difficulty. Apply ordinary hard exclusions to each
+// possible exercise, retaining any compatible variant on the same step.
+function mvStepBlock(k,n,pain=state.settings.pain||[],eq){
+  if(!pain.length) return '';
+  const variants=mvStep(k,n).ids.map(id=>EX[id]).filter(Boolean);
+  const here=eq?variants.filter(ex=>hasEq(ex,eq)):variants;
+  const conflicts=(here.length?here:variants).map(ex=>painExclusions(ex,pain));
+  if(!conflicts.length||conflicts.some(keys=>!keys.length)) return '';
+  return 'Skipped for the selected limitations ('+painAreas([...new Set(conflicts.flat())])+').';
+}
+function mvActiveBlock(k,n){ return mvStepBlock(k,n,state.settings.pain||[],mvEqSet()); }
+function mvAllBlocked(k,pain){
+  return BW_MOVES[k].levels.every(([,,n])=>mvStepBlock(k,n,pain));
+}
+function mvPainNotice(k,pain){
+  const steps=BW_MOVES[k].steps;
+  const areas=[...new Set(steps.flatMap(step=>step.ids.flatMap(id=>EX[id]?painExclusions(EX[id],pain):[])))];
+  if(!areas.length) return '';
+  return (mvAllBlocked(k,pain)?'Unavailable':'Some steps are unavailable')+' with the selected limitations ('+painAreas(areas)+').';
+}
+function bwStepId(k,n,eqset){
+  if(!mvOn(k)) return null;
+  const eq=eqset||mvEqSet();
+  return mvStep(k,n).ids.find(id=>EX[id]&&hasEq(EX[id],eq)&&!painExclusions(EX[id]).length)||null;
+}
 // Can they do this move anywhere they train? (bar or dip bars)
 function mvEquipOk(k,eqset){ const m=BW_MOVES[k]; if(!m.need) return true; const eq=eqset||new Set((state.places||[]).flatMap(p=>p.eq)); return hasEq(EX[m.need],eq); }
 function bwSlot(k){
@@ -7181,17 +7405,17 @@ function bwInsert(key,out,seen,app){
   }
   if(added) out.forEach((x,i)=>{ x.g=i; x.label=String(i+1); });
 }
-function bwLabel(slot){ const k=slot&&slot.cfg&&slot.cfg.mv; if(!k||!mvOn(k)||mvGrad(k)) return ''; return `${BW_MOVES[k].n} · Step ${bwCur(k)} of ${BW_MOVES[k].steps.length}`; }
+function bwLabel(slot){ const k=slot&&slot.cfg&&slot.cfg.mv; if(!k||!mvOn(k)||mvGrad(k)||slot.sub) return ''; return `${BW_MOVES[k].n} · Step ${slot.moveStep||bwCur(k)} of ${BW_MOVES[k].steps.length}`; }
 // After a completed workout: count workouts on target and move up after 2 in a row.
 function bwAfterWorkout(slots,d){
   const notes=[]; if(coachMode||!state.moves) return notes;
   for(const s of slots){
-    const k=s.cfg&&s.cfg.mv; if(!k||!mvOn(k)||s.sub) continue;
+    const k=s.cfg&&s.cfg.mv; if(!k||!mvOn(k)||s.sub||s.limited||(s.moveStep&&s.moveStep!==bwCur(k))) continue;
     const m=BW_MOVES[k], st=state.moves[k], n=bwCur(k); if(s.id!==bwStepId(k)) continue;
     const done=(d.sets[s.pk]||[]).filter(x=>x.done&&setHas(x)), real=done.reduce((a,x)=>a+(+x.r||0),0), easy=done.reduce((a,x)=>a+(+x.e||0),0);
     // Most reps on the easier version two workouts in a row: ask whether to go back a step
     st.easyRun=easy>real?(+st.easyRun||0)+1:0;
-    const ask=st.easyRun>=MV_HITS&&n>1, fin=easy>0?BW_FINISH[s.id]:null, ez={real,easy,sets:done.map(x=>+x.r||0),fin:fin&&fin.lab,main:BW_FINISH[s.id]?BW_FINISH[s.id].main:BW_MOVES[k].one,easyName:BW_FINISH[s.id]?BW_FINISH[s.id].easy:'the easier version',ask};
+    const ask=st.easyRun>=MV_HITS&&n>1&&!mvActiveBlock(k,n-1), fin=easy>0?BW_FINISH[s.id]:null, ez={real,easy,sets:done.map(x=>+x.r||0),fin:fin&&fin.lab,main:BW_FINISH[s.id]?BW_FINISH[s.id].main:BW_MOVES[k].one,easyName:BW_FINISH[s.id]?BW_FINISH[s.id].easy:'the easier version',ask};
     if(mvGrad(k)){ if(ask) notes.push({k,last:true,step:n,...ez}); continue; }
     const S=m.steps[n-1], tgt=mvReps(k), hit=done.length>=3&&done.every(x=>+x.r>=tgt), hard=(d.feel||{})[s.pk]==='hard', need=mvNeed(k,n);
     if(!hit){ st.hits=0; notes.push({k,hit:false,hits:0,step:n,tgt,...ez}); continue; }
@@ -7205,6 +7429,8 @@ function bwAfterWorkout(slots,d){
   return notes;
 }
 function mvReadyBox(k){ const n=bwCur(k), N=BW_MOVES[k].steps.length, S=mvStep(k,n), to=n<N?mvStepName(k,n+1).toLowerCase():null;
+  const blocked=mvActiveBlock(k,Math.min(n+1,N));
+  if(blocked) return `<div class="anote small">${esc(blocked)} Stay on this step for now.</div>`;
   return `<div class="mv-readybox"><div class="small" style="margin-top:2px">You hit 3 × ${esc(mvAmt(k,n,S.goal))} ${esc(S.label.toLowerCase())} ${MV_WORDS[mvNeed(k,n)]} workouts in a row. ${to?`Ready to move up to <b>${esc(to)}</b>?`:`Ready to make ${esc(BW_MOVES[k].one)} a regular exercise and start adding weight?`} If it still feels hard, stay a little longer.</div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm primary" data-action="mvup" data-k="${k}">${to?'Move up':'Start adding weight'}</button><button class="btn sm" data-action="mvnotyet" data-k="${k}">Not yet</button></div></div>`; }
 function bwRecap(notes){
@@ -7220,7 +7446,7 @@ function bwRecap(notes){
     const askHtml=x.ask?`<div class="mv-ask"><div class="anote small">Most of your reps the last ${MV_HITS} workouts were ${esc(x.easyName)}. Want to go back to ${esc(mvStepName(k,x.step-1).toLowerCase())} for a bit?</div>
       <div class="row" style="gap:8px;margin-top:8px"><button class="btn sm" data-action="mvgoback" data-k="${k}">Go back a step</button><button class="btn sm" data-action="mvkeep" data-k="${k}">Stay here</button></div></div>`:'';
     if(x.last) return card(esc(mvStepName(k,x.step)),askHtml);
-    if(x.ready) return card('Ready to move up?',mvReadyBox(k));
+    if(x.ready) return card(mvActiveBlock(k,Math.min(x.step+1,N))?'Stay on this step':'Ready to move up?',mvReadyBox(k));
     if(x.hard) return card(`Step ${x.step} of ${N}`,`<div class="anote small">You marked it too hard, so it doesn’t count toward moving up yet. Same target next workout: 3 × ${esc(mvAmt(k,x.step,x.tgt))}.</div>`);
     if(x.up) return card(`Step ${x.step} of ${N}`,`<div class="astats"><div><b>3 × ${esc(mvAmt(k,x.step,x.from))}</b><span>Done today</span></div><div><b>3 × ${esc(mvAmt(k,x.step,x.to))}</b><span>Next workout</span></div></div>
       ${x.ask?askHtml:`<div class="anote small">Every set done, so next workout adds ${esc(mvAmt(k,x.step,S.inc))}. At 3 × ${esc(mvAmt(k,x.step,S.goal))} ${MV_WORDS[mvNeed(k,x.step)]} workouts in a row, ${esc(then)}.</div>`}`);
@@ -7232,6 +7458,8 @@ function bwRecap(notes){
 }
 // The steps sheet (owner-approved mockup, Dec 11, 2026): opens over the summary, plan or workout without leaving it.
 function mvSheet(k){ if(!mvOn(k)) return; const m=BW_MOVES[k], N=m.steps.length, n=bwCur(k), S=mvStep(k,n), st=state.moves[k], grad=mvGrad(k), r=mvReps(k), id=bwStepId(k)||S.ids[0], ex=EX[id];
+  const blocked=mvActiveBlock(k,n);
+  if(blocked) return modal(`<h2>${esc(S.label)}</h2><p>${esc(blocked)}</p><button class="btn" data-action="closemodal">Close</button>`);
   const bar=`<div class="mv-bar" aria-hidden="true">${m.steps.map((_,i)=>`<span class="${i<n?'on':''}"></span>`).join('')}</div>`;
   const next=n<N?mvStepName(k,n+1).toLowerCase():null, recent=st.prev&&+st.prev===n-1&&st.movedAt&&Date.now()-new Date(st.movedAt)<3*864e5&&!coachMode;
   modal(`<div class="stack mv-sheet" style="gap:14px"><div><div class="eyebrow">${esc(m.n)} · ${grad?'regular exercise':`step ${n} of ${N}`}</div><h2 style="margin:4px 0 6px">${esc(S.label)}</h2>${bar}<div class="tiny muted">${m.steps.map(x=>esc(x.label.toLowerCase())).filter((x,i,a)=>a.indexOf(x)===i).join(' → ')}</div></div>
@@ -7257,7 +7485,7 @@ function mvRecent(k){ const ids=new Set([...BW_MOVES[k].steps.flatMap(x=>x.ids),
     return `<div class="row between" style="flex-wrap:nowrap;gap:10px;padding:10px 0;${i?'border-top:1px solid var(--line)':''}"><span><b>${esc(new Date(l.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</b><br><span class="tiny muted">${esc(e.name)}: ${esc(e.sets.map(x=>+x.e>0?`${x.r} + ${x.e}`:String(x.r)).join(', '))}</span></span><span class="small" style="text-align:right">${r} ${unit}${ez?`<br>${ez} ${esc((e.fin||'easier').toLowerCase())}`:''}</span></div>`; }).join('')}</section>`; }
 // Plan tab card
 function mvRow(k,first){ const m=BW_MOVES[k], n=bwCur(k), last=mvGrad(k);
-  const sub=!mvEquipOk(k)?m.needTxt:last?`In your plan · ${esc(mvStepName(k,n))}, adding reps`:`Step ${n} of ${m.steps.length} · ${esc(mvStepName(k,n))}`;
+  const sub=mvActiveBlock(k,n)||(!mvEquipOk(k)?m.needTxt:last?`In your plan · ${esc(mvStepName(k,n))}, adding reps`:`Step ${n} of ${m.steps.length} · ${esc(mvStepName(k,n))}`);
   return `<div class="row between mv-row" style="flex-wrap:nowrap;gap:10px;padding:10px 0;${first?'':'border-top:1px solid var(--line);'}"><span style="min-width:0"><b>${esc(m.n)}</b><br><span class="tiny muted">${sub}</span></span><button class="btn sm" data-action="mvopen" data-k="${k}" aria-label="See ${esc(m.one)} steps" style="white-space:nowrap;flex:none">See steps</button></div>`; }
 // Plan tab: opens like the other plan sections; the check-in shows it open
 function mvPlanCard(fold){ const ks=mvKeys(); if(!ks.length) return '';
@@ -7268,11 +7496,14 @@ function mvPlanCard(fold){ const ks=mvKeys(); if(!ks.length) return '';
 function renderMove(){
   const k=ui.mvKey; if(!mvOn(k)){ ui.tab='plan'; return renderPlan(); }
   const m=BW_MOVES[k], n=bwCur(k), N=m.steps.length, last=mvGrad(k), st=state.moves[k], ro=false, coach=!!coachMode, S=mvStep(k,n), r=mvReps(k);
+  const blockAt=j=>mvActiveBlock(k,j);
+  const blocked=blockAt(n), nextBlock=n<N&&blockAt(n+1), canGoBack=n>1&&!blockAt(n-1);
+  const backButton=canGoBack?`<button class="btn sm" data-action="mvdown" data-k="${k}">Go back a step</button>`:'';
   const rows=m.steps.map((x,i)=>{ const j=i+1, mk=j<n?'d':j===n?'c':'', id=bwStepId(k,j)||x.ids[0];
     return `<button class="row" data-action="exinfo" data-id="${id}" style="width:100%;flex-wrap:nowrap;gap:12px;padding:10px 0;background:none;border:0;${i?'border-top:1px solid var(--line);':''}color:inherit;font:inherit;text-align:left"><span class="fmark ${mk}">${mk==='d'?'✓':j}</span><span style="flex:1;min-width:0"><b${j===n?' style="color:var(--accent)"':''}>${esc(x.label)}</b><br><span class="tiny muted">${j===N?'Builds to '+esc(mvGoalTxt(k,j))+', then adding weight':'Builds to '+esc(mvGoalTxt(k,j))+', then move up'}</span></span>${j===n?'<span class="small" style="color:var(--accent);font-weight:700">Now</span>':''}<span style="color:var(--accent);font-size:var(--text-xl)" aria-hidden="true">›</span></button>`; }).join('');
-  const now=last?`<section class="card stack"><div class="row between"><b>Now</b><span class="small muted">Regular exercise</span></div><p class="small muted" style="margin:0">Like your other exercises: add reps each week, then weight.</p>${ro?'':`<div class="row" style="gap:8px"><button class="btn sm" data-action="mvdown" data-k="${k}">Go back a step</button></div>`}</section>`
+  const now=blocked?`<section class="card stack"><b>Step paused</b><p class="small">${esc(blocked)} Your progress is saved.</p>${backButton}</section>`:last?`<section class="card stack"><div class="row between"><b>Now</b><span class="small muted">Regular exercise</span></div><p class="small muted" style="margin:0">Like your other exercises: add reps each week, then weight.</p>${ro?'':`<div class="row" style="gap:8px"><button class="btn sm" data-action="mvdown" data-k="${k}">Go back a step</button></div>`}</section>`
     :`<section class="card stack"><div class="row between"><b>This workout: 3 × ${esc(mvAmt(k,n,r))}</b><span class="small muted">${r>=S.goal?`${+st.hits||0} of ${mvNeed(k,n)} at the goal`:`Building to ${esc(S.goal)}`}</span></div><p class="small muted" style="margin:0">Each workout you get every set adds ${esc(mvAmt(k,n,S.inc))}. ${st.auto===false?`At ${esc(mvGoalTxt(k,n))} your coach moves you up.`:`At ${esc(mvGoalTxt(k,n))} ${MV_WORDS[mvNeed(k,n)]} workouts in a row, without marking it too hard, the app asks if you’re ready for ${n<N?esc(mvStepName(k,n+1).toLowerCase()):'adding weight'}.`}</p>${mvReady(k)?mvReadyBox(k):''}
-      ${ro?'':`<div class="row" style="gap:8px">${n>1?`<button class="btn sm" data-action="mvdown" data-k="${k}">Go back a step</button>`:''}<button class="btn sm" data-action="mvup" data-k="${k}">${n<N?'Move up now':'Make it a regular exercise'}</button></div>`}</section>`;
+      ${ro?'':`<div class="row" style="gap:8px">${backButton}${nextBlock?(mvReady(k)?'':`<span class="small">Next step · ${esc(nextBlock)}</span>`):`<button class="btn sm" data-action="mvup" data-k="${k}">${n<N?'Move up now':'Make it a regular exercise'}</button>`}</div>`}</section>`;
   const warn=!mvEquipOk(k)?`<p class="small muted" style="margin:0">${esc(m.needTxt)} None in your equipment, so it’s not in your workouts. <button class="linkbtn" data-action="settingspage" data-v="places">Add equipment</button></p>`:'';
   return `<section class="stack settings-heading" style="gap:8px"><button class="btn ghost sm settings-back" data-action="mvback">‹ ${ui.mvFrom==='settings'?'Goals':'Plan'}</button><h1 tabindex="-1">${esc(m.n)}</h1><p class="small muted">${last?'In your plan · '+esc(mvStepName(k,n)):`Step ${n} of ${N} · ${esc(mvStepName(k,n))}`}</p>${warn}</section>
     ${now}${mvRecent(k)}<section class="card stack" style="gap:0">${rows}</section>
@@ -7282,26 +7513,31 @@ function renderMove(){
 // Edit plan (Dec 7, 2026): every body-weight move, tap to add or remove. Missing equipment greys a move out.
 function mvEditCard(){ const eq=new Set((state.places||[]).flatMap(p=>p.eq)), pain=state.settings.pain||[];
   return `<section class="card stack"><h3>Body-weight moves</h3><div class="stack" style="gap:8px">${MV_ORDER.map(k=>{ const m=BW_MOVES[k], on=mvOn(k), ok=mvEquipOk(k,eq), n=on?bwCur(k):0;
-    const sub=on?(mvGrad(k)?`${esc(mvStepName(k,n))}, adding reps`:`Step ${n} of ${m.steps.length} · ${esc(mvStepName(k,n))}`):!ok?`${esc(m.needTxt)} None in your equipment.`:m.pain&&pain.includes(m.pain)?`You marked ${esc(PAIN[m.pain].n.toLowerCase())}. ${esc(m.n)} can bother them.`:'';
-    return `<button class="opt ${on?'sel':''}" data-action="mvchip" data-k="${k}" aria-pressed="${on}" ${!ok&&!on?'aria-disabled="true" style="opacity:.55"':''}><span style="flex:1"><b>${esc(m.n)}</b>${sub?`<span class="d">${sub}</span>`:''}</span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}</div></section>`; }
-function mvSettings(){ const eq=new Set((state.places||[]).flatMap(p=>p.eq));
+    const notice=on?mvStepBlock(k,n,pain,eq):mvPainNotice(k,pain);
+    const sub=notice||(on?(mvGrad(k)?`${esc(mvStepName(k,n))}, adding reps`:`Step ${n} of ${m.steps.length} · ${esc(mvStepName(k,n))}`):!ok?`${esc(m.needTxt)} None in your equipment.`:'');
+    return `<button class="opt ${on?'sel':''}" ${!on&&mvAllBlocked(k,pain)?'disabled':''} data-action="mvchip" data-k="${k}" aria-pressed="${on}" ${!ok&&!on?'aria-disabled="true" style="opacity:.55"':''}><span style="flex:1"><b>${esc(m.n)}</b>${sub?`<span class="d">${sub}</span>`:''}</span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('')}</div></section>`; }
+function mvSettings(){ const pain=state.settings.pain||[], eq=new Set((state.places||[]).flatMap(p=>p.eq));
   return `<section class="card stack settings-fields"><b>Body-weight moves</b><p class="tiny muted" style="margin:0">Optional. Pick any you want in your plan, whether you’re working toward your first one or already doing sets.</p>
-    <div class="chips">${MV_ORDER.map(k=>{ const on=mvOn(k), ok=mvEquipOk(k,eq); return `<button class="painchip ${on?'on':''}" data-action="mvchip" data-k="${k}" aria-pressed="${on}" ${!ok&&!on?'aria-disabled="true" style="opacity:.55"':''}>${esc(BW_MOVES[k].n)}</button>`; }).join('')}</div>
+    <div class="chips">${MV_ORDER.map(k=>{ const on=mvOn(k), ok=mvEquipOk(k,eq); return `<button class="painchip ${on?'on':''}" ${!on&&mvAllBlocked(k,pain)?'disabled':''} data-action="mvchip" data-k="${k}" aria-pressed="${on}" ${!ok&&!on?'aria-disabled="true" style="opacity:.55"':''}>${esc(BW_MOVES[k].n)}</button>`; }).join('')}</div>
+    ${MV_ORDER.filter(k=>!mvOn(k)&&mvAllBlocked(k,pain)).map(k=>`<p class="tiny muted">${esc(BW_MOVES[k].n)} · ${esc(mvPainNotice(k,pain))}</p>`).join('')}
     ${mvKeys().length?`<div>${mvKeys().map((k,i)=>mvRow(k,false)).join('')}</div>`:''}</section>`; }
 // Level question (setup, pop-up and Settings)
-function mvLevelOpts(k,cur,act){ const m=BW_MOVES[k];
-  return m.levels.concat([['Not sure','Start me at the beginning',1]]).map(([t,d,n,r],i)=>{ const v=i===m.levels.length?'u':String(n)+(r!=null?'.'+r:''), sel=cur===v; return `<button class="opt ${sel?'sel':''}" data-action="${act}" data-k="${k}" data-v="${v}" aria-pressed="${sel}"><span class="ic">${i===m.levels.length?'?':i+1}</span><span style="flex:1"><b>${esc(t)}</b>${d?`<span class="d">${esc(d)}</span>`:''}</span><span class="tkb">${sel?'✓':''}</span></button>`; }).join(''); }
+function mvLevelOpts(k,cur,act,pain=state.settings.pain||[]){ const m=BW_MOVES[k];
+  return m.levels.concat([['Not sure','Start me at the beginning',1]]).map(([t,d,n,r],i)=>{ const v=i===m.levels.length?'u':String(n)+(r!=null?'.'+r:''), blocked=mvStepBlock(k,n,pain), sel=!blocked&&cur===v;
+    if(blocked) d=blocked;
+    return `<button class="opt ${sel?'sel':''}" ${blocked?'disabled':''} data-action="${act}" data-k="${k}" data-v="${v}" aria-pressed="${sel}"><span class="ic">${i===m.levels.length?'?':i+1}</span><span style="flex:1"><b>${esc(t)}</b>${d?`<span class="d">${esc(d)}</span>`:''}</span><span class="tkb">${sel?'✓':''}</span></button>`; }).join(''); }
 function mvPickOpts(picked,eq,pain,act){
   return MV_ORDER.map((k,i)=>{ const m=BW_MOVES[k], ok=mvEquipOk(k,eq), sel=picked.includes(k);
     if(!ok) return `<button class="opt" data-action="${act}" data-k="${k}" aria-disabled="true" style="opacity:.55"><span class="ic">${i+1}</span><span style="flex:1"><b>${esc(m.n)}</b><span class="d">${esc(m.needTxt)} None in your equipment.</span></span><span class="tkb"></span></button>`;
-    const warn=m.pain&&(pain||[]).includes(m.pain)?`<span class="d" style="color:var(--warn);font-weight:700;margin-top:4px">You marked ${esc(PAIN[m.pain].n.toLowerCase())}. ${esc(m.n)} can bother them. We’ll start you easy, and you can remove them anytime.</span>`:'';
-    return `<button class="opt ${sel?'sel':''}" data-action="${act}" data-k="${k}" aria-pressed="${sel}"><span class="ic">${i+1}</span><span style="flex:1"><b>${esc(m.n)}</b>${warn}</span><span class="tkb">${sel?'✓':''}</span></button>`; }).join('');
+    const notice=mvPainNotice(k,pain), disabled=mvAllBlocked(k,pain);
+    const warn=notice?`<span class="d" style="color:var(--warn);font-weight:700;margin-top:4px">${esc(notice)}</span>`:'';
+    return `<button class="opt ${sel?'sel':''}" ${disabled?'disabled':''} data-action="${act}" data-k="${k}" aria-pressed="${sel}"><span class="ic">${i+1}</span><span style="flex:1"><b>${esc(m.n)}</b>${warn}</span><span class="tkb">${sel?'✓':''}</span></button>`; }).join('');
 }
 function mvStepFromLevel(k,v){ return v==='u'?1:Math.max(1,Math.min(BW_MOVES[k].steps.length,parseInt(v,10)||1)); }
 function mvFromLevel(k,v){ const n=mvStepFromLevel(k,v), r=String(v||'').split('.')[1], S=mvStep(k,n), st={step:n,rs:n,reps:S.start,v:3};
   if(r==='g'&&n===BW_MOVES[k].steps.length) st.grad=n; else if(+r>0) st.reps=Math.max(S.start,Math.min(S.goal,+r)); return st; }
 function mvSetFromAnswers(pick,lvls){ const old=state.moves||{}, next={};
-  for(const k of pick){ if(!BW_MOVES[k]) continue; next[k]=old[k]&&!lvls[k]?old[k]:{...mvFromLevel(k,lvls[k]),hits:0,auto:old[k]&&old[k].auto===false?false:true}; }
+  for(const k of pick){ if(!BW_MOVES[k]||(!old[k]||lvls[k])&&mvStepBlock(k,mvStepFromLevel(k,lvls[k]))) continue; next[k]=old[k]&&!lvls[k]?old[k]:{...mvFromLevel(k,lvls[k]),hits:0,auto:old[k]&&old[k].auto===false?false:true}; }
   for(const k of Object.keys(old)) if(!next[k]){ state.movesPast=state.movesPast||{}; state.movesPast[k]=old[k]; }
   state.moves=next; state.settings.movesAsked=true; }
 // Library: "Only moves that fit your level" follows their step
@@ -7324,10 +7560,20 @@ function mvRemoveSheet(k){ const m=BW_MOVES[k];
   modal(`<div><h2 style="margin:0 0 6px">Remove ${esc(m.one)}?</h2><p class="small muted" style="margin:0">${esc(mvStepName(k,bwCur(k)))} comes out of your workouts. Your step is kept if you add ${esc(m.one)} again.</p></div>
     <div class="stack" style="gap:8px"><button class="btn primary block" data-action="mvremoveok" data-k="${k}">Remove ${esc(m.one)}</button><button class="btn ghost block" data-action="closemodal">Cancel</button></div>`); }
 function mvAddSheet(k){ const m=BW_MOVES[k]; ui.mvAdd={k,v:null};
-  const pain=m.pain&&(state.settings.pain||[]).includes(m.pain)?`<p class="small" style="color:var(--warn);font-weight:700;margin:0">You marked ${esc(PAIN[m.pain].n.toLowerCase())}. ${esc(m.n)} can bother them. We’ll start you easy, and you can remove them anytime.</p>`:'';
+  const notice=mvPainNotice(k,state.settings.pain), pain=notice?`<p class="small" style="color:var(--warn);font-weight:700;margin:0">${esc(notice)}</p>`:'';
   modal(`<div><h2 style="margin:0 0 6px">How are your ${esc(m.one)} right now?</h2><p class="small muted" style="margin:0">Pick the hardest one you can do today.</p></div>${pain}<div class="stack" style="gap:8px">${mvLevelOpts(k,null,'mvaddlvl')}</div>`); }
 function mvAction(a,b){
-  const k=b.dataset.k;
+  const k=a==='mvwhygo'?ui.mvWhy?.k:b.dataset.k;
+  // Also check actions from an already open recap or coach preview.
+  if(mvOn(k)&&['mvup','mvdown','mvstay','mvwhygo'].includes(a)){
+    const n=bwCur(k);
+    const to=a==='mvup'?Math.min(n+1,BW_MOVES[k].steps.length):
+      a==='mvstay'?state.moves[k].prev:a==='mvdown'&&mvGrad(k)?n:n-1;
+    if(to){
+      const blocked=mvActiveBlock(k,to);
+      if(blocked){ toast(blocked); return true; }
+    }
+  }
   switch(a){
     case 'mvopen': ui.mvKey=k; ui.mvFrom=ui.tab==='settings'?'settings':'plan'; closeModal(); ui.tab='move'; render(); window.scrollTo(0,0); return true;
     case 'mvback': ui.tab=ui.mvFrom==='settings'?'settings':'plan'; render(); window.scrollTo(0,0); return true;
@@ -7352,11 +7598,12 @@ function mvAction(a,b){
     case 'mvchip': if(coachMode) return true;
       if(mvOn(k)){ ui.mvFrom=ui.tab==='settings'?'settings':'plan'; mvRemoveSheet(k); return true; }
       if(!mvEquipOk(k)){ toast(`${BW_MOVES[k].needTxt} Add one in Places & equipment.`); return true; }
-      if(state.movesPast&&state.movesPast[k]){ state.moves[k]={...state.movesPast[k],hits:0}; delete state.movesPast[k]; state.settings.movesAsked=true; save(); render(); toast(`${BW_MOVES[k].n} added back at ${mvStepName(k,bwCur(k))}`); return true; }
+      if(mvAllBlocked(k,state.settings.pain)){ toast(mvPainNotice(k,state.settings.pain)); return true; }
+      if(state.movesPast&&state.movesPast[k]&&!mvStepBlock(k,mvStepFromLevel(k,state.movesPast[k].step))){ state.moves[k]={...state.movesPast[k],hits:0}; delete state.movesPast[k]; state.settings.movesAsked=true; save(); render(); toast(`${BW_MOVES[k].n} added back at ${mvStepName(k,bwCur(k))}`); return true; }
       mvAddSheet(k); return true;
-    case 'mvaddlvl': if(coachMode) return true; state.moves[k]={...mvFromLevel(k,b.dataset.v),hits:0,auto:true}; state.settings.movesAsked=true; save(); closeModal(); render(); toast(`${BW_MOVES[k].n} added`); return true;
-    case 'cqmv': { ui.cq=ui.cq||{}; const p=ui.cq.mv=ui.cq.mv||[]; if(!mvEquipOk(k)){ toast(BW_MOVES[k].needTxt); return true; } const i=p.indexOf(k); if(i>=0) p.splice(i,1); else p.push(k); newQsPopup(); return true; }
-    case 'cqmvl': ui.cq=ui.cq||{}; ui.cq.mvl=ui.cq.mvl||{}; ui.cq.mvl[k]=b.dataset.v; newQsPopup(); return true;
+    case 'mvaddlvl': if(coachMode||mvStepBlock(k,mvStepFromLevel(k,b.dataset.v))) return true; state.moves[k]={...mvFromLevel(k,b.dataset.v),hits:0,auto:true}; state.settings.movesAsked=true; save(); closeModal(); render(); toast(`${BW_MOVES[k].n} added`); return true;
+    case 'cqmv': { if(mvAllBlocked(k,state.settings.pain)) return true; ui.cq=ui.cq||{}; const p=ui.cq.mv=ui.cq.mv||[]; if(!mvEquipOk(k)){ toast(BW_MOVES[k].needTxt); return true; } const i=p.indexOf(k); if(i>=0) p.splice(i,1); else p.push(k); newQsPopup(); return true; }
+    case 'cqmvl': if(mvStepBlock(k,mvStepFromLevel(k,b.dataset.v))) return true; ui.cq=ui.cq||{}; ui.cq.mvl=ui.cq.mvl||{}; ui.cq.mvl[k]=b.dataset.v; newQsPopup(); return true;
     case 'cqmvnone': ui.cq=ui.cq||{}; ui.cq.mv=[]; ui.cq.mvNone=!ui.cq.mvNone; newQsPopup(); return true;
   }
   return false;
@@ -7411,53 +7658,81 @@ function ciItems(st,lg){
   if(L.length&&new Date(L[0].date)<lastWk&&prevDone<planned) out.push({g:'look',key:`miss:${lastWk.toISOString().slice(0,10)}`,at:wk.toISOString(),t:`Missed ${planned-prevDone} workout${planned-prevDone>1?'s':''} last week`,d:`${prevDone} of ${planned} done`});
   return out.sort((a,b)=>CI_GROUPS.findIndex(g=>g[0]===a.g)-CI_GROUPS.findIndex(g=>g[0]===b.g)||new Date(b.at)-new Date(a.at));
 }
-function ciMarks(id){ return ((ui.ci||{})[id]||{}).marks||{}; }
+// A weekly key can be shared by several members. Bind check-ins to a specific
+// account generation, member and load, including while an RPC is in flight.
+function ciBegin(id){
+  if(!id||!AUTH.coach||!ORG.owner||!orgCurrent(ORG.owner,ORG.generation)) return null;
+  ui.ci=ui.ci||{};
+  return ui.ci[id]={id,owner:ORG.owner,generation:ORG.generation};
+}
+function ciCurrent(c){ return !!(c&&AUTH.coach&&orgCurrent(c.owner,c.generation)&&ui.ci?.[c.id]===c); }
+function ciEntry(id){ const c=ui.ci?.[id]; return ciCurrent(c)?c:null; }
+function ciMarks(id){ return ciEntry(id)?.marks||{}; }
 function ciNew(id,items){ const mk=ciMarks(id); return (items||[]).filter(x=>!mk[x.key]); }
-// Load one person's check-in (their saved state, last 35 days of workouts and this coach's marks)
+// Load one person's check-in and this coach's marks.
 async function ciLoad(id){
-  if(!sb) return;
-  const from=new Date(Date.now()-35*864e5).toISOString();
-  const [st,lg,pv]=await Promise.all([sb.from('app_state').select('state').eq('user_id',id).maybeSingle(),
-    sb.from('workout_logs').select('data').eq('user_id',id).gte('date',new Date(Date.now()-120*864e5).toISOString()).order('date',{ascending:false}).limit(150),
-    sb.rpc('coach_private',{p_action:'get',p_member:id,p_body:{}})]);
-  if(st.error||lg.error||pv.error||!st.data||!st.data.state) { ui.ci=ui.ci||{}; ui.ci[id]={err:true}; return; }
-  const s=st.data.state, logsOf=normalizeLogs((lg.data||[]).map(r=>r.data),(s.settings&&s.settings.units)||'lb');
-  ui.ci=ui.ci||{}; ui.ci[id]={items:ciItems(s,logsOf),marks:(pv.data&&pv.data.checkin&&pv.data.checkin.marks)||{},loaded:Date.now(),from};
+  if(!sb||coachMode||ciEntry(id)?.saving) return;
+  const c=ciBegin(id); if(!c) return;
+  try{
+    const [st,lg,pv]=await Promise.all([sb.from('app_state').select('state').eq('user_id',id).maybeSingle(),
+      sb.from('workout_logs').select('data').eq('user_id',id).gte('date',new Date(Date.now()-120*864e5).toISOString()).order('date',{ascending:false}).limit(150),
+      sb.rpc('coach_private',{p_action:'get',p_member:id,p_body:{}})]);
+    if(!ciCurrent(c)) return;
+    if(st.error||lg.error||pv.error||!st.data?.state||!pv.data) throw Error('Check-in unavailable');
+    const s=st.data.state, logsOf=normalizeLogs((lg.data||[]).map(r=>r.data),(s.settings&&s.settings.units)||'lb');
+    c.items=ciItems(s,logsOf); c.marks=pv.data.checkin?.marks||{};
+  }catch(e){ if(ciCurrent(c)) c.err=true; }
 }
 async function ciLoadAll(){
   const list=((ui.people&&ui.people.list)||[]).filter(p=>!p.disabled_at); if(!list.length) return;
-  await Promise.all(list.map(p=>ciLoad(p.id).catch(()=>{ ui.ci=ui.ci||{}; ui.ci[p.id]={err:true}; })));
-  if(ui.tab==='people') render();
+  const owner=ORG.owner,generation=ORG.generation;
+  await Promise.all(list.map(p=>ciLoad(p.id)));
+  if(orgCurrent(owner,generation)&&ui.tab==='people') render();
 }
 // Save marks (old seen marks are pruned after 60 days; saved ones stay)
-async function ciSave(id){
-  const c=(ui.ci||{})[id]; if(!c||!sb) return false; const cut=Date.now()-60*864e5;
-  const marks=Object.fromEntries(Object.entries(c.marks||{}).filter(([k,v])=>v&&(v.s==='saved'||+new Date(v.at)>=cut)));
-  c.marks=marks;
-  const {error}=await sb.rpc('coach_private',{p_action:'checkin',p_member:id,p_body:{checkin:{marks}}});
-  if(error){ toast('Couldn’t save the check-in. Check your connection and try again.'); return false; } return true;
+async function ciSave(c,changed){
+  if(!ciCurrent(c)||c.saving||!sb) return false;
+  const cut=Date.now()-60*864e5;
+  const marks=Object.fromEntries(Object.entries(changed).filter(([k,v])=>v&&(v.s==='saved'||+new Date(v.at)>=cut)));
+  try{
+    c.saving=Promise.resolve(sb.rpc('coach_private',{p_action:'checkin',p_member:c.id,p_body:{checkin:{marks}}}));
+    const {error}=await c.saving;
+    if(error) throw error;
+    if(!ciCurrent(c)) return false;
+    c.marks=marks; return true;
+  }catch(e){ if(ciCurrent(c)) toast('Couldn’t save the check-in. Check your connection and try again.'); return false; }
+  finally{ c.saving=null; }
 }
-function ciButton(p){ const c=(ui.ci||{})[p.id]; const n=c&&c.items?ciNew(p.id,c.items).length:0;
+function ciButton(p){ const c=ciEntry(p.id); const n=c&&c.items?ciNew(p.id,c.items).length:0;
   return `<button class="btn sm" data-action="ciquick" data-id="${esc(p.id)}" data-n="${esc(p.name||p.email||'Member')}">${c&&c.items?(n?`Check-in · ${n} new`:'Check-in'):'Check-in'}</button>`; }
 function ciRow(x,id,actions){ const mk=ciMarks(id)[x.key];
   return `<div style="margin-top:10px"><div class="small"><b>${esc(x.t)}</b></div><div class="small muted">${esc(x.d)}</div>${mk&&mk.note?`<div class="small" style="margin-top:4px;padding:8px 10px;background:var(--sunk);border-radius:10px">Your note: ${esc(mk.note)}</div>`:''}
     ${actions?`<div class="row" style="gap:6px;margin-top:6px">${actions}</div>`:''}</div>`; }
 function ciGroups(items,id,actions){ return CI_GROUPS.map(([g,t])=>{ const xs=items.filter(x=>x.g===g); if(!xs.length) return ''; return `<div class="asection"><b class="small">${t}</b>${xs.map(x=>ciRow(x,id,actions&&actions(x))).join('')}</div>`; }).join(''); }
-function ciQuick(id,name){
-  const c=(ui.ci||{})[id]; ui.ciOpen={id,name};
-  if(!c||!c.items){ modal(`<div><div class="eyebrow">Check-in</div><h2>${esc(name)}</h2></div><p class="small muted">${c&&c.err?'Couldn’t load the check-in. Check your connection and try again.':'Loading…'}</p><button class="btn block" data-action="closemodal">Close</button>`);
-    if(!c||c.err) ciLoad(id).then(()=>{ if(ui.ciOpen&&ui.ciOpen.id===id&&$('#modal .sheet')) ciQuick(id,name); }); return; }
+async function ciQuick(id,name){
+  if(coachMode||!AUTH.coach) return;
+  let c=ciEntry(id);
+  if(!c?.items){
+    modal(`<div><div class="eyebrow">Check-in</div><h2>${esc(name)}</h2></div><p class="small muted">Loading…</p><button class="btn block" data-action="closemodal">Close</button>`,{sheetClass:'ci-sheet'});
+    const sheet=$('#modal .ci-sheet');
+    await ciLoad(id);
+    if(!sheet.isConnected||coachMode) return;
+    c=ciEntry(id);
+    if(!c?.items){ sheet.querySelector('p').textContent='Couldn’t load the check-in. Check your connection and try again.'; return; }
+  }
   const items=ciNew(id,c.items);
   modal(`<div><div class="eyebrow">Check-in</div><h2>${esc(name)}</h2><p class="small muted" style="margin:0">${items.length?'New in the last 30 days':'Nothing new right now.'}</p></div>
     ${ciGroups(items,id,null)}
-    <div class="stack" style="gap:8px">${items.length?`<button class="btn primary block" data-action="ciallseen" data-id="${esc(id)}">Mark all as seen</button>`:''}<button class="btn block" data-action="cifull" data-id="${esc(id)}" data-n="${esc(name)}">Open full check-in</button></div>`);
+    <div class="stack" style="gap:8px">${items.length?`<button class="btn primary block" data-action="ciallseen" data-id="${esc(id)}">Mark all as seen</button>`:''}<button class="btn block" data-action="cifull" data-id="${esc(id)}" data-n="${esc(name)}">Open full check-in</button></div>`,{sheetClass:'ci-sheet'});
+  $('#modal .ci-sheet').checkin=c;
 }
 // Full check-in, inside the member's app (coach view)
 function renderCheckin(){
   if(!coachMode){ ui.tab='today'; return renderToday(); }
-  const id=coachMode.uid; ui.ci=ui.ci||{};
-  ui.ci[id]=ui.ci[id]||{}; ui.ci[id].items=ciItems(state,logs); ui.ci[id].marks=ui.ci[id].marks||{};
-  const c=ui.ci[id], mk=c.marks||{}, items=c.items, fresh=items.filter(x=>!mk[x.key]), saved=items.filter(x=>mk[x.key]&&mk[x.key].s==='saved'), seen=items.filter(x=>mk[x.key]&&mk[x.key].s==='seen');
+  const id=coachMode.uid, c=ciEntry(id);
+  if(!c||c!==coachMode.ci||!c.marks) return `<section class="stack"><button class="btn ghost sm settings-back" data-action="tab" data-tab="today">‹ Today</button><h1>Check-in</h1><p role="status">${coachMode.notesErr?'Couldn’t load the check-in. Reopen their app to try again.':'Loading…'}</p></section>`;
+  c.items=ciItems(state,logs);
+  const mk=c.marks, items=c.items, fresh=items.filter(x=>!mk[x.key]), saved=items.filter(x=>mk[x.key]&&mk[x.key].s==='saved'), seen=items.filter(x=>mk[x.key]&&mk[x.key].s==='seen');
   const done=logs.filter(l=>+new Date(l.date)>=Date.now()-28*864e5&&l.status!=='partial').length;
   const act=x=>`<button class="btn sm ghost" data-action="ciseen" data-k="${esc(x.key)}">Seen</button><button class="btn sm ghost" data-action="cisave" data-k="${esc(x.key)}">Save for later</button><button class="btn sm ghost" data-action="cinote" data-k="${esc(x.key)}">Add note</button>`;
   const actSaved=x=>`<button class="btn sm ghost" data-action="cinote" data-k="${esc(x.key)}">${mk[x.key]&&mk[x.key].note?'Edit note':'Add note'}</button><button class="btn sm ghost" data-action="ciseen" data-k="${esc(x.key)}">Done</button>`;
@@ -7467,24 +7742,43 @@ function renderCheckin(){
     ${mvPlanCard()}
     ${seen.length?`<section class="card stack"><div class="row between"><b>Earlier</b><span class="small muted">Seen · clears after 30 days</span></div>${ciGroups(seen,id,null)}</section>`:''}`;
 }
-function ciNoteSheet(key){ const id=ui.ciOpen&&ui.ciOpen.id||coachMode&&coachMode.uid, m=ciMarks(id)[key]||{};
+function ciNoteSheet(c,key){ const m=c.marks[key]||{};
   modal(`<div><h2 style="margin:0 0 6px">Note</h2><p class="small muted" style="margin:0">Only you can see it. The item moves to Saved for later.</p></div>
     <label class="sr-only" for="cinote">Note</label><textarea id="cinote" maxlength="500" style="font-family:var(--body);font-size:var(--text-md);min-height:90px">${esc(m.note||'')}</textarea>
-    <div class="stack" style="gap:8px"><button class="btn primary block" data-action="cinotesave" data-k="${esc(key)}">Save note</button><button class="btn ghost block" data-action="closemodal">Cancel</button></div>`); }
+    <div class="stack" style="gap:8px"><button class="btn primary block" data-action="cinotesave" data-k="${esc(key)}">Save note</button><button class="btn ghost block" data-action="closemodal">Cancel</button></div>`,{sheetClass:'ci-sheet'});
+  $('#modal .ci-sheet').checkin=c;
+}
 async function ciAction(a,b){
-  const id=b.dataset.id||(coachMode&&coachMode.uid)||(ui.ciOpen&&ui.ciOpen.id), k=b.dataset.k;
-  const c=(ui.ci||{})[id]; const mark=(key,v)=>{ c.marks=c.marks||{}; c.marks[key]={...(c.marks[key]||{}),...v,at:new Date().toISOString()}; };
-  switch(a){
-    case 'ciquick': ciQuick(b.dataset.id,b.dataset.n); return true;
-    case 'ciallseen': if(!c) return true; ciNew(id,c.items).forEach(x=>mark(x.key,{s:'seen'})); closeModal(); render(); if(await ciSave(id)) toast('Marked as seen'); return true;
-    case 'cifull': { const p=((ui.people&&ui.people.list)||[]).find(x=>x.id===b.dataset.id); closeModal(); await openPerson(b.dataset.id,b.dataset.n||(p&&p.name)||'Member'); if(coachMode&&coachMode.uid===b.dataset.id){ ui.tab='checkin'; render(); window.scrollTo(0,0); } return true; }
-    case 'ciseen': if(!c) return true; mark(k,{s:'seen'}); render(); ciSave(id); return true;
-    case 'cisave': if(!c) return true; mark(k,{s:'saved'}); render(); ciSave(id); return true;
-    case 'cinote': ciNoteSheet(k); return true;
-    case 'cinotesave': { if(!c) return true; const v=(($('#cinote')||{}).value||'').trim().slice(0,500); mark(k,{s:'saved',note:v}); closeModal(); render(); if(await ciSave(id)) toast('Note saved'); return true; }
-    case 'ciopen': ui.tab='checkin'; render(); window.scrollTo(0,0); return true;
+  if(a==='ciquick') return ciQuick(b.dataset.id,b.dataset.n);
+  if(a==='ciopen'&&coachMode){ ui.tab='checkin'; render(); window.scrollTo(0,0); return; }
+  const preview=coachMode, id=preview?.uid||b.dataset.id, k=b.dataset.k, c=ciEntry(id);
+  const sheet=b.closest('.ci-sheet');
+  if(!b.isConnected||!c?.items||!c.marks||c.saving) return;
+  if((preview&&preview.ci!==c)||(b.dataset.id&&b.dataset.id!==id)) return;
+  if((!preview||a==='cinotesave')&&sheet?.checkin!==c) return;
+  if(a==='cifull'){
+    closeModal(); await openPerson(id,b.dataset.n||'Member');
+    if(coachMode?.uid===id&&orgCurrent(c.owner,c.generation)){ ui.tab='checkin'; render(); window.scrollTo(0,0); }
+    return;
   }
-  return false;
+  if(a!=='ciallseen'&&(!preview||!c.items.some(x=>x.key===k))) return;
+  if(a==='cinote') return ciNoteSheet(c,k);
+  const marks={...c.marks};
+  const mark=(key,v)=>{ marks[key]={...marks[key],...v,at:new Date().toISOString()}; };
+  const note=sheet?.querySelector('#cinote');
+  if(a==='ciallseen') ciNew(id,c.items).forEach(x=>mark(x.key,{s:'seen'}));
+  else if(a==='ciseen') mark(k,{s:'seen'});
+  else if(a==='cisave') mark(k,{s:'saved'});
+  else if(a==='cinotesave'&&note) mark(k,{s:'saved',note:note.value.trim().slice(0,500)});
+  else return;
+  b.disabled=true; if(note) note.readOnly=true;
+  const saved=await ciSave(c,marks);
+  if(!ciCurrent(c)||coachMode!==preview) return;
+  b.disabled=false; if(note) note.readOnly=false;
+  if(!saved) return;
+  if(sheet?.isConnected) closeModal();
+  render();
+  if(note) toast('Note saved'); else if(a==='ciallseen') toast('Marked as seen');
 }
 // Coach changes to body-weight moves travel in plan updates only when changed.
 function mvCoachKey(st){ return Object.fromEntries(Object.entries((st&&st.moves)||{}).filter(([k])=>BW_MOVES[k]).map(([k,v])=>[k,{step:Math.max(1,Math.min(BW_MOVES[k].steps.length,+(v&&v.step)||1)),auto:!(v&&v.auto===false)}])); }
@@ -8766,14 +9060,14 @@ function settingsFields(){
     <div class="row"><button class="btn sm" data-action="newblock">Start the next program now</button><button class="btn sm ghost" data-action="restartblock">Restart at week 1</button></div>
   `)}
   ${setting('account','backup','Backup',saveStatus()[1]+' · copy or restore',`
-    <p class="small muted" style="margin:0">${AUTH.user?'Your workouts sync to your account when connected. Check the save indicator for the latest status. You can also copy a backup to keep somewhere else.':'Your workouts are saved in this browser on this device. Copy a backup now and then and keep it somewhere safe (a note or an email to yourself). To move to a new phone, paste it in there.'}</p>
+    <p class="small muted" style="margin:0">${backupOwner()?'Your workouts sync to your account when connected. Check the save indicator for the latest status. You can also copy a backup to keep somewhere else.':'Your workouts are saved in this browser on this device. Copy a backup now and then and keep it somewhere safe (a note or an email to yourself). To move to a new phone, paste it in there.'}</p>
     <div class="row"><button class="btn sm" data-action="copybackup">${PAGE.active?'Download backup':'Copy backup'}</button></div>
     ${PAGE.active&&DEVICE.archived?'<p class="small">An older device copy is preserved here until sign-out. Download the recovery file to keep it privately.</p><button class="btn sm" data-action="devicebackup">Download device recovery copies</button>':''}
     <button class="btn sm" data-action="settingspage" data-v="restore">Restore a backup…</button>
   `)}
   ${setting('account','restore','Restore a backup','',`    <textarea id="restore" placeholder="Paste your own backup here" aria-label="Backup to restore"></textarea>
     <button class="btn sm" data-action="restore">Restore my backup</button>
-    <p class="tiny muted" style="margin:0">${AUTH.user?'Restoring replaces your plan and workout history here, then syncs that replacement to your account. Other devices will receive it too. Workouts missing from the backup may be removed from your account.':'Restoring replaces the plan and workout history saved in this browser.'}</p>
+    <p class="tiny muted" style="margin:0">${backupOwner()?'Restoring replaces your plan and workout history here, then syncs that replacement to your account when connected. Other devices will receive it too. Workouts missing from the backup may be removed from your account.':'Restoring replaces the plan and workout history saved in this browser.'}</p>
 `)}
 `;
 }
@@ -8860,7 +9154,7 @@ function startLight(kind,key,rest){
 function finishLight(){
   const d=state.draft, guided=LIGHT_GUIDED(d); let done=0, of=0; const entries=[];
   if(guided){ const X=lightExtras(d); of=X.cool.length; done=X.cool.filter(it=>d.cool&&d.cool[it.k]).length; }
-  else { const slots=dSlots(); of=slots.length; slots.forEach(sl=>{ const rows=(d.sets[sl.pk]||[]).filter(x=>x.done&&setHas(x)); if(rows.length) entries.push({name:EX[sl.id].n,sets:rows.map(setOut)}); }); done=entries.length;
+    else { const slots=dSlots().concat(d.completedSwaps||[]); of=slots.length; slots.forEach(sl=>{ const rows=(d.sets[sl.pk]||[]).filter(x=>x.done&&setHas(x)); if(rows.length) entries.push({name:EX[sl.id].n,sets:rows.map(setOut)}); }); done=entries.length;
     if(!done){ toast('Mark at least one set done first.'); return; } }
   const title=lightTitle(d), mins=Math.max(1,Math.round(((d.elapsedMs||0)+Math.max(0,Date.now()-d.startedAt))/60000));
   if(done) state.extra=[{id:'x'+Date.now().toString(36),at:new Date().toISOString(),kind:d.light,rest:!!d.lightRest,title,done,of,mins,...(entries.length?{entries}:{})},...(state.extra||[])].slice(0,200);
@@ -9027,6 +9321,8 @@ function migrate(st){
   if(st.draft&&!st.draft.prep)st.draft.prep={items:{}};
   const guide=st.draft?.guide;if(guide){guide.positions=guide.positions||{};if(guide.mode==='ready'||guide.mode==='paused'&&guide.pmode==='ready'){guide.mode='ready';guide.end=null;delete guide.pmode;delete guide.left;}}
   if(st.draft && !st.draft.planCounts) st.draft.planCounts=Object.fromEntries(Object.entries(st.draft.sets||{}).map(([k,v])=>[k,v.length]));
+  // keepDraftSlots completes this upgrade only after the matching history has loaded.
+  if(st.draft&&(!st.draft.startedSlots||typeof st.draft.startedSlots!=='object'||Array.isArray(st.draft.startedSlots))) st.draft.startedSlots=null;
   return st;
 }
 
@@ -9280,7 +9576,7 @@ function libPickSheet(pk){if(pk)swapSheet(pk);if(ui.swap){ui.swap.browse=true;re
 function applyExerciseSwap(pk,id,persistent){
   if(!EX[id]||!state.block||!swappablePk(pk))return;
   if(pk.startsWith('w.'))persistent=false;   // added just for today; there is no plan spot to update
-  const d=!coachMode&&state.draft?.sets[pk]?state.draft:null,old=d?dSlots().find(s=>s.pk===pk):null;
+  const d=!coachMode&&ui.tab==='workout'&&state.draft?.sets[pk]?state.draft:null,old=d?dSlots().find(s=>s.pk===pk):null;
   if(old?.id===id){closeModal();return;}
   const rows=old?d.sets[pk]:[],done=rows.filter(r=>r.done),remaining=rows.length-done.length;
   if(old&&done.length&&!remaining){
@@ -9307,9 +9603,27 @@ function defW(tg){ if(!usesLoad(tg.ex)) return ''; const v=tg.w ?? tg.sug; retur
 function resetRows(pk){
   const d=state.draft; if(!d||!d.sets[pk]) return;
   const slot=dSlots().find(x=>x.pk===pk); if(!slot) return; const tg=target(slot);
+  rememberDraftSlot(d,slot);
   d.sets[pk]=Array.from({length:tg.sets},()=>({w:defW(tg),r:'',done:false}));
   updateDraftSetCount(pk);
   d.planned=d.planned||{}; d.planned[pk]=usesLoad(tg.ex)?(tg.w ?? tg.sug ?? null):null; if(d.feel) d.feel[pk]=null;
+}
+// An intentional adjustment can change a frozen target without resolving a
+// different exercise from the current plan. Reset uses the live default if it still matches.
+function adjustDraftTarget(d,pk,adjustment){
+  const s=d.startedSlots?.[pk];
+  if(coachMode||!s||!d.shape?.some(([key])=>key===pk)||(adjustment&&adjustment.ex!==s.id)) return false;
+  if(adjustment){
+    s.resetCfg ||= {...s.cfg};
+    s.cfg=applyAdj(s).cfg;
+  }
+  else {
+    const live=sessionSlots(d.key).find(x=>x.pk===pk&&x.id===s.id);
+    if(live) s.cfg={...live.cfg};
+    else if(s.resetCfg) s.cfg={...s.resetCfg};
+    delete s.resetCfg;
+  }
+  return true;
 }
 function adjustSheet(pk,inMenu=false){
   const inWorkout = ui.tab==='workout' && state.draft;
@@ -9326,7 +9640,7 @@ function adjustSheet(pk,inMenu=false){
       ${f('adj-hi',`High end (${unit})`,tg.hi)}
       ${f('adj-rest','Rest between sets (sec)',slot.cfg.rest, tg.ssFirst?'Supersets: rest happens after the paired exercise':'')}
       ${f('adj-after','Recovery after exercise (sec)',r.sec,'Starts when every set is checked off')}
-      ${usesLoad(ex)?(coachMode?`<div class="small muted">Working weight: ${fmtW(tg.w)} · view only. The member controls their working weights.</div>${f('adj-sugg',`Suggest a weight (${state.settings.units})`,suggOf(slot.id)?suggOf(slot.id).w:'','They see “Coach: try …” and still choose their own weight. Leave empty for none.')}`:f('adj-w',`Working weight (${state.settings.units})`,weightNumber(tg.w),'Next targets build from this')):''}
+      ${usesLoad(ex)?(coachMode?`<div class="small muted">Working weight: ${fmtW(tg.w)} · view only. The member controls their working weights.</div>${f('adj-sugg',`Suggest a weight (${state.settings.units})`,weightNumber(suggOf(slot.id)?.w),'They see “Coach: try …” and still choose their own weight. Leave empty for none.')}`:f('adj-w',`Working weight (${state.settings.units})`,weightNumber(tg.w),'Next targets build from this')):''}
     </div>
     <div class="row"><button class="btn primary" data-action="adjsave" data-pk="${pk}" data-id="${slot.id}">Save</button><button class="btn" data-action="adjreset" data-pk="${pk}">Reset adjustments</button><button class="btn ghost" ${cancel}>Cancel</button></div>`;
   if(inMenu) workoutMenuPage('Adjust',ex.n,guidance+controls,pk,'adjust');
@@ -9336,6 +9650,7 @@ function adjustSheet(pk,inMenu=false){
 /* ---------------- Actions ---------------- */
 function finishWorkout(){
   if(state.draft&&state.draft.light) return finishLight();
+  keepDraftSlots();
   const d=state.draft, slots=dSlots().concat(state.draft.completedSwaps||[]), entries=[], completion=workoutCompletion(d);
   const previous=logs.find(l=>l.id===d.logId), orderAdvanced=d.key===nextWorkoutKey();
   d.progressBefore=d.progressBefore||{};
@@ -9343,36 +9658,41 @@ function finishWorkout(){
     const done=(d.sets[s.pk]||[]).filter(x=>x.done && setHas(x));
     if(!done.length) continue;
     const old=previous&&previous.entries.find(e=>e.pk===s.pk&&e.ex===s.id);
-    const rows=done.map(setOut), feel=(d.feel||{})[s.pk]||null;
+    const rows=done.map(setOut), feel=(d.feel||{})[s.pk]||null, tg0=target(s);
+    const original=s.startOrig===undefined?origId(s.pk):s.startOrig;
     let msg;
-    if(old && JSON.stringify(old.sets)===JSON.stringify(rows) && old.feel===feel) msg=old.msg;
+    if(s.limited) msg='Remaining sets skipped after a change to your limitations.';
+    else if(old && JSON.stringify(old.sets)===JSON.stringify(rows) && old.feel===feel) msg=old.msg;
     else {
       if(!Object.prototype.hasOwnProperty.call(d.progressBefore,s.id)) d.progressBefore[s.id]=JSON.parse(JSON.stringify(state.ex[s.id]||{}));
       state.ex[s.id]=JSON.parse(JSON.stringify(d.progressBefore[s.id]));
       msg=applyProgression(s,done,feel);
     }
-    if(s.cfg&&s.cfg.mv&&s.cfg.custom&&mvOn(s.cfg.mv)) msg=`this step: ${mvGoalTxt(s.cfg.mv,bwCur(s.cfg.mv))}`;
-    const tg0=target(s);
+    if(!s.limited&&!s.sub&&s.cfg&&s.cfg.mv&&mvOn(s.cfg.mv)&&s.cfg.custom) msg=`this step: ${mvGoalTxt(s.cfg.mv,s.moveStep||bwCur(s.cfg.mv))}`;
     const fin=done.some(x=>+x.e>0)&&BW_FINISH[s.id]; entries.push({pk:s.pk, ex:s.id, name:EX[s.id].n, sets:done.map(setOut), ...(fin?{fin:fin.lab}:{}), ...(s.cfg&&s.cfg.mv?{mv:s.cfg.mv}:{}), msg,
       plan:`${tg0.sets}×${usesLoad(tg0.ex)?tg0.lo+'–'+tg0.hi:tg0.r} ${tg0.unit}`, feel:(d.feel||{})[s.pk]||null, planned:(d.planned||{})[s.pk]||null,
-      swap: s.placeFrom ? EX[s.placeFrom].n : (origId(s.pk) && s.id!==origId(s.pk) && EX[origId(s.pk)]) ? EX[origId(s.pk)].n : null, today:!!s.sub||!!s.placeFrom, place:s.placeFrom?curPlace().n:null, of:(d.sets[s.pk]||[]).length, ...((d.addedPks||[]).includes(s.pk)?{added:true}:{})});
+      swap: s.placeFrom ? EX[s.placeFrom].n : (s.id!==original&&EX[original]) ? EX[original].n : null, today:!!s.sub||!!s.placeFrom, place:s.placeFrom?(d.placeName||curPlace().n):null, of:(d.sets[s.pk]||[]).length, ...((d.addedPks||[]).includes(s.pk)?{added:true}:{})});
   }
   if(!entries.length){ toast('Mark at least one set done first.'); return; }
   const bwNotes=completion.status==='complete'?bwAfterWorkout(slots,d):[];
   const elapsed=(d.elapsedMs||0)+(d.partialSaved?0:Math.max(0,Date.now()-d.startedAt));
-  const l={id:d.logId||newLogId(), date:previous?previous.date:new Date().toISOString(), updatedAt:Math.max(Date.now(),(previous&&previous.updatedAt||0)+1), units:state.settings.units, key:d.key, name:tplOf(d.key).name, block:d.block, week:d.week, mode:d.mode, dur:Math.round(elapsed/60000), entries, ...completion};
+  // Older drafts can still refer to a deleted partial session. Never reuse its ID.
+  const l={id:previous?.id||newLogId(), date:previous?previous.date:new Date().toISOString(), updatedAt:Math.max(Date.now(),(previous&&previous.updatedAt||0)+1), units:state.settings.units, key:d.key, name:tplOf(d.key).name, block:d.block, week:d.week, mode:d.mode, dur:Math.round(elapsed/60000), entries, ...completion};
   if(completion.status==='complete'){ l.orderAdvanced=orderAdvanced; l.completedAt=new Date().toISOString(); if(d.block===state.block.n) l.week=weekNum(); }
   if(d.cardioDone) l.cardio=d.cardioDone;
   if(Array.isArray(d.removed)&&d.removed.length) l.removed=d.removed.slice(0,20);
   if(Array.isArray(d.ssPaired)&&d.ssPaired.length) l.paired=d.ssPaired.slice(0,10);
   logs=logs.filter(x=>x.id!==l.id); logs.unshift(l);
-  USAGE.capture('workout_saved',{status:l.status});
   if(l.status==='partial'){ d.logId=l.id; d.elapsedMs=elapsed; d.partialSaved=true; }
   else state.draft=null;
-  fClearTimer(); ui.timer=null; clearInterval(timerInt); save(); pushLog(l);
+  fClearTimer(); ui.timer=null; clearInterval(timerInt); save();
+  const owner=AUTH.user?.id;
+  (PAGE.active?DEVICE.flight:Promise.resolve(storageOk)).then(saved=>{
+    if(saved&&AUTH.user?.id===owner)USAGE.capture('workout_saved',{status:l.status});
+  });
   ui.tab='today'; render(); window.scrollTo(0,0);
-  modal(`<div class="focus workout-recap">${aTop(l.status==='partial'?'Partial workout saved':'Workout saved','closemodal','')}
-    <div class="ahead"><h1>${l.status==='partial'?'Your work is saved.':'Workout saved'}</h1><div class="small muted">${esc(l.name)} ${l.status==='partial'?'partly finished':'complete'}</div></div>
+  modal(`<div class="focus workout-recap">${aTop(l.status==='partial'?'Partial workout':'Workout recap','closemodal','')}
+    <div class="ahead"><h1 data-workout-result="${l.status==='partial'?'Your work is saved.':'Workout saved'}">Saving on device…</h1><div class="small muted">${esc(l.name)} ${l.status==='partial'?'partly finished':'complete'}</div></div>
     <section class="card acard"><div class="ach"><b>Your workout</b><span class="goal">${l.status==='partial'?'Partial':'Complete'}</span></div><div class="astats"><div><b>${l.completed} / ${l.planned}</b><span>Working sets</span></div><div><b>${l.dur} min</b><span>Workout time</span></div></div>
       ${l.status==='partial'?'<div class="small muted">Resume the remaining sets from Today. This does not count as a completed workout.</div>':''}
       <div class="anote small"><span role="status" data-workout-save-status>${esc(saveStatus()[2])}</span>${AUTH.user&&!AUTH.coach&&!coachMode?'<span>Your coach can see this workout after it syncs.</span>':''}</div></section>
@@ -9380,6 +9700,7 @@ function finishWorkout(){
     ${aFoot('<button type="button" class="btn primary fbig" data-action="closemodal">Done</button>')}
     <details class="workout-disclosure"><summary>Next targets</summary>${entries.map(e=>`<div class="asection"><b class="small">${esc(e.name)}</b><div class="small muted">${esc(e.msg)}</div></div>`).join('')}</details>
     </div>`,{sheetClass:'workout-sheet'});
+  setSync();
 }
 
 // Coach preview edits only fields carried by planCode(). This is a UI guard;
@@ -9405,6 +9726,7 @@ function usageContext(){
 if(SETUP_PRACTICE) USAGE_CONFIG.enabled=false; // practice runs are not real usage
 const USAGE=window.createUsageAnalytics?window.createUsageAnalytics(USAGE_CONFIG,usageContext):{capture(){},screen(){},press(){},choose(){},choice(){return 'no';},card(){return '';}};
 function render(){
+  keepDraftSlots();
   repairCatalogPicks();
   if(fixDupPicks()) save();
   if(lightCheck()) save();
@@ -9490,14 +9812,20 @@ function coachLookDiff(old){
 }
 async function coachLookOpen(cm){
   if(!sb||!cm||coachMode!==cm) return;
+  const owner=ORG.owner,generation=ORG.generation;
+  const current=()=>coachMode===cm&&AUTH.coach&&orgCurrent(owner,generation);
+  const pending=ciEntry(cm.uid)?.saving;
+  if(pending) await pending.catch(()=>{});
+  if(!current()) return;
+  const c=cm.ci=ciBegin(cm.uid); if(!c) return;
   try{
-    const {data,error}=await sb.rpc('coach_private',{p_action:'get',p_member:cm.uid,p_body:{}}); if(error) throw error; if(coachMode!==cm) return;
+    const {data,error}=await sb.rpc('coach_private',{p_action:'get',p_member:cm.uid,p_body:{}}); if(error) throw error; if(!current()||!ciCurrent(c)) return;
     cm.notes=data.notes||''; cm.notesLoaded=true;
-    ui.ci=ui.ci||{}; ui.ci[cm.uid]={...(ui.ci[cm.uid]||{}),marks:(data.checkin&&data.checkin.marks)||{}}; if(ui.tab==='checkin') render();
+    c.marks=data.checkin?.marks||{}; if(ui.tab==='checkin') render();
     const cmp=coachLookCompare(data.seen,cm.rev), snap=cmp.seen;
     if(data.seen&&data.seen_at){
       const items=cmp.items, w=await sb.from('workout_logs').select('date,data').eq('user_id',cm.uid).gt('date',data.seen_at).order('date');
-      if(coachMode!==cm) return;
+      if(!current()) return;
       const done=(w.data||[]).map(r=>r.data).filter(Boolean);
       if(done.length) items.unshift(`${done.length} workout${done.length>1?'s':''}: ${done.slice(-4).map(l=>`${l.name||'Workout'} (${new Date(l.date).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}${l.status&&l.status!=='complete'?', partial':''})`).join(', ')}`);
       done.forEach(l=>{ const add=(l.entries||[]).filter(e=>e.added).map(e=>e.name), rem=Array.isArray(l.removed)?l.removed:[], pr=Array.isArray(l.paired)?l.paired:[]; if(add.length||rem.length||pr.length) items.push(`${l.name||'Workout'}: ${[add.length?'added '+add.join(', '):'',rem.length?'removed '+rem.join(', '):'',pr.length?'supersetted '+pr.map(p=>p.join(' + ')).join(', '):''].filter(Boolean).join('; ')} for that workout`); });
@@ -9506,12 +9834,13 @@ async function coachLookOpen(cm){
         const stamp=new Date().toLocaleDateString(undefined,{month:'short',day:'numeric'});
         cm.notes=(`${stamp} · Since ${new Date(data.seen_at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}:\n`+items.map(x=>'• '+x).join('\n')+(cm.notes?'\n\n'+cm.notes:'')).slice(0,20000);
         await sb.rpc('coach_private',{p_action:'notes',p_member:cm.uid,p_body:{notes:cm.notes}});
-        if(coachMode===cm&&!$('#modal .sheet')) coachLookSheet();
+        if(!current()) return;
+        if(!$('#modal .sheet')) coachLookSheet();
       }
     }
     await sb.rpc('coach_private',{p_action:'seen',p_member:cm.uid,p_body:{seen:snap}});
-    if(coachMode===cm&&ui.tab==='plan') render();
-  }catch(e){ if(coachMode===cm){ cm.notesErr=true; } }
+    if(current()&&ui.tab==='plan') render();
+  }catch(e){ if(current()){ cm.notesErr=true; if(ui.tab==='checkin') render(); } }
 }
 function coachLookSheet(){
   const L=coachMode&&coachMode.look; if(!L) return;
@@ -10221,6 +10550,7 @@ document.addEventListener('keydown',e=>{
 
 document.addEventListener('click', async e=>{
   const b=e.target.closest('[data-action]'); if(!b) return;
+  if(DEVICE.restoring)return;
   let a=b.dataset.action;
   if(a==='devicebackup'&&!coachMode){try{await downloadDeviceRecovery();}catch{toast('Recovery backup could not be downloaded. The saved copies are preserved.');}return;}
   if(a==='analyticsyes'||a==='analyticsno'){USAGE.choose(a==='analyticsyes'?'yes':'no');render();return;}
@@ -10401,6 +10731,16 @@ document.addEventListener('click', async e=>{
     case 'unsub': applyExerciseSwap(b.dataset.pk,planId(b.dataset.pk),false); break;
     case 'adjust': adjustSheet(b.dataset.pk,workoutSubmenu); break;
     case 'adjsave': { const pk=b.dataset.pk, v=id=>{ const el=$('#'+id); if(!el) return null; const n=parseFloat(el.value); return isFinite(n)&&n>=0?n:null; };
+      // The field is rounded for display. Keep the original amount and unit unless the coach edited it.
+      const suggestion=coachMode&&$('#adj-sugg');
+      if(suggestion){
+        const raw=suggestion.value.trim(), sg=Number(raw.replace(',','.')), id=b.dataset.id;
+        if(!raw){ if(state.sugg) delete state.sugg[id]; }
+        else if(!suggestion.defaultValue||sg!==Number(suggestion.defaultValue)){
+          if(!(sg>0&&sg<=2000)){ toast('Enter a suggested weight above 0 and up to 2000, or leave it empty.'); suggestion.focus(); return; }
+          state.sugg=state.sugg||{}; state.sugg[id]={w:sg,u:state.settings.units||'lb'};
+        }
+      }
       const a={...(state.adj[pk]||{})};
       const sets=v('adj-sets'), lo=v('adj-lo'), hi=v('adj-hi'), rest=v('adj-rest'), after=v('adj-after'), w=v('adj-w');
       if(sets!=null) a.sets=Math.max(1,Math.min(10,Math.round(sets)));
@@ -10408,16 +10748,15 @@ document.addEventListener('click', async e=>{
       if(rest!=null) a.rest=Math.round(rest); if(after!=null) a.after=Math.round(after);
       a.ex=b.dataset.id; state.adj[pk]=a;
       if(w!=null && !coachMode && !(state.draft&&state.draft.light)){ const id=b.dataset.id; state.ex[id]={...(state.ex[id]||{}), w}; }
-      if(coachMode&&$('#adj-sugg')){ const sg=v('adj-sugg'), id=b.dataset.id; state.sugg=state.sugg&&typeof state.sugg==='object'?state.sugg:{}; if(sg>0&&sg<=2000) state.sugg[id]={w:sg,u:state.settings.units||'lb'}; else delete state.sugg[id]; }
       const d=state.draft;
-      if(d && d.sets[pk]){ const slot=dSlots().find(x=>x.pk===pk), tg=target(slot), arr=d.sets[pk];
+      if(d && d.sets[pk] && adjustDraftTarget(d,pk,a)){ const slot=dSlots().find(x=>x.pk===pk), tg=target(slot), arr=d.sets[pk];
         while(arr.length<tg.sets) arr.push({w:defW(tg),r:'',done:false});
         while(arr.length>tg.sets && !arr[arr.length-1].done) arr.pop();
         updateDraftSetCount(pk);
         if(w!=null) arr.forEach(x=>{ if(!x.done) x.w=String(w); }); }
       save(); closeModal(); render(); toast('Adjusted'); break; }
     case 'adjreset': { const pk=b.dataset.pk; delete state.adj[pk]; const d=state.draft;
-      if(d && d.sets[pk]){ const tg=target(dSlots().find(x=>x.pk===pk)), arr=d.sets[pk];
+      if(d && d.sets[pk] && adjustDraftTarget(d,pk,null)){ const tg=target(dSlots().find(x=>x.pk===pk)), arr=d.sets[pk];
         while(arr.length<tg.sets) arr.push({w:defW(tg),r:'',done:false});
         while(arr.length>tg.sets && !arr[arr.length-1].done) arr.pop();
         updateDraftSetCount(pk); }
@@ -10498,11 +10837,11 @@ document.addEventListener('click', async e=>{
       button?.focus({preventScroll:true});if(a==='histreveal')button?.scrollIntoView({block:'start'});break;
     }
     case 'histopen': { const id=b.dataset.id; ui.histOpen = ui.histOpen===id?null:id; render(); [...document.querySelectorAll('[data-action="histopen"]')].find(el=>el.dataset.id===id)?.focus({preventScroll:true}); break; }
-    case 'dellog': { const id=b.dataset.id; confirmBox('Delete this session?','It is removed from history. Working weights are not rolled back.','Delete',()=>{ logs=logs.filter(l=>l.id!==id); save(); deleteRemoteLog(id); render(); }); break; }
+    case 'dellog': { const id=b.dataset.id; confirmBox('Delete this session?','It is removed from history. Working weights are not rolled back.'+(state.draft?.logId===id?' You can still resume your unfinished workout. Finishing it will save a new session.':''),'Delete',()=>pagedDelete(id)); break; }
     case 'setunits': changeUnits(b.dataset.u); save(); render(); toast('Weights converted to '+state.settings.units+'.'); break;
     case 'copybackup': { if(PAGE.active){downloadHistoryBackup();break;}const txt=JSON.stringify({state,logs}); try{ navigator.clipboard.writeText(txt).then(()=>toast('Backup copied'),()=>{ $('#restore').value=txt; toast('Copy blocked. Backup placed in the box below.'); }); }catch(err){ $('#restore').value=txt; } break; }
-    case 'restore': { try{ const o=JSON.parse($('#restore').value); if(!o.state||!o.state.block) throw 0;
-      confirmBox('Load this data?',`This replaces the plan, weights and history in this browser with ${o.state.settings&&o.state.settings.name?esc(o.state.settings.name)+"'s":'the pasted'} backup. ${AUTH.user?'The replacement also syncs to your account and other devices. Account workouts absent from the backup may be deleted.':'It affects this browser’s saved data.'} Copy a current backup first.`,'Load',async()=>{ await restoreSnapshot(o); save(); ui.tab='today'; render(); window.scrollTo(0,0); toast('Loaded'); }); }catch(err){ toast('That backup could not be read. Paste the full text.'); } break; }
+    case 'backupbeforeload': { try{await downloadHistoryBackup();}catch{toast('Could not download the current backup. Cancel and try again.');} break; }
+    case 'restore': await reviewBackup();break;
     case 'coachexit': { if(!coachMode) break;if(exitPagedPerson())break; const wasUid=coachMode.uid; state=coachMode.own.state; logs=coachMode.own.logs; coachMode=null; ui.tab=wasUid?'people':'today'; if(wasUid) loadPeople(); try{ fClearTimer(); }catch(e){} render(); setSync(CLOUD.ok?'cloud':'local'); window.scrollTo(0,0); toast('Back to your app'); break; }
     case 'confirmok': { const cb=confirmCb; confirmCb=null; closeModal(); cb&&cb(); break; }
   }

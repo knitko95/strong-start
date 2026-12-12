@@ -451,6 +451,16 @@ Seven remote migrations were recorded:
 
 These seven SQL migrations are now checked into `supabase/migrations/` with their original version IDs, matched in the development database. The historical account-specific owner assignment in `feedback_inboxes` was omitted from the portable file; staff provisioning is separate. Schema parity was checked during dev setup. Do not replay these migrations against production, where their versions are already recorded. New migrations must be tested on dev and reviewed in the approved release before production application; recheck current migration history before each release.
 
+## Workout, history and coaching safeguards on dev — December 12, 2026
+
+- State stays at v6 with the existing storage keys. `draft.startedSlots` is an optional map by plan slot. It retains exercise identity, starting targets, the original pick and limitation context alongside the existing order and logged sets. Explicit workout swaps and adjustments update the affected slot. `migrate()` tolerates missing snapshots. Once history is loaded, `keepDraftSlots()` prefers explicit substitutions and matching partial entries, then the available plan. A legacy draft without those records cannot reconstruct an earlier plan reliably.
+- `painExclusions()` supplies the same hard exclusions to normal planning and body-weight steps. Check the actual equipment variant at scheduling time and recheck step changes. On resume, `limitedDraftSlots()` detects new exclusions. Skipping the remaining sets retains completed rows without awarding new progression for the skipped portion.
+- `validBackup()` requires a history array and checks the state and workout structure before replacement. `reviewBackup()` checks the account and pending writes, shows both counts and offers a manual download. A remembered account can sync deletions on reconnect. Explicit account restores remap imported IDs and draft links together.
+- Deleting a partial removes its draft link along with the local deletion. Completing an unlinked draft creates a fresh log ID. Recap success and the save event depend on the device write. Cloud acknowledgement remains separate.
+- Coach check-in requests and marks are scoped to the account generation and member. An open note also carries the event key. Discard stale responses on a switch or reset. Convert suggested weights for display, preserving the stored number and unit when the displayed value is unchanged.
+
+After `node scripts/build-dev.mjs`, run the Chrome tests in `scripts/test-draft-identity.cjs`, `scripts/test-bw-limitations.cjs`, `scripts/test-history-guardrails.cjs` and `scripts/test-coach-guardrails.cjs` with Node. Each also accepts `https://dev.strongstart.app/` as its first argument. These use synthetic data and block backend writes.
+
 ## Verification and troubleshooting
 
 ### Self-service deletion (dev, November 11, 2026)

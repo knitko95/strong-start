@@ -150,13 +150,17 @@ Each option opens its controls directly. Changes save automatically; the save in
 
 Setup asks, right after limitations, whether the person wants any body-weight moves in their plan: pull-ups, chin-ups, push-ups, dips, hanging leg raises or single-leg squats. Each one picked gets a "How are your ___ right now?" question. People who already finished setup see the same question once in the new-questions pop-up.
 
-Each move is a ladder of steps (for pull-ups: dead hang, scapular pull-ups, flexed-arm hang, slow negatives, assisted pull-ups, then sets of 2, 5 and 8). The answer sets the starting step; the strongest answer starts at the last step, where the move is a regular exercise that adds reps, then weight. A step moves up on its own after the target is hit in two completed workouts in a row; a swap for that workout does not count. The workout summary shows progress and offers **Stay on step N** after a move up.
+Each move is a ladder of steps. Your answer sets your starting step. On the test app, meeting the goal in all three sets for the required number of workouts prompts you to move up when you control progression. A swap for that workout does not count. The final step can become a regular exercise with added weight.
 
-The move goes first in the workouts that already train that pattern (up to two a week). Early steps (hangs and holds) are added without removing anything; later steps take the place of a move for the same muscles only when the workout would run over time. Moves that need a pull-up bar or dip bars are greyed out when no place has them, and dips (shoulders) and single-leg squats (knees) show a warning when that limitation is picked.
+The move goes first in workouts that already train that pattern, up to twice a week. Moves that need a pull-up bar or dip bars are unavailable when no place has them.
+
+On the test app, setup, member and coach controls check each step against the selected limitations. You can still choose compatible steps. If a saved step becomes unavailable, your goal stays saved and the app leaves the conflicting exercise out of the workout. Caution messages alone do not block exercises.
 
 **Plan › Body-weight moves** and **Settings › Goals** open each move's page: the steps, **Go back a step**, **Move up now** and **Remove from my plan** (the step is kept if it's added back). In a workout, Swap lists the easier and harder step first, for that workout only. The library lists every step; "Only moves that fit your level" shows steps up to one past the current step. New step exercises have no demonstration yet. In a member's app, a coach can use Go back a step and Move up now and turn **Move them up automatically** off or on; these go out with the coach's other plan changes (plan update field `moves`).
 
 ## Coach check-in
+
+On the test app, private notes stay with the member and check-in item you opened. Reopen the item if you switched accounts or members while editing.
 
 Each person in **Your people** has a **Check-in** button ("Check-in · N new" when there is something new). It lists, from the last 30 days of workouts: **New records** (an exercise's best set beats every earlier session), **Moved up** (body-weight steps), **Going well** (every planned workout this week, weight up since last time) and **Needs a look** (same weight and reps 3 workouts in a row, a move skipped in 2 or more workouts, missed workouts last week). The pop-up has **Mark all as seen** and **Open full check-in**.
 
@@ -234,6 +238,8 @@ After selection, the muscle's name becomes the outlined selector button (for exa
 
 ## Doing a workout
 
+On the test app, a started workout keeps its exercises and targets when the plan changes. If a new limitation rules out an exercise, review the prompt on resume and skip its remaining sets to keep the work already logged. If you delete a partial session from history, you can still finish the draft. It saves as a new session. Check the recap for confirmation that the device saved your work.
+
 On dev, workout screens account for the Testing banner and phone safe areas before positioning the bottom buttons. Longer screens scroll normally, with space below the controls. See the [spacing and screen coverage review](WORKOUT-LAYOUT-2026-11-11.md) for the remaining differences between the older screens and the new design.
 
 On the test app, workouts are numbered independently of weekdays. **Up next** follows your completed workouts across program weeks, then loops back to Workout 1. For a Monday/Wednesday/Friday schedule started on Wednesday, you can do Workout 1 Wednesday, Workout 2 Friday, and Workout 3 Monday. Missing Friday leaves Workout 2 ready for your next visit. The selected weekdays appear separately as your planned schedule; you can train on another day.
@@ -295,7 +301,9 @@ On dev, sign in to the same account on another device to retrieve its data. Inde
 
 The latest resolved conflict remains available through **Profile & settings > Account & data > Sync status > Copy last conflict recovery** until another conflict is resolved, you switch accounts, or sign out. Keep a private copy before those actions if needed. The first sync after upgrading may ask you to choose between differing older device/account copies because no shared baseline was recorded previously.
 
-Use **Profile & settings > Account & data > Backups > Download backup** (on the test app) to keep a personal copy. **Restore my backup** replaces state/logs after confirmation. The signed-in warning explains that the replacement syncs to the account and other devices and may remove account workouts missing from the backup. Back up first and use only the intended person's data. On dev, an explicit restore gives imported workouts new internal IDs, so intentionally restored sessions can be saved even if their original copies were deleted. An ordinary reconnect does not restore deleted history. Do not paste a real backup into a public issue or repository.
+Use **Profile & settings > Account & data > Backups > Download backup** on the test app to keep a personal copy. **Restore my backup** checks the pasted backup and compares the current and incoming workout counts before you confirm. Missing history is rejected. A valid backup containing zero workouts can still replace all history.
+
+Choose **Download current backup** before loading a replacement if you want a way back. This is a manual download. For a signed-in or remembered account the replacement can sync on reconnect and remove workouts missing from the backup on other devices. Explicitly restored account workouts receive new IDs. An ordinary reconnect does not recover deleted history. Keep backups private.
 
 Changing lb/kg converts working weights, previous sets, historical set/planned weights, body weight, weigh-ins, and active/saved drafts. Display values are rounded to two decimals; stored conversion values retain more precision. Version 6 records units explicitly. Legacy values are assumed to use their saved profile unit: incorrect unit switches made before this fix cannot be reconstructed automatically. Historical free-text progression notes retain their original explicitly written units.
 
@@ -306,6 +314,8 @@ On dev, **Profile & settings > Account & data > Delete my account** permanently 
 App feedback remains in the private tracker and historical records to help improve the app. Reports sent with the name-and-ID notice retain those two details in the private tracker after account deletion. Earlier unattributed reports stay unattributed; historical database records lose their profile/workout links on deletion. Text and screen/device context remain and may identify the sender; contact the app owner to request removal of retained feedback. Successful deletion clears this browser's account copy. Other devices can retain offline copies until they reconnect; a connected current dev client removes its copy when account sync confirms the account is gone. Backups copied elsewhere are not erased.
 
 ## Feedback and coach tools
+
+On the test app, suggested weights display in the member's current units. Saving other plan edits leaves the original suggested weight intact, even if the display has been rounded after switching between pounds and kilograms.
 
 Approved signed-in users can choose **About the app** (the private feedback tracker) or **To my coach** (their assigned coach's conversation). The Feedback form includes your account display name and account ID in the private GitHub issue, along with the loaded version/build and screen/device type. People and agents with tracker access can see these details. Email, other profile details and workout records are excluded. A missing name is shown as **Name not set**, with the verified account ID retained. Older forms/reports keep their original attribution. Leave out personal, health and login details. A failed send keeps its draft during the current page session; an unchanged retry reuses its report ID. **Saved for delivery** means the server has retained it and will continue delivery even after the app closes. Unsaved drafts do not survive reload/sign-out.
 
