@@ -916,11 +916,16 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 .focus .acard{border:0;box-shadow:none;border-radius:26px;padding:22px 20px;gap:18px}
 .focus .acard .ach>b{font-size:var(--title-md);letter-spacing:-.5px}.focus .acard .ach>b span{font-size:var(--text-xl);color:var(--muted)}.focus .acard .ach .goal{font-size:var(--text-md);font-weight:400;color:var(--ink)}
 .focus .ficon,.focus .abtn{box-shadow:none}
-.focus .asteps{gap:14px}.focus .asteps .fstep{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;grid-template-rows:auto 56px;gap:6px 0;position:relative;background:transparent;border:0;padding:0;border-radius:0;text-align:left;isolation:isolate}
+.focus .asteps{gap:14px}.focus .asteps .fstep{display:grid;container-type:inline-size;grid-template-columns:44px minmax(0,1fr) 44px;grid-template-rows:auto 56px;gap:6px 0;position:relative;background:transparent;border:0;padding:0;border-radius:0;text-align:left;isolation:isolate}
 .focus .asteps .fstep:before{content:'';grid-column:1/-1;grid-row:2;align-self:stretch;background:var(--sunk);border:1px solid var(--line);border-radius:16px;z-index:-1}
 .focus .asteps .fl{grid-column:1/-1;grid-row:1;margin:0;padding:0 4px;font:400 var(--text-md) var(--body);color:var(--muted);letter-spacing:0;text-transform:none}
 .focus .asteps .fval{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:center;width:100%;max-width:100%;min-width:0;flex:none}
 .focus .asteps .fval input{font:600 var(--title-xl) var(--display);height:48px;line-height:1;padding:0 0 8px;max-width:100%;min-width:0;text-align:center}
+/* Fit the typed value between two 44px buttons. Keep a 16px minimum for phone keyboards. */
+@supports(width:1cqi){
+ .focus .asteps .fval input{font-size:clamp(var(--text-lg),calc((100cqi - 90px) / var(--value-em)),var(--step-max,var(--title-xl)))}
+}
+@media(max-width:389px){.focus .asteps .fstep:has(input[data-f=w]){flex-basis:24px}}
 .focus .asteps .fval small{position:absolute;right:4px;top:0;font:400 var(--text-xs) var(--body);margin:0;max-width:65%;text-align:right}
 .focus .asteps .fixed>.num{grid-column:1/-1;grid-row:2;justify-self:center;font:600 var(--title-xl) var(--display)}
 .focus .asteps .abtns{display:contents}.focus .asteps .abtn:first-child{grid-column:1;grid-row:2}.focus .asteps .abtn:last-child{grid-column:3;grid-row:2}
@@ -964,16 +969,16 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 .acard:has(.record-pace:not(:empty))>.asteps .fstep:before{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold)}
 .record-extra{text-align:center;text-wrap:balance}
 .record-extra b{color:var(--ink);font-weight:650}
-.pr-celebration{position:fixed;z-index:24;left:50%;top:min(var(--pr-limit,212px),clamp(100px,21svh,212px));transform:translateX(-50%);width:min(342px,calc(100% - 32px));display:flex;align-items:center;gap:12px;padding:13px 14px 13px 10px;border:1px solid var(--gold);border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 10px 32px #30170426,0 2px 7px #30170412;pointer-events:none}
+.pr-celebration{position:fixed;z-index:24;left:50%;top:min(var(--pr-limit,212px),clamp(136px,24svh,212px));transform:translateX(-50%);width:min(342px,calc(100% - 32px));display:flex;align-items:center;gap:12px;padding:13px 14px 13px 10px;border:1px solid var(--gold);border-radius:22px;background:var(--surface);color:var(--ink);box-shadow:0 10px 32px #30170426,0 2px 7px #30170412;pointer-events:none}
 .pr-celebration .pr-title{font:600 var(--title-md)/1.12 var(--display);letter-spacing:-.4px}
 .pr-combo{font-size:var(--text-base);font-weight:700;margin:3px 0}
 .pr-medal{display:grid;place-items:center;position:relative;flex:none;width:64px;height:64px;border-radius:50%;background:var(--warn-soft);box-shadow:inset 0 0 0 2px var(--surface),0 0 0 1px var(--gold)}
 .pr-medal>svg{width:46px;height:46px}
-.pr-medal i{position:absolute;width:7px;height:7px;background:var(--gold);transform:rotate(var(--ray)) translateY(-35px) rotate(45deg);border-radius:2px}
+.pr-medal i{position:absolute;width:7px;height:7px;background:var(--gold);transform:rotate(var(--ray)) translateY(var(--pr-radius,-35px)) rotate(45deg);border-radius:2px}
 .pr-medal i:nth-child(even){border-radius:50%;height:5px;width:5px;background:var(--accent)}
 @media(max-width:359px){
  .pr-celebration{gap:10px;padding:10px}
- .pr-medal{width:52px;height:52px}.pr-medal>svg{width:39px;height:39px}
+ .pr-medal{width:52px;height:52px;--pr-radius:-28px}.pr-medal>svg{width:39px;height:39px}
  .pr-celebration .pr-title{font-size:var(--title-sm)}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -984,7 +989,7 @@ nav.tabs .ticon{position:relative;display:inline-flex}
  .pr-medal:after{content:'';position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold);animation:pr-ring .68s .24s both}
  @keyframes pr-arrive{0%{transform:translate(-50%,10px) scale(.92);opacity:0}10%{transform:translate(-50%,-2px) scale(1.02);opacity:1}16%,88%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-9px);opacity:0}}
  @keyframes pr-lift{0%{transform:scale(.35) rotate(-14deg)}48%{transform:translateY(-4px) scale(1.15) rotate(6deg)}74%{transform:rotate(-3deg)}100%{transform:none}}
- @keyframes pr-sparks{0%{opacity:0;transform:rotate(var(--ray)) translateY(-13px) scale(0)}32%{opacity:1;transform:rotate(var(--ray)) translateY(-35px) rotate(45deg)}100%{opacity:0;transform:rotate(var(--ray)) translateY(-46px) rotate(120deg) scale(.3)}}
+ @keyframes pr-sparks{0%{opacity:0;transform:rotate(var(--ray)) translateY(-13px) scale(0)}32%{opacity:1;transform:rotate(var(--ray)) translateY(var(--pr-radius,-35px)) rotate(45deg)}100%{opacity:0;transform:rotate(var(--ray)) translateY(-46px) rotate(120deg) scale(.3)}}
  @keyframes pr-ring{from{transform:scale(.7);opacity:0}30%{opacity:1}to{transform:scale(1.5);opacity:0}}
 }
 .review-more summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--accent);font-weight:600}
@@ -1047,7 +1052,7 @@ html{scroll-padding-bottom:calc(var(--nav-height) + 12px)}
 .workout-recap .astats{padding-bottom:0;border-bottom:0}
 .workout-recap .anote{padding-top:8px;gap:4px;font-size:var(--text-sm)}
 .workout-recap .ffoot{margin-top:0;padding-top:0}
-@media(max-width:359px){.workout-top{gap:8px}.focus h1{font-size:var(--title-lg)}.focus .acard{padding:20px 16px}.demo-first .acard{padding:16px 14px}.focus .asteps{gap:10px}.focus .asteps .fval input{font-size:var(--title-lg)}.focus .acard .ach>b{font-size:var(--title-md)}.focus .acard .ach .goal{font-size:var(--text-xs)}.workout-info-sheet.sheet{padding-left:18px;padding-right:18px}.workout-sheet-head h2{font-size:var(--title-md)}}
+@media(max-width:359px){.workout-top{gap:8px}.focus h1{font-size:var(--title-lg)}.focus .acard{padding:20px 16px}.demo-first .acard{padding:16px 14px}.focus .asteps{gap:6px;margin-inline:-6px;--step-max:var(--title-lg)}.focus .acard .ach>b{font-size:var(--title-md)}.focus .acard .ach .goal{font-size:var(--text-xs)}.workout-info-sheet.sheet{padding-left:18px;padding-right:18px}.workout-sheet-head h2{font-size:var(--title-md)}}
 
 /* Shared app controls: compact labels retain full touch targets. */
 button.link,button.linkbtn,.later,.ob-back,.ordbtn,.cm-tag-toggle,.cm-done .btn,.app-version,.fbbtn{min-height:44px}
@@ -1214,6 +1219,14 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.48.2",
+    "date": "2026-12-12",
+    "title": "Read the full weight on smaller phones",
+    "notes": [
+      "The set controls keep three-digit and fractional weights visible as you type."
+    ]
+  },
   {
     "version": "0.48.1",
     "date": "2026-12-12",
@@ -7334,12 +7347,16 @@ function fMoreSheet(pk,returnAction=''){
     `<div class="workout-menu-group">${opt('fpause','Pause workout','Resume from Today when you’re ready.')}${sound}${AUTH.user?opt('msgopen','Feedback','', 'data-side="app"'):''}</div>`;
   workoutMenuPage('Workout menu',context,`<div class="endsheet">${h}${opt('fexit','End workout','Save completed work or discard this session.',`data-pk="${esc(pk||'')}"`)}</div>`);
 }
+function stepperEm(value){
+  const s=String(value??'');
+  return Math.max(1,s.length*0.64-(s.includes('.') ? 0.32 : 0));
+}
 function stepper(pk,i,f,val,unit,label,ramp=false){
   const scope=ramp?' data-ramp="true"':'';
   if(f==='w') val=weightNumber(val);
-  const what=label.toLowerCase().replace(/ \(.*\)$/,''), n=Math.max(1.6,String(val??'').length+.6);
+  const what=label.toLowerCase().replace(/ \(.*\)$/,'');
   return `<div class="fstep"><div class="fl">${label}</div>
-    <span class="fval"><input class="num" inputmode="decimal" aria-label="${label}" data-pk="${pk}" data-i="${i}" data-f="${f}"${scope} value="${esc(val)}" style="width:calc(${n}ch + 6px)">${unit?`<small>${unit}</small>`:''}</span>
+    <span class="fval"><input class="num" inputmode="decimal" aria-label="${label}" data-pk="${pk}" data-i="${i}" data-f="${f}"${scope} value="${esc(val)}" style="--value-em:${stepperEm(val)}">${unit?`<small>${unit}</small>`:''}</span>
     <div class="abtns"><button class="abtn" data-action="fbump" data-pk="${pk}" data-i="${i}" data-f="${f}"${scope} data-dir="-1" aria-label="Less ${what}">−</button>
     <button class="abtn" data-action="fbump" data-pk="${pk}" data-i="${i}" data-f="${f}"${scope} data-dir="1" aria-label="More ${what}">+</button></div></div>`;
 }
@@ -12289,6 +12306,7 @@ document.addEventListener('input', e=>{
   if(t.id==='histquery'){const start=t.selectionStart,end=t.selectionEnd;ui.histQuery=t.value;render();const input=$('#histquery');input?.focus({preventScroll:true});if(input&&start!=null)input.setSelectionRange(start,end);return;}
   if(t.id==='au-email'){ AUTH.email=t.value; return; } if(t.id==='au-pw'){ AUTH.pw=t.value; return; }
   if(t.dataset.f && state.draft){ const slot=dSlots().find(x=>x.pk===t.dataset.pk); if(!slot) return; const s=t.dataset.ramp?rampSet(state.draft,slot,+t.dataset.i):state.draft.sets[t.dataset.pk][+t.dataset.i]; s[t.dataset.f]=t.value.replace(/[^0-9.]/g,'');
+    t.style?.setProperty('--value-em',stepperEm(t.value));
     if(!t.dataset.ramp&&ui.tab==='workout')refreshRecordCue(t.closest?.('.acard'),setRecord(state.draft,slot,+t.dataset.i));
     save(); return; }
   if(t.id==='swapq'&&ui.swap){ui.swap.q=t.value;ui.swap.limit=12;const pos=t.selectionStart;renderSwapPicker();const n=$('#swapq');n.focus();if(pos!=null)n.setSelectionRange(pos,pos);return;}

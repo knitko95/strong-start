@@ -164,6 +164,15 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     if(process.env.REVIEW_SHOTS)await page.locator('.exercise-hero .eg-inline[data-guide-status="ready"]').waitFor();
     const top=()=>logButton.evaluate(el=>el.getBoundingClientRect().top);
     const originalTop=await top();
+    for(const value of ['120','120.5','120.25']){
+      await weight.fill(value);
+      assert.ok(await weight.evaluate(el=>el.scrollWidth<=el.clientWidth+1),value+' should fit at 320px');
+      assert.ok((await cue.innerText()).includes(value+' lb × 8'));
+    }
+    await click('[data-action=fbump][data-f=r][data-dir="1"]');
+    assert.ok(await weight.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Reloading the stepper must fit the full weight');
+    assert.ok(await page.locator('.asteps .abtn').evaluateAll(btns=>btns.length===4&&btns.every(b=>b.offsetWidth>=44&&b.offsetHeight>=44)));
+    await weight.fill('50');
     await reps.fill('9');
     assert.match(await cue.innerText(),/50 lb × 9 would be a PR/);
     assert.match(await page.locator('.record-extra').innerText(),/Estimated max · 63.3 lb → 65 lb/);
