@@ -1065,6 +1065,9 @@ html{scroll-padding-bottom:calc(var(--nav-height) + 12px)}
 .workout-recap .astats{padding-bottom:0;border-bottom:0}
 .workout-recap .anote{padding-top:8px;gap:4px;font-size:var(--text-sm)}
 .workout-recap .ffoot{margin-top:0;padding-top:0}
+@media(max-height:700px){
+  .workout-recap>.review-wins,.workout-recap>.workout-disclosure{order:1}
+}
 @media(max-width:359px){.workout-top{gap:8px}.focus h1{font-size:var(--title-lg)}.focus .acard{padding:20px 16px}.demo-first .acard{padding:16px 14px}.focus .asteps{gap:6px;margin-inline:-6px;--step-max:var(--title-lg)}.focus .acard .ach>b{font-size:var(--title-md)}.focus .acard .ach .goal{font-size:var(--text-xs)}.workout-info-sheet.sheet{padding-left:18px;padding-right:18px}.workout-sheet-head h2{font-size:var(--title-md)}}
 
 /* Shared app controls: compact labels retain full touch targets. */

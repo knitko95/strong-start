@@ -294,6 +294,12 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     assert.match(await sheet(),/First gain/);
     assert.match(await sheet(),/of 3 workouts this week/);
     await shot('personal-best','.workout-recap');
+    await page.setViewportSize({width:320,height:568});
+    await page.locator('.workout-sheet').evaluate(el=>el.scrollTop=0);
+    const done=await page.locator('.workout-recap .ffoot button').boundingBox();
+    assert(done.y>=0&&done.y+done.height<=568,'Done is visible on a short phone with a milestone and PR');
+    await shot('recap-small');
+    await page.setViewportSize({width:390,height:844});
     await ev(()=>{
       const assert=(ok,m)=>{if(!ok)throw Error(m);};
       const ex=logs.find(l=>l.entries.some(e=>e.ex&&e.sets.length))?.entries.find(e=>EX[e.ex]?.mode==='L')?.ex;
