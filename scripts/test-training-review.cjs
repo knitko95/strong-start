@@ -120,6 +120,55 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     await act('closemodal');
     assert(await ev(()=>document.querySelector('.program-change [data-action=newblock]').getBoundingClientRect().bottom<=innerHeight));
     await day(9);await seed('flat');
+    const pattern=async totals=>{
+      await ev(async totals=>{
+        const items=totals.map((n,i)=>{
+          const l=reviewLog('work'+i,[0,2,4,7][i],50,10);
+          l.entries[0].sets=[10,8,n-18].map(r=>({w:50,r}));l.entries[0].of=3;
+          return l;
+        });
+        logs=items.reverse();
+        await PAGE.store.replace({state,logs,sync:compactSync(SYNC)});
+        // Simulate an existing installation with cached best sets only.
+        await PAGE.store.tx(['facts'],'readwrite',t=>{
+          for(const l of logs){const f=historyFact(l,'lb');delete f.entries[0].work;t.objectStore('facts').put(f,f.id);}
+        });
+        PAGE.sig=null;await loadHistoryPage(null,null,false);await refreshHistory(false);render();
+      },totals);await settle();
+    };
+    await pattern([24,25,25,26]);
+    const card=page.locator('.training-insight');
+    assert.equal(await card.getAttribute('data-pattern'),'building');
+    assert.match(await card.innerText(),/24 → 25 → 25 → 26/);
+    assert.equal(await ev(()=>ciItems(state,logs).some(x=>x.g==='well'&&x.key.startsWith('volume:'))),true);
+    await shot('more-reps','.training-insight');
+    await pattern([28,28,25,24]);
+    assert.equal(await card.getAttribute('data-pattern'),'recovery');
+    await ev(()=>{
+      const check=(ok,m)=>{if(!ok)throw Error(m);};
+      const s=reviewSlot,points=trainingReview().series.get(s.id).recent;
+      const kind=p=>trainingPattern(p,'lb')?.kind;
+      check(weeklyCard().includes('28 → 28 → 25 → 24'),'Weekly evidence');
+      check(ciItems(state,logs).some(x=>x.g==='look'&&x.key.startsWith('recovery:')),'Coach evidence');
+      check(!trainingPattern(points,'kg',Date.now()+29*864e5),'Stale');
+      for(const patch of [{total:28},{kg:20},{count:2},{plan:'different'}]){
+        const one=copySync(points);Object.assign(one[2].work,patch);
+        check(kind(one)!=='recovery','One dip or changed prescription');
+      }
+      const hard=copySync(points);hard.forEach(p=>p.work.total=28);
+      hard[3].work.hard=true;check(kind(hard)==='steady','One hard session');
+      hard[2].work.hard=true;check(kind(hard)==='recovery','Two hard sessions');
+      check(trainingPattern(points,'kg').detail.includes('22.7 kg'),'Display units');
+      state.draft=newWorkoutDraft(nextWorkoutKey());check(!renderToday().includes('training-insight'),'Draft');state.draft=null;
+    });
+    await shot('recovery','.training-insight');
+    const beforePreview=await ev(()=>JSON.stringify(state));
+    await click('[data-action="dayadjust"][data-light="1"]');
+    assert.equal(await page.locator('[data-action="daypace"][data-v="light"]').getAttribute('aria-pressed'),'true');
+    await shot('light-preview','.sheet');
+    await ev(()=>closeModal());
+    assert.equal(await ev(()=>JSON.stringify(state)),beforePreview);
+    await seed('flat');
     await ev(()=>{
       const s=reviewSlot,assert=(ok,msg)=>{if(!ok)throw Error(msg);};
       const active=items=>levelResults(reviewFromLogs(items,historyContext()).series.get(s.id).recent);

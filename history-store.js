@@ -260,7 +260,13 @@
       const todayStart=new Date(context.now);todayStart.setHours(0,0,0,0);const ws=new Date(todayStart);ws.setDate(ws.getDate()-((ws.getDay()+6)%7));
       const newer=(f,old)=>!old||f.ms>old.ms||(f.ms===old.ms&&f.id.localeCompare(old.id)<0);
       const completedLater=(f,old)=>!old||Date.parse(f.completedAt||f.date)>Date.parse(old.completedAt||old.date)||(Date.parse(f.completedAt||f.date)===Date.parse(old.completedAt||old.date)&&newer(f,old));
-      await this.facts(f=>{
+      // Older cached facts contain best sets only. Read the original row only
+      // inside the review window, in the same snapshot, without rewriting it.
+      await this.tx(['facts','logs'],'readonly',t=>scan(t.objectStore('facts').index('timeline'),null,'next',async f=>{
+        if(tracker?.needsWork?.(f)){
+          const row=await request(t.objectStore('logs').get('local/'+f.id));
+          if(row)f=this.options.fact(row.data,context.units);
+        }
         tracker?.add(f);
         count++;if(!last||f.ms>last.ms||(f.ms===last.ms&&f.id.localeCompare(last.id)<0))last=f;
         const doneMs=Date.parse(f.completedAt||f.date),day=new Date(doneMs);day.setHours(0,0,0,0);
@@ -285,7 +291,7 @@
             const p={d:new Date(f.date),id:f.id,kind:k,v:e.metric.v};a.count++;a.first.push(p);a.first.sort(chronological);if(a.first.length>2)a.first.pop();a.last.push(p);a.last.sort(chronological);if(a.last.length>3)a.last.shift();sample(a.points,p);
           }
         }
-      });
+      }));
       const list=[...groups.values()].map(g=>{const a=g.types[g.kind];return {...g,types:undefined,recent:a?.last.slice(-2)||[],records:[{l:{date:g.lastDate}}],points:(a?.points||[]).sort(chronological),ready:(a?.count||0)>=4,baseline:a?.count>=4?median(a.first.map(p=>p.v)):null,ratio:a?.count>=4?median(a.last.map(p=>p.v))/median(a.first.map(p=>p.v)):null,start:a?.first[1]?.d};}).sort((a,b)=>Date.parse(b.lastDate)-Date.parse(a.lastDate)||a.name.localeCompare(b.name));
       const graphs={};for(const area of ['overall','upper','lower']){
         const eligible=list.filter(g=>g.ready&&(area==='overall'||g.area===area));graphs[area]={eligible,points:[],totalPoints:0,score:null,start:eligible.length?Math.max(...eligible.map(g=>+g.start)):Infinity};

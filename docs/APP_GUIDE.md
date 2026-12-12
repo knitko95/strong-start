@@ -258,6 +258,10 @@ Use **Pause workout** when you leave. Today keeps your place after a reload. New
 
 In **Progress**, compare the last two eligible workouts for up to three recent exercises. Tap a row to inspect its sets. Loaded lifts show an estimated maximum, holds show seconds and rep-based movements show the best set. This comparison can appear before the four workouts needed for the progress score. **Light and rest-day sessions** shows up to 200 separate activities.
 
+On the test app, **Today** shows one tip for the next workout on a training day. **Progress** shows a weekly tip alongside the usual chart. If your best set stays the same, look for extra reps across the other sets. For example, moving from 24 to 26 reps over three sets at the same weight is progress.
+
+A **Recovery check** can appear when you choose **Too heavy** twice in a row or both recent rep totals are at least 10% below both earlier totals. These tips compare four completed workouts with the same exercise, weight, prescription and set count. **Preview lighter workout** opens **Adjust today** with **Go light** selected. Closing the preview changes nothing. Starting the lighter session keeps your regular workout ready. Coaches can review the same patterns in a member’s check-in.
+
 Open **Next targets** after saving to see the original prescription and the reason for each suggestion. An increase needs all prescribed sets at a consistent weight. Different weights give a repeat target based on the lightest one. Choosing **Too heavy** after an exercise prevents an increase. After a suggested increase, **Keep** lets you repeat the weight you used. Find the saved targets in **Progress → Plan & progression** for that session.
 
 On the test app, a gold trophy below the weight and reps tells you when the numbers would beat your personal record (PR). Change either number to see the cue update. Loaded lifts use estimated max, holds use seconds and rep-based movements use the best rep count. The comparison below **Log set** shows the previous and projected values.

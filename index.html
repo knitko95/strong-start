@@ -948,6 +948,9 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 .recovery-link{border-top:1px solid var(--line);padding-top:12px;text-align:center}
 .recovery-link .btn{margin-top:8px}
 .training-week p,.training-week h2{margin:0}
+.training-insight{display:grid;gap:6px;line-height:1.4;overflow-wrap:anywhere}
+.training-insight .btn{justify-self:start;margin-top:3px;white-space:normal}
+.training-insight .rep-trend{font-size:var(--text-lg);font-weight:700;font-variant-numeric:tabular-nums}
 .training-week .row,.review-nav{flex-wrap:wrap}
 .week-meter,.review-chart{display:flex;gap:6px;margin-top:10px}
 .week-meter i{flex:1;height:7px;border-radius:6px;background:var(--line)}
@@ -1219,6 +1222,16 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.49.0",
+    "date": "2026-12-12",
+    "title": "See what changed across your sets",
+    "notes": [
+      "Today and Progress can spot extra reps even when your best set stays the same.",
+      "When you choose Too heavy twice or reps stay lower for two workouts, preview a lighter session from Today. You choose whether to start.",
+      "Coaches can see the same trends in member check-ins."
+    ]
+  },
   {
     "version": "0.48.3",
     "date": "2026-12-12",
@@ -3067,7 +3080,7 @@ function createTrainingReview(ctx){
     }
     for(const e of f.entries){
       if(!series.has(e.ex))series.set(e.ex,{id:e.ex,name:e.name,recent:[],kinds:new Map()});
-      const s=series.get(e.ex), p={...e.metric,at,id:f.id,week:week?f.week:null};
+      const s=series.get(e.ex), p={...e.metric,work:e.work,at,id:f.id,week:week?f.week:null};
       // A different or unsupported measurement interrupts a run of flat results.
       s.recent.push(p);
       s.recent.sort((a,b)=>a.at-b.at||String(a.id).localeCompare(String(b.id)));
@@ -3085,7 +3098,9 @@ function createTrainingReview(ctx){
       if(p.v>w.best.v||p.v===w.best.v&&at<w.best.at)w.best=p;
     }
   }
-  return {review,add};
+  const needsWork=f=>f.status!=='partial'&&Date.parse(f.completedAt||f.date)>=ctx.now-84*864e5&&
+    f.entries.some(e=>e.metric?.kind==='load'&&e.work===undefined);
+  return {review,add,needsWork};
 }
 function reviewFromLogs(items,ctx){
   const tracker=createTrainingReview(ctx);
@@ -3099,12 +3114,47 @@ function trainingReview(){
 function activeLadder(id,moves){
   return Object.keys(moves||{}).some(k=>BW_MOVES[k]?.steps.some(s=>s.ids.includes(id)));
 }
-function levelResults(points,now=Date.now()){
+function comparableResults(points,now){
   const last=points?.at(-1);
-  if(!last?.kind||points.length!==4||now-last.at>28*864e5||last.at-points[0].at>56*864e5)return false;
+  return !!last?.kind&&points.length===4&&last.at<=now&&now-last.at<=28*864e5&&last.at-points[0].at<=56*864e5&&
+    points.every((p,i)=>p.kind===last.kind&&(!i||p.at>points[i-1].at));
+}
+function levelResults(points,now=Date.now()){
+  if(!comparableResults(points,now))return false;
+  const last=points.at(-1);
   // Allow only rounding from a saved unit conversion, not an extra rep or second.
   const tolerance=last.kind==='load'?0.02:0;
-  return points.every((p,i)=>p.kind===last.kind&&Math.abs(p.v-last.v)<=tolerance&&(!i||p.at>points[i-1].at));
+  return points.every(p=>Math.abs(p.v-last.v)<=tolerance);
+}
+// Same exercise, prescription, load and set count. Never infer effort from a single miss.
+function trainingWork(e,units){
+  const sets=e.sets||[],w=+sets[0]?.w;
+  if(EX[e.ex]?.mode!=='L'||e.mv||e.today||e.added||!sets.length||(e.of!=null&&e.of!==sets.length)||
+    !Number.isFinite(w)||w<=0||sets.some(s=>+s.w!==w||!Number.isInteger(+s.r)||+s.r<1||+s.r>30))return null;
+  const reps=sets.map(s=>+s.r);
+  return {kg:w*(units==='lb'?0.45359237:1),count:sets.length,total:reps.reduce((a,b)=>a+b,0),
+    low:Math.min(...reps),plan:e.plan||'',hard:e.feel==='hard'};
+}
+function trainingPattern(points,units,now=Date.now()){
+  if(!comparableResults(points,now))return;
+  const last=points.at(-1),w=last.work,flat=levelResults(points,now);
+  if(w&&last.kind==='load'&&points.every(p=>p.work?.count===w.count&&
+    p.work.plan===w.plan&&Math.abs(p.work.kg-w.kg)<=0.02)){
+    const totals=points.map(p=>p.work.total),[a,b,c,d]=totals;
+    const weight=metricText({kind:'load',v:w.kg},units);
+    const trend=totals.join(' → '),basis=`${w.count} ${w.count===1?'set':'sets'} at ${weight}`;
+    const detail=`${trend} total reps over ${basis} each time.`;
+    const hard=w.hard&&points[2].work.hard;
+    if(hard||Math.max(c,d)<=Math.min(a,b)*0.9){
+      const reason=hard?'Marked “Too heavy” twice in a row.':'Reps were lower in both recent workouts.';
+      return {kind:'recovery',rank:3,trend,basis,detail:detail+' '+reason,reason,
+        advice:'If you need an easier day, try a lighter session.'};
+    }
+    if(flat&&d>a)return {kind:'building',rank:2,trend,basis,detail,
+      advice:`You added ${d-a} ${d-a===1?'rep':'reps'} across your sets while your best set stayed the same.`};
+  }
+  if(flat)return {kind:'steady',rank:1,detail:`${historyMetricLabel(last.kind)} held at ${metricText(last,units)} for 4 workouts.`,
+    advice:'Check your last sets against your target before changing it.'};
 }
 function stalled(id,review=trainingReview()){
   return levelResults(review?.series.get(id)?.recent)&&!activeLadder(id,state.moves);
@@ -3334,7 +3384,7 @@ function historyFact(log,units){
   const ms=Date.parse(l.date),valid=Number.isFinite(ms),f={};
   for(const k of ['id','date','name','dur','activeTime','status','block','week','key','completedAt','orderAdvanced','units','cardio','completed','planned'])if(l[k]!==undefined)f[k]=l[k];
   f.status=f.status||'complete';f.ms=valid?ms:0;f.valid=valid;
-  f.entries=[...entries.values()].map(e=>({ex:e.ex,name:EX[e.ex]?.n||e.name||e.ex,area:historyArea(e.ex),metric:historyMetric(e,l),top:e.top}));return f;
+  f.entries=[...entries.values()].map(e=>({ex:e.ex,name:EX[e.ex]?.n||e.name||e.ex,area:historyArea(e.ex),metric:historyMetric(e,l),work:trainingWork(e,l.units),top:e.top}));return f;
 }
 function mergePageState(base,local,remote){
   base=base?migrate(copySync(base)):base;local=migrate(copySync(local));remote=remote?migrate(copySync(remote)):remote;
@@ -3848,7 +3898,10 @@ function applyProgression(slot,done,feel,entry={},review=null){
       if(prior?.length>=3&&unit==='reps'&&!cfg.mv&&ex.mode==='L'){
         const metric=historyMetric({...entry,ex:slot.id,sets:done},{units:state.settings.units});
         const low=Math.min(...reps);
-        if(metric&&low+1<=threshold&&levelResults([...prior.slice(-3),{...metric,at:Date.now()}]))
+        const note=metric&&trainingPattern([...prior.slice(-3),{...metric,at:Date.now(),
+          work:trainingWork({...entry,ex:slot.id,sets:done,feel},state.settings.units)}],state.settings.units);
+        if(note?.kind==='building')msg=note.advice+' '+msg;
+        else if(note?.kind==='steady'&&low+1<=threshold)
           msg=`Your best set has held steady for 4 workouts. Try ${low+1} reps on one ${low}-rep set at this weight, then build to ${threshold} on every set.`;
       }
     }
@@ -6525,7 +6578,7 @@ function reviewWeeks(review){
 // Each week compares against completed work before it. In the absence of
 // earlier history, a first measurement sets the baseline and never earns a record.
 function reviewResults(review,week){
-  const wins=[],changes=[],steady=[];
+  const wins=[],changes=[],insights=[];
   for(const s of review.series.values()){
     for(const k of s.kinds.values()){
       let prior=k.before,first,last;
@@ -6537,17 +6590,20 @@ function reviewResults(review,week){
       }
       if(!week&&first&&last.at>first.at)changes.push({name:s.name,prior:first.v,p:last});
     }
-    if(s.recent.at(-1)?.week===week&&stalled(s.id,review))steady.push(s.name);
+    if(week&&s.recent.at(-1)?.week===week&&!activeLadder(s.id,state.moves)){
+      const note=trainingPattern(s.recent,state.settings.units);
+      if(note)insights.push({...note,name:s.name});
+    }
   }
   wins.sort((a,b)=>b.p.at-a.p.at);
   changes.sort((a,b)=>b.p.v/b.prior-a.p.v/a.prior);
-  return {wins,changes,steady};
+  return {wins,changes,insight:insights.sort((a,b)=>b.rank-a.rank)[0]};
 }
-function weeklyAdvice(w,steady){
+function weeklyAdvice(w,insight){
   if(weekNum()>PROGRAM.blockLen)return 'Review the six weeks before starting your next program.';
   if(state.draft)return 'Return to Today to finish your open workout.';
   if(lightOn())return 'Keep your light schedule. Your regular workout order is saved.';
-  if(steady.length)return `${steady[0]} has held steady for four workouts. Check your last sets against your target before changing the load.`;
+  if(insight)return `${insight.name} · ${insight.detail} ${insight.advice}`;
   if(w.credit>=w.goal)return w.n===PROGRAM.blockLen?'You reached your final weekly goal. Your six-week review opens at the end of the week.':'You reached your weekly goal. Keep your usual schedule for next week.';
   const next=tplOf(nextWorkoutKey()).name;
   return isFlex()?`Choose a day for ${next}. Your workout order stays the same.`:
@@ -6567,23 +6623,23 @@ function weeklyCard(){
   if(!state.block)return '';
   const review=trainingReview(),n=weekNum();
   if(!review||n<1)return '';
-  const w=reviewWeeks(review)[Math.min(n,PROGRAM.blockLen)-1],{wins,steady}=reviewResults(review,w.n);
+  const w=reviewWeeks(review)[Math.min(n,PROGRAM.blockLen)-1],{wins,insight}=reviewResults(review,w.n);
   return `<section class="card stack training-week">${weekHeadline(w)}
     ${w.mark||wins.length?`<div class="review-highlight small">${[w.mark,wins.length?wins.length+' personal best'+(wins.length===1?'':'s'):''].filter(Boolean).join(' · ')}</div>`:''}
-    <p class="small">${esc(weeklyAdvice(w,steady))}</p>
+    <p class="small">${esc(weeklyAdvice(w,insight))}</p>
     <div class="row">${weekReviewButton(w.n,'Week '+w.n+' summary')}${n>PROGRAM.blockLen?programReviewButton():w.n>1?weekReviewButton(w.n-1,'Last week'):''}</div></section>`;
 }
 function weekReview(n){
   const review=trainingReview();
   if(!state.block||!review||!Number.isInteger(n)||n<1||n>Math.min(weekNum(),PROGRAM.blockLen))return;
-  const w=reviewWeeks(review)[n-1],{wins,steady}=reviewResults(review,n);
+  const w=reviewWeeks(review)[n-1],{wins,insight}=reviewResults(review,n);
   const sessions=w.sessions+' completed session'+(w.sessions===1?'':'s')+(w.sessions&&!w.unknownSets?' · '+w.sets+' working sets':'');
   const details=w.credit<w.sessions?' Repeat workouts count once toward this week’s goal.':'';
   return modal(`<h2>Week ${n} summary</h2>${weekHeadline(w)}
     <p class="small muted">${sessions}. Only completed workouts count.${details}</p>
     ${w.mark?`<b class="review-highlight small">${w.mark}</b>`:''}
     ${wins.length?`<section><h3>Personal bests</h3>${wins.map(x=>resultRow(x.name,x.p)).join('')}</section>`:''}
-    ${n===weekNum()?`<section><h3>Next step</h3><p class="small">${esc(weeklyAdvice(w,steady))}</p></section>`:''}
+    ${n===weekNum()?`<section><h3>Next step</h3><p class="small">${esc(weeklyAdvice(w,insight))}</p></section>`:''}
     <div class="row review-nav">${n>1?weekReviewButton(n-1,'← Week '+(n-1)):''}${n<Math.min(weekNum(),PROGRAM.blockLen)?weekReviewButton(n+1,'Week '+(n+1)+' →'):''}</div>
     ${weekNum()>PROGRAM.blockLen?programReviewButton():''}
     <button class="btn primary block" data-action="closemodal">Done</button>`);
@@ -8609,9 +8665,14 @@ function ciItems(st,lg){
   const review=reviewFromLogs(L,{units,now,blockLen:0});
   for(const [ex,s] of review.series){
     const last=s.recent.at(-1);
-    if(!levelResults(s.recent,now)||last.at<since||activeLadder(ex,st.moves)||out.some(x=>x.g==='rec'&&x.ex===ex))continue;
-    out.push({g:'look',key:`stall:${last.id}:${ex}`,at:new Date(last.at).toISOString(),t:s.name,
-      d:`${historyMetricLabel(last.kind)} held at ${metricText(last,units)} for 4 workouts. Check how the target feels before changing it.`});
+    const note=trainingPattern(s.recent,units,now);
+    if(!note||last.at<since||activeLadder(ex,st.moves))continue;
+    const recovery=note.kind==='recovery',building=note.kind==='building';
+    if(!recovery&&out.some(x=>x.g==='rec'&&x.ex===ex))continue;
+    const detail=note.detail;
+    const prompt=recovery?'Ask about effort and recovery before changing the target.':
+      building?'More reps across sets with the same best set.':'Check how the target feels before changing it.';
+    out.push({g:building?'well':'look',key:`${building?'volume':recovery?'recovery':'stall'}:${last.id}:${ex}`,at:new Date(last.at).toISOString(),t:s.name,d:detail+' '+prompt});
   }
   const skipped={}; for(const l of recent) for(const n of (Array.isArray(l.removed)?l.removed:[])){ const nm=typeof n==='string'?n:(n&&n.name)||''; if(!nm) continue; (skipped[nm]=skipped[nm]||[]).push(l); }
   for(const [nm,ls] of Object.entries(skipped)) if(ls.length>=2){ const last=ls[ls.length-1]; out.push({g:'look',key:`skip:${last.id}:${slugify(nm)}`,at:last.date,t:nm,d:`Skipped in ${ls.length} workouts`}); }
@@ -9865,10 +9926,10 @@ function dayPreviewText(p){
     ${p.omitted.length?`<div class="small"><b>Left out today</b><ul class="light-list">${p.omitted.map(s=>`<li>${esc(s.name)} <span class="tiny muted">· ${esc(s.why)}</span></li>`).join('')}</ul></div>`:''}`;
 }
 function dayPlaces(){ return [...(state.places?.length?state.places:[curPlace()]),DAY_BODYWEIGHT]; }
-function daySheet(key){
+function daySheet(key,light=false){
   if(coachMode||state.draft||lightOn()||key!==nextWorkoutKey()) return;
   const place=curPlace(), places=dayPlaces();
-  ui.dayAdjust={state,account:AUTH.user?.id,key,light:false};
+  ui.dayAdjust={state,account:AUTH.user?.id,key,light};
   modal(`<h2>Adjust today</h2>
     <p class="small muted" style="margin:0"><b>${esc(tplOf(key).name)}</b> is next in your workout order. Missed days don’t skip a workout. These changes apply to this session only.</p>
     <div class="swap-filters">
@@ -9926,6 +9987,31 @@ function remainingSchedule(){
   const first=keys.indexOf(nextWorkoutKey());
   return dates.slice(past).map((date,i)=>({date,key:keys[(first+i)%keys.length]}));
 }
+function todayInsight(key,slots){
+  const review=trainingReview();
+  let pick;
+  for(const slot of slots){
+    const s=review?.series.get(slot.id);
+    if(!s||slot.limited||slot.placeFrom||slot.cfg.mv||activeLadder(slot.id,state.moves)||!s.recent.every(p=>p.week))continue;
+    const note=trainingPattern(s.recent,state.settings.units);
+    if(!note||note.rank<=(pick?.rank||0))continue;
+    const w=s.recent.at(-1).work;
+    if(note.kind==='steady'&&w&&!w.hard){
+      const t=target(slot),goal=lvl()==='up'?Math.max(t.lo,t.hi-1):t.hi;
+      if(t.sets===w.count&&Math.abs(t.w*(kgU()?1:0.45359237)-w.kg)<=0.02&&w.low>=t.lo&&w.low<goal)
+        note.advice=`Try ${w.low+1} reps on one ${w.low}-rep set at the same weight.`;
+    }
+    pick={...note,name:s.name};
+  }
+  if(!pick)return '';
+  const recovery=pick.kind==='recovery';
+  return `<div class="adapt training-insight" data-pattern="${pick.kind}">
+    <div class="eyebrow">${recovery?'Recovery check':pick.kind==='building'?'More reps':'Next step'}</div>
+    <b>${esc(pick.name)}</b>
+    ${pick.trend?`<div><div class="rep-trend">${esc(pick.trend)}</div><div class="tiny">Total reps · ${esc(pick.basis)}</div></div>`:''}
+    <div class="small">${esc(pick.trend?pick.reason||'':pick.detail)} ${esc(pick.advice)}</div>
+    ${recovery?`<button class="btn sm" data-action="dayadjust" data-key="${esc(key)}" data-light="1" aria-haspopup="dialog">Preview lighter workout</button>`:''}</div>`;
+}
 function recoveryLink(){
   return remainingSchedule()?`<div class="recovery-link small"><b>Missed a day?</b> Your next workout stays in order.
     <button class="btn sm block" data-action="weekoptions" aria-haspopup="dialog">See the rest of this week</button></div>`:'';
@@ -9974,6 +10060,7 @@ function renderToday(){
     <div id="today-exercises" class="today-exercises"${exercisesOpen?'':' hidden'}>${exercisesOpen?renderWorkoutPlan(mainKey,slots,draft):''}</div>
     ${coachMode?`<button class="btn block" data-action="open" data-key="${mainKey}">View workout</button>`:draft?`<button class="btn primary block today-start" data-action="resume">${draft.partialSaved?'Resume remaining sets':'Resume workout'}</button>`:finished?`<button class="btn block today-start" data-action="open" data-key="${mainKey}">View next workout</button>`:`<button class="btn primary block today-start" data-action="fbegin" data-key="${mainKey}">Start workout</button>`}
     ${!draft&&!finished&&!coachMode?`<button class="btn ghost block" data-action="dayadjust" data-key="${mainKey}" aria-haspopup="dialog">Adjust today</button>`:''}
+    ${!draft&&!finished&&!coachMode&&!over&&!restDay&&!LT?todayInsight(mainKey,slots):''}
     ${!draft&&!finished&&!coachMode?recoveryLink():''}
     ${draft&&coachMode?'<p class="tiny muted" style="margin:0">Plan updates wait until this workout is finished or discarded.</p>':''}${!draft&&!finished&&!coachMode?'<button class="linkbtn plan-textbtn go-light-link" style="align-self:center" data-action="ltopen">Not feeling 100%? Go light for a while</button>':''}</section>`;
   h+=coachUpdateCard()+cmCoachCard(true);
@@ -12135,7 +12222,7 @@ document.addEventListener('click', async e=>{
     case 'todayexercises': { const open=ui.todayExercises!==b.dataset.key;ui.todayExercises=open?b.dataset.key:null;render();document.querySelector('.today-exercises-toggle')?.focus({preventScroll:true});break; }
     case 'weekoptions': recoverySheet(); break;
     case 'recoveryadjust': if(remainingSchedule())daySheet(nextWorkoutKey()); break;
-    case 'dayadjust': daySheet(b.dataset.key); break;
+    case 'dayadjust': daySheet(b.dataset.key,b.dataset.light==='1'); break;
     case 'daypace': if(ui.dayAdjust){ ui.dayAdjust.light=b.dataset.v==='light'; updateDaySheet(); } break;
     case 'daystart': if(b.isConnected) updateDaySheet(true); break;
     case 'prepedit': prepEditSheet(b.dataset.key,b.dataset.id);break;
