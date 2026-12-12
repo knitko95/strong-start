@@ -919,7 +919,12 @@ html{scroll-padding-bottom:calc(var(--nav-height) + 12px)}
 :where(input,select,textarea,button,summary){scroll-margin-block:8px}
 @media(pointer:coarse){input.in,select.in,textarea.in{font-size:max(16px,var(--text-md))}}
 @media(max-height:740px){
- .demo-first .exercise-hero .eg-inline:not(.expanded) .pose-stage{height:clamp(112px,calc(100svh - 495px),220px)}
+ /* Reserve the same space before the manifest, during loading and during playback.
+    The attached player overlaps the heading by 36px. Expanded demos keep their full height. */
+ .demo-first .exercise-hero{--compact-demo:clamp(112px,calc(100svh - 495px),220px)}
+ .demo-first .exercise-hero:not(.has-demo):has(.workout-demo:empty:not([hidden])){min-height:calc(var(--compact-demo) - 36px)}
+ .demo-first .exercise-hero .eg-inline:not(.expanded):not([data-guide-status]){min-height:var(--compact-demo)}
+ .demo-first .exercise-hero .eg-inline:not(.expanded) :is(.pose-stage,.ss-stage,model-viewer){height:var(--compact-demo)}
  .demo-first .ahead{margin:6px 2px}
  .demo-first .acard{padding:12px;gap:8px}
  .demo-first .acard>.ffoot{margin-top:0}
@@ -1130,6 +1135,14 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.46.1",
+    "date": "2026-12-12",
+    "title": "Keep set controls steady while demos load",
+    "notes": [
+      "On shorter phones, Log set and Save changes stay in place as the exercise demo opens. You can still expand it."
+    ]
+  },
   {
     "version": "0.46.0",
     "date": "2026-12-12",

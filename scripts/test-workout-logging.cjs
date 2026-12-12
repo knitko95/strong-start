@@ -82,7 +82,27 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     assert.match(await page.locator('.acard').innerText(),/Last time.*15 lb.*9 reps/);
     assert.equal(await byAction('fdone').innerText(),'Log set');
     assert.equal(await byAction('fhard').count(),0);
-    await page.waitForTimeout(500);
+    await page.locator('.eg-inline[data-guide-status="ready"]').waitFor();
+    await checkLayout();
+    // Measure the same set during manifest lookup, player startup and playback.
+    // A cached demo may otherwise skip both loading states on a fast machine.
+    const positions=await page.evaluate(()=>{
+      const hero=document.querySelector('.exercise-hero'), copy=hero.cloneNode(true);
+      const card=copy.querySelector('.eg-inline'),mount=copy.querySelector('.workout-demo');
+      const top=()=>document.querySelector('[data-action=fdone]').getBoundingClientRect().top;
+      const ready=top();
+      hero.before(copy); hero.hidden=true;
+      card.removeAttribute('data-guide-status');card.querySelector('.eg-view').replaceChildren();
+      const loading=top();
+      mount.replaceChildren();copy.classList.remove('has-demo');const lookup=top();
+      copy.remove();hero.hidden=false;
+      return {ready,loading,lookup};
+    });
+    assert.equal(positions.loading,positions.ready,'demo startup shifted Log set');
+    assert.equal(positions.lookup,positions.ready,'manifest lookup shifted Log set');
+    await page.getByRole('button',{name:'Expand demonstration'}).click();
+    assert.ok(await page.locator('.eg-inline.expanded').evaluate(el=>el.getBoundingClientRect().height>=400));
+    await page.getByRole('button',{name:'Collapse demonstration'}).click();
     await checkLayout();
     await tap('fdone');
     assert.equal((await row(a,0)).hard,undefined);
