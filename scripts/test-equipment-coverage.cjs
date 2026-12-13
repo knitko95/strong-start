@@ -1,5 +1,5 @@
 // Run with node scripts/test-equipment-coverage.cjs [--source | --dist | https://dev.strongstart.app/]
-// Synthetic setup practice. Block service workers, API requests and third-party assets.
+// Synthetic local setup. Block service workers, API requests and third-party assets.
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'), path=require('node:path'), fs=require('node:fs');
 const arg=process.argv[2]||'--source', hosted=['https://dev.strongstart.app/','http://127.0.0.1:8731/'].includes(arg);
@@ -25,10 +25,11 @@ async function run(){
       });
       page.setDefaultTimeout(6500);
       const ready=async()=>{
-        await page.waitForFunction(()=>typeof state==='object'&&state&&AUTH.ready);
-        assert.ok(await page.evaluate(()=>APP_ENV==='development'&&SETUP_PRACTICE&&!AUTH.user&&!sb));
+        await page.waitForFunction(()=>typeof state==='object'&&state&&document.querySelector("#app h1"));
+        assert.ok(await page.evaluate(()=>APP_ENV==='development'&&localOnly()&&!AUTH.user&&!sb));
       };
-      await page.goto(origin+'/?practice');
+      await page.addInitScript(()=>localStorage.setItem('dev_strongstart_local_only','1'));
+      await page.goto(origin+'/');
       await ready();
       const button=(name,v)=>page.locator('[data-action="'+name+'"]'+(v?'[data-v="'+v+'"]':''));
       const click=(name,v)=>button(name,v).first().click();
@@ -86,7 +87,7 @@ async function run(){
         state.block.bal.fresh=0;render();
       });
       assert.match(await gaps.innerText(),/back/i);
-      await click('editeq','home');await page.click('[data-action="seteq"][data-k="bd"]');await click('eqdone');
+      await click('editeq','home');await page.click('[data-action="seteq"][data-k="bd"]');await button('eqdone').last().click();
       await page.waitForFunction(()=>ui.tab==='plan');
       assert.ok(await page.evaluate(()=>balWeek(Object.fromEntries(weekKeys().map(k=>[k,sessionSlots(k)]))).back>0));
       assert.doesNotMatch(await gaps.count()?await gaps.innerText():'',/\bback\b/i);
@@ -110,7 +111,7 @@ async function run(){
         coachMode=null;
         return !renderPlan().includes('data-action="swap" data-pk="mv.push"');
       }));
-      await click('editeq','home');await page.click('[data-action="seteq"][data-k="bn"]');await click('eqdone');
+      await click('editeq','home');await page.click('[data-action="seteq"][data-k="bn"]');await button('eqdone').last().click();
       await page.evaluate(()=>{closeModal();ui.mvKey='push';ui.tab='move';render();});
       await click('mvup');
       assert.ok((await week()).includes('bench-push-up'));

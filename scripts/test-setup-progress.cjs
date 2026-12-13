@@ -1,13 +1,13 @@
 // Quick setup, legacy goal step, activity time, progress links and indexed history Synthetic data only.
 // node scripts/test-setup-progress.cjs [http://127.0.0.1:8731/ | https://dev.strongstart.app/]
-const {chromium}=require('playwright'), assert=require('node:assert/strict');
+const {chromium,webkit}=require('playwright'), assert=require('node:assert/strict');
 const path=require('node:path'), fs=require('node:fs');
 const root=path.resolve(__dirname,'..'), url=new URL(process.argv[2]||'http://127.0.0.1:8731/');
 assert.ok(['127.0.0.1','localhost'].includes(url.hostname)||url.origin==='https://dev.strongstart.app');
 const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
 
 (async()=>{
-  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||(fs.existsSync(chrome)?chrome:undefined)});
+  const browser=process.env.SETUP_WEBKIT==="1"?await webkit.launch():await chromium.launch({executablePath:process.env.CHROME_PATH||(fs.existsSync(chrome)?chrome:undefined)});
   try{
     const page=await browser.newPage({viewport:{width:320,height:568},serviceWorkers:'block',reducedMotion:'reduce'}), errors=[];
     page.setDefaultTimeout(16000);
@@ -15,7 +15,7 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     page.on('console',m=>{if(m.type()==='error') errors.push(m.text());});
     await page.route('**/*',route=>{
       const req=route.request(), u=new URL(req.url());
-      if(u.origin!==url.origin||req.method()!=='GET'||u.pathname.startsWith('/api/')) return route.fulfill({status:200,body:''});
+      if(u.origin!==url.origin||req.method()!=='GET'||u.pathname.startsWith('/api/')) return route.fulfill({status:200,contentType:req.resourceType()==='stylesheet'?'text/css':'text/javascript',body:''});
       if(process.argv[2]) return route.continue();
       const file=path.join(root,u.pathname==='/'?'index.html':u.pathname);
       return file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.fulfill({status:404,body:''});
@@ -28,22 +28,26 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     const act=(k,v)=>page.locator('[data-action="'+k+'"]'+(v?'[data-v="'+v+'"]':'')).first();
     const tap=(...args)=>act(...args).click();
     await page.evaluate(()=>{closeModal();sb=null;AUTH.ready=true;AUTH.user=null;CLOUD.ok=false;ui.qsLater=true;lsSet(LOCAL_ONLY_KEY,'1');state=defaults();logs=[];render();});
-    const next=()=>tap('sunext');
+    // Next checks paged history asynchronously. Wait for the expected screen before inspecting controls.
+    const next=async step=>{
+      await tap('sunext');
+      await page.waitForFunction(expected=>state.setup?.step===expected,step);
+    };
     assert.match(await page.locator('#app').innerText(),/Step 1 of 8/i);
-    await next();await tap('sugoal','muscle');await next();
-    await tap('suplace','gym');await next();
+    await next('goal');await tap('sugoal','muscle');await next('places');
+    await tap('suplace','gym');await next('equip');
     assert(await page.locator('.setup-equipment summary').count()>1);
     assert(await act('sunext').isDisabled());
     await page.locator('.setup-equipment summary').first().click();
     assert(await page.locator('.setup-equipment details[open] p').isVisible());
     await tap('sueqconfirm');
     assert.equal(await page.evaluate(()=>document.activeElement.dataset.action),'sunext');
-    await next();
-    await tap('sulevel','start');await tap('suquickcomfort','learning');await next();
+    await next('experience');
+    await tap('sulevel','start');await tap('suquickcomfort','learning');await next('pain');
     assert.equal(await act('sunext').isDisabled(),true);
-    await tap('supain','none');await next();
+    await tap('supain','none');await next('schedule');
     assert.equal(await page.evaluate(()=>state.setup.step),'schedule');
-    await next();await fits();
+    await next('week1');await fits();
     assert.match(await page.locator('#app').innerText(),/Step 8 of 8/i);
     assert.equal(await page.locator('.wday:visible').count(),0);
     await page.locator('.ob details summary').first().click();

@@ -1,4 +1,4 @@
-// Synthetic practice profile, ephemeral Chrome, no sign-in, API calls or external assets.
+// Synthetic local profile, ephemeral Chrome, no sign-in, API calls or external assets.
 // node scripts/test-draft-identity.cjs [--source | https://dev.strongstart.app/]
 // Default is the isolated dist build. CHROME_PATH overrides the browser executable.
 const assert = require('node:assert/strict');
@@ -30,14 +30,15 @@ async function run() {
         ? route.fulfill({ path:file }) : route.fulfill({ status:404, body:'' });
     });
     const ready = async () => {
-      await page.waitForFunction(() => typeof state === 'object' && state && AUTH.ready);
-      assert.ok(await page.evaluate(() => APP_ENV === 'development' && SETUP_PRACTICE && !AUTH.user && !sb));
+      await page.waitForFunction(() => typeof state === 'object' && state && document.querySelector("#app h1"));
+      assert.ok(await page.evaluate(() => APP_ENV === 'development' && localOnly() && !AUTH.user && !sb));
       await page.evaluate(()=>{
         let seed=41729;
         Math.random=()=>((seed=(seed*16807)%2147483647)/2147483647);
       });
     };
-    await page.goto(origin + '/?practice');
+    await page.addInitScript(()=>localStorage.setItem('dev_strongstart_local_only','1'));
+    await page.goto(origin + '/');
     await ready();
     await page.evaluate(() => {
       closeModal();
