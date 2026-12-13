@@ -47,7 +47,17 @@ async function run(){
     });
     const before=await plan();
     assert.ok(await checkWidth());
+    await page.setViewportSize({width:320,height:568});
+    const reachable=action=>page.locator('[data-action="'+action+'"]').first().evaluate(b=>{
+      const r=b.getBoundingClientRect();
+      return r.top>=0&&r.bottom<=innerHeight&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+    });
+    assert(await reachable('fbegin'),'Start visible above the tabs');
     await click('dayadjust');
+    assert(await reachable('daystart'),'Adjusted workout action in view');
+    await page.locator('.day-scroll').evaluate(el=>el.scrollTop=el.scrollHeight);
+    assert(await reachable('daystart'),'Action remains visible after scrolling');
+    await page.setViewportSize({width:320,height:660});
     await page.selectOption('#day-time','10');
     assert.ok(await page.locator('[data-action="daystart"]').isDisabled());
     assert.match(await page.locator('#day-result').innerText(),/too short/);

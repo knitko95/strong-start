@@ -70,7 +70,7 @@ async function seed(page,screen,theme='light'){
      await seed(page,screen,theme);
      assert.equal(await page.evaluate(()=>navigator.onLine),true);
      assert.equal(await page.locator('#offline-notice').isVisible(),false,'online notice stays hidden on '+screen);
-     assert.equal(await page.locator(screen==='preview'?'#app>.focus>section.workout-preview-card':'#app>.focus>section.card.acard').count(),1,'one main card on '+screen);
+     assert.equal(await page.locator(screen==='preview'?'#app>.focus>section.workout-preview-card':'#app>.focus>section.card.acard, #app>.focus>.stage-body>section.card.acard').count(),1,'one main card on '+screen);
      const measure=await page.evaluate(()=>{
       const focus=document.querySelector('.focus'),footer=focus.querySelector('.ffoot'),main=document.getElementById('app'),wrap=main.parentElement;
       const r=focus.getBoundingClientRect(),foot=footer?.getBoundingClientRect();
@@ -80,6 +80,12 @@ async function seed(page,screen,theme='light'){
       return {width:innerWidth,height:innerHeight,bottom:r.bottom,footerBottom:foot?.bottom,footerTop:foot?.top,needed,available,pageWidth:document.documentElement.scrollWidth,scroll:document.documentElement.scrollHeight};
      });
      results.push({screen,safe,theme,...measure});
+     if(['ready','warm','cool','reps','pair-intro'].includes(screen)&&height>=568){
+      assert(await page.locator('.focus .ffoot .fbig').first().evaluate(b=>{
+       const r=b.getBoundingClientRect();
+       return r.top>=0&&r.bottom<=innerHeight&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+      }),screen+' primary action stays reachable before scrolling');
+     }
      assert(measure.pageWidth<=width,`horizontal fit: ${screen}/${width}/${safe}`);
      if(!process.env.WORKOUT_LAYOUT_AUDIT&&measure.needed<=measure.available+1&&measure.footerBottom){
       assert(measure.footerBottom<=height-safe-24+1,`footer within safe viewport: ${screen}/${width}/${safe}: ${JSON.stringify(measure)}`);

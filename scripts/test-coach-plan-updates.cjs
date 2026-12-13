@@ -47,6 +47,26 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     assert.equal(first.days,undefined);
     assert.deepEqual(first.update.sched,{mins:75});
     assert.deepEqual(Object.keys(first.update).sort(),['note','sched','t','v']);
+    // A row press should expand, even when its title is short enough to place Rename in the center.
+    for(const name of ['Upper','Upper body strength and mobility']){
+      await page.evaluate(name=>{
+        openFixture();state.names={fullA:name};coachMode.base=structuredClone(state);
+        coachMode.edit={undo:[],redo:[],last:null,on:true};ui.open={};render();window.scrollTo(0,0);
+      },name);
+      const row=page.locator('.coach-wrow').first();
+      await row.locator('.coach-whead').click();
+      assert.equal(await row.locator('.coach-wname').getAttribute('aria-expanded'),'true');
+      assert.equal(await page.locator('#modal .sheet').count(),0);
+      await row.locator('.coach-chev').click();
+      assert.equal(await row.locator('.coach-wname').getAttribute('aria-expanded'),'false');
+      await row.locator('.coach-wname').click();
+      assert.equal(await row.locator('.coach-wname').getAttribute('aria-expanded'),'true');
+      await row.locator('[data-action="coachrename"]').click();
+      assert.match(await page.locator('#modal h2').innerText(),/Rename workout/);
+      await page.locator('#modal .sheet-close').click();
+      await page.locator('#modal .sheet').waitFor({state:'detached'});
+    }
+    await page.evaluate(()=>openFixture());
     // Test independent edits too. Discard must restore absent fields, metadata
     // and existing nested values without leaking them into an unrelated send.
     const leaked=await page.evaluate(()=>{

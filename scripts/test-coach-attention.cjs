@@ -58,7 +58,7 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
           if(control.wait)await control.wait;
           return control.fail?{error:{message:'Unavailable'}}:{data:flags};
         }
-        if(name==='coach_private'&&p.p_action==='get')return {data:{checkin:{marks:saved}}};
+        if(name==='coach_private'&&p.p_action==='get')return {data:{checkin:{marks:p.p_member==='6'?{other:{s:'saved',note:'Casey only'}}:saved}}};
         throw Error('unexpected request '+name);
       },from:name=>{
         calls.push(name);
@@ -85,6 +85,19 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     const sheet=await page.locator('.ci-sheet').innerText();
     assert.match(sheet,/Check form/);assert.match(sheet,/80 lb/);assert.doesNotMatch(sheet,/110 lb|160 lb|best yet/);
     assert.deepEqual(await page.evaluate(()=>ciWindow(checkLogs).map(l=>l.id)),['prior','now']);
+    const fullButton=page.locator('.ci-sheet [data-action="cifull"]');
+    assert((await fullButton.boundingBox()).y<500,'Review before bulk acknowledgment');
+    await page.setViewportSize({width:1280,height:800});
+    const switcher=page.locator('.ci-members');
+    await switcher.locator('[data-id="6"]').click();
+    await switcher.locator('[data-id="6"][aria-current]').waitFor();
+    assert.match(await page.locator('.ci-sheet').innerText(),/Casey only/);
+    assert.doesNotMatch(await page.locator('.ci-sheet').innerText(),/Check form/);
+    assert.equal(await switcher.locator('[data-id="4"],[data-id="5"]').count(),0);
+    await switcher.locator('[data-id="1"]').click();
+    await switcher.locator('[data-id="1"][aria-current]').waitFor();
+    assert.doesNotMatch(await page.locator('.ci-sheet').innerText(),/Casey only/);
+    await page.setViewportSize({width:320,height:568});
     const cheer=page.locator('.ci-sheet [data-action="cicheer"]').first();
     await cheer.click();
     const box=page.locator('#cm-text');

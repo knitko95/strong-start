@@ -1212,6 +1212,66 @@ body.dragging-plan{cursor:grabbing}
 /* Owner request: Exercise library title stays upright and bold. */
 .px-row{border-top:1px solid var(--line)}.px-row:first-child{border-top:0}.px-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 0;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.px-head .coach-split{flex:0 0 auto;white-space:nowrap}.px-val{flex:1 1 auto;min-width:0;text-align:right;font-weight:400}.px-body{padding:0 0 16px;gap:10px}.plan-split-line{border-top:1px solid var(--line);padding-top:12px}.plan-light-top{border:1.5px solid var(--accent);padding:14px 18px}.plan-faq{display:flex;flex-direction:column;gap:0}.plan-q{border-top:1px solid var(--line);padding:12px 0}.plan-q:first-child{border-top:0}.plan-q>summary{font-weight:600;cursor:pointer}
 .light-date{display:flex;align-items:center;justify-content:center;width:100%;max-width:100%;box-sizing:border-box;-webkit-appearance:none;appearance:none;text-align:center;height:56px;min-height:56px;padding:0 16px;line-height:56px}.light-date::-webkit-date-and-time-value{text-align:center;margin:0;line-height:normal;min-height:0}.light-date::-webkit-datetime-edit{padding:0;display:flex;justify-content:center}.light-list{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:10px}.light-list li b{display:block;font-weight:600}.light-banner{border:1.5px solid var(--accent)}#app .btn.primary.rest-start{background:#5f7f72;border-color:#5f7f72;box-shadow:none}
+/* Keep the main controls reachable as content grows on smaller phones. */
+@media(max-height:740px){
+  main:has(.today-start.primary)>.today-progress{order:1;padding:12px}
+  .today-workout:has(.today-start.primary)~*{order:2}
+  .today-progress .rings{grid-template-columns:80px minmax(0,1fr);gap:14px}
+  .today-progress .rings svg{width:80px;height:80px}
+  .today-workout:has(.today-start.primary){padding:14px;gap:6px}
+  .today-workout:has(.today-start.primary) .today-start{order:-1}
+  .today-workout:has(.today-start.primary) .today-head{order:-3}
+  .today-workout:has(.today-start.primary) .today-workout-summary{order:-2}
+  .today-workout-summary{grid-template-columns:minmax(0,1fr) 80px}
+  .today-muscle-preview{width:80px;min-height:80px;gap:0}
+  .today-muscle-preview svg{width:40px;height:80px}
+  .today-workout-copy{gap:4px}
+}
+body.in-focus:has(#app>.pair-intro,#app>.grouped-guide){height:100dvh}
+body.in-focus:has(#app>.pair-intro,#app>.grouped-guide)>#app-shell,
+#app:has(>.pair-intro,>.grouped-guide){min-height:0}
+.focus>.stage-body{min-height:0;overflow-y:auto;scroll-padding-block:8px;padding:0;background:transparent;border-radius:0;gap:10px}
+.stage-body>*{flex-shrink:0}
+.focus .stage-body .stage-details{gap:12px;padding:16px}
+.stage-body .exercise-hero.has-demo{margin-top:-16px}
+:is(.pair-intro,.grouped-guide)>:not(.stage-body){flex-shrink:0}
+.pair-intro .afoot .fbig{white-space:normal;overflow-wrap:anywhere;height:auto;padding:10px}
+@media(max-height:740px){
+  .focus:is(.pair-intro,.grouped-guide){gap:8px}
+  .focus>.stage-body{gap:6px}
+  .focus .stage-body .stage-details{padding:10px 12px;gap:8px}
+  .stage-body .exercise-hero.has-demo{margin-top:-6px}
+  .focus:is(.pair-intro,.grouped-guide) .ahead{margin:0;gap:2px}
+  .focus:is(.pair-intro,.grouped-guide) .ffoot{padding-top:0;margin-top:0}
+  .grouped-guide .atimer .gringw{width:110px;height:110px}
+  .grouped-guide .atimer .gclock{font-size:30px}
+  .grouped-guide .exercise-hero{--compact-demo:80px;margin:0}
+}
+.day-sheet.sheet{overflow:hidden}
+.day-sheet .day-scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:8px}
+.day-actions{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:12px}
+.day-actions button{flex:1;min-width:0;white-space:normal}
+.setup-equipment details{border-top:1px solid var(--line)}
+.setup-equipment summary{cursor:pointer;min-height:44px;align-content:center;font-weight:600}
+.setup-equipment p{margin:0 0 12px}
+.coach-wrow>.coach-ren{display:block;margin-left:auto;min-height:44px;padding-inline:10px}
+.coach-wrow:has(>.coach-ren)>.coach-whead{padding-bottom:0}
+.coach-wname,.coach-whead .coach-chev{min-height:44px}
+.coach-whead .coach-chev{min-width:44px}
+.coach-wtitle>.coach-wname{display:inline-block;max-width:100%;overflow-wrap:anywhere}
+.team-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.team-queue:empty,.ci-members{display:none}
+@media(min-width:960px){
+  #app-shell:has(.team-grid){max-width:1120px}
+  .team-grid:has(.team-queue:not(:empty)){grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:24px;align-items:start}
+  .team-queue{position:sticky;top:76px;max-height:calc(100dvh - 190px);overflow:auto}
+  .ci-sheet:has(.ci-members){display:grid;grid-template-columns:260px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);width:94%;max-width:1000px;overflow:hidden}
+  .ci-sheet:has(.ci-members)>:first-child{grid-column:1/-1}
+  .ci-members{display:flex;flex-direction:column;gap:8px;overflow:auto;padding-right:12px;border-right:1px solid var(--line)}
+  .ci-members .btn{flex-shrink:0;justify-content:flex-start;text-align:left;white-space:normal;overflow-wrap:anywhere}
+  .ci-members [aria-current]{background:var(--accent-soft);color:var(--ink);opacity:1}
+  .ci-members+.ci-review{overflow:auto;padding-inline:6px;min-width:0}
+}
 </style>
 </head>
 <body>
@@ -1235,6 +1295,16 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.51.0",
+    "date": "2026-12-12",
+    "title": "Easier workout controls and coach reviews",
+    "notes": [
+      "Start, resume and move between workout stages more easily on short screens.",
+      "Review equipment by group, see matching Library counts and open the week from Progress.",
+      "Review check-ins before clearing them and switch members in the wide-screen coach view."
+    ]
+  },
   {
     "version": "0.50.0",
     "date": "2026-12-12",
@@ -5120,7 +5190,8 @@ function renderPeople(){
   const tabs=selected?`<section class="card stack"><div class="row between"><b>${orgRole(selected)}${selected.is_admin?' · Admin':''}</b>${orgAdmin()?`<button class="btn sm" data-action="orgedit" data-id="${esc(selected.id)}">Edit access</button>`:''}</div><p class="small muted">Reports to ${esc(orgCoachName(selected.reports_to))}. This staff view does not share their personal training.</p></section>`:`<section class="card stack" style="gap:10px"><p class="small muted">${esc(orgScope())}</p><div class="tabs2" role="tablist" aria-label="Organization">${orgTabButton('members','Members')}${ORG.data.self.role==='lead'||orgAdmin()?orgTabButton('coaches','Coaches'):''}${orgAdmin()?orgTabButton('activity','Activity'):''}</div><div class="row"><button class="btn sm" data-action="orginvites">${ORG.invites?'Hide invites':'Invites'}</button>${orgAdmin()?'<button class="btn sm primary" data-action="orgadd">Add coach</button>':''}</div></section>`;
   if(ORG.tab==='coaches'&&!selected)return header+tabs+orgCoachCards();
   if(ORG.tab==='activity'&&orgAdmin())return header+tabs+orgActivity();
-  return header+tabs+`${attentionCard(coached,P)}${inboxCards()}${ORG.invites?invitesCard():''}
+  return header+tabs+`<div class="team-grid"><div class="team-queue stack">${attentionCard(coached,P)}${inboxCards()}${ORG.invites?invitesCard():''}</div>
+  <div class="team-roster stack">
   ${!P.loading&&!active.length?`<section class="card"><p class="small muted" style="margin:0">No members yet. Open Invites to send someone a link. Coaches are listed separately from members.</p></section>`:''}
   ${coached.map(personCard).join('')}
   ${selfCoached.length?`<section class="stack" style="gap:4px"><h3>Without a coach (${selfCoached.length})</h3><p class="small muted" style="margin:0">They removed their coach and coach themselves. Only organization admins see them here.</p></section>${selfCoached.map(personCard).join('')}`:''}
@@ -5128,7 +5199,7 @@ function renderPeople(){
     <button class="row" data-action="acctoffshow" style="justify-content:space-between;flex-wrap:nowrap;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;width:100%" aria-expanded="${ui.showOff?'true':'false'}"><div><b>Disabled (${off.length})</b><div class="tiny muted">Hidden and can’t use the app. Everything is kept.</div></div><span aria-hidden="true">${ui.showOff?'▾':'▸'}</span></button>
     ${ui.showOff?off.map(p=>`<div class="stack" style="gap:6px;border-top:1px solid var(--line);padding-top:10px"><div style="min-width:0"><b class="small">${esc(p.name||p.email||'Person')}</b><div class="tiny muted" style="overflow:hidden;text-overflow:ellipsis">${esc(p.email||'')} · disabled ${shortDate(p.disabled_at)} · ${p.workouts_total} workouts</div></div>
       <div class="row" style="gap:8px"><button class="btn sm" data-action="acctenable" data-id="${esc(p.id)}">Turn back on</button><button class="btn sm ghost" data-action="acctdelete" data-id="${esc(p.id)}">Delete…</button></div></div>`).join(''):''}
-  </section>`:''}`;
+  </section>`:''}</div></div>`;
 }
 /* Organization admin: disable or delete eligible organization members. */
 const acctPerson=id=>((ui.people&&ui.people.list)||[]).find(p=>p.id===id);
@@ -6251,9 +6322,10 @@ function renderCoachPlan(){
   keys.forEach((k,j)=>{
     const t=tplOf(k), ss=sessions[k], id='plan-'+k, open=!!ui.open?.[id], renamed=t.name!==tplDefaultName(k);
     h+=`<div class="coach-wrow${!edit&&k===next?' coach-next':''}"${edit?` data-drag="w" data-k="${k}"`:''}><div class="coach-whead" data-action="sectoggle" data-v="${id}">${edit?gripBtn('w','Move '+t.name):''}<span class="plan-number" aria-hidden="true">${j+1}</span>
-      <div class="coach-wlabel"><div class="coach-wtitle"><button class="sec-t coach-wname" data-action="sectoggle" data-v="${id}" aria-expanded="${open}">${esc(t.name)}</button>${edit?`<button class="linkbtn plan-textbtn coach-ren" data-action="coachrename" data-k="${k}">Rename</button>`:(k===next?'<span class="chip acc">Up next</span>':'')}${renamed?'<span class="coach-renamed">Renamed</span>':''}</div>
+      <div class="coach-wlabel"><div class="coach-wtitle"><button class="sec-t coach-wname" data-action="sectoggle" data-v="${id}" aria-expanded="${open}">${esc(t.name)}</button>${edit?'':(k===next?'<span class="chip acc">Up next</span>':'')}${renamed?'<span class="coach-renamed">Renamed</span>':''}</div>
         <span class="tiny muted">${esc(t.focus)} · ${lenText(k)}</span></div>
       <button class="coach-chev" data-action="sectoggle" data-v="${id}" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} ${esc(t.name)} exercises"><span class="prof-chev" aria-hidden="true"></span></button></div>
+      ${edit?`<button class="linkbtn plan-textbtn coach-ren" data-action="coachrename" data-k="${k}" aria-label="Rename ${esc(t.name)}">Rename</button>`:''}
       ${open?`<div class="stack sec-body">${renderPlanExercises(ss,false,{edit,key:k})}</div>`:''}</div>`;
   });
   h+='</div></section>';
@@ -6361,11 +6433,12 @@ function renderLibrary(){
     if(F.body==='hips')return EXM[e.id].p.includes('hip_flexors')&&libMatch(e,{...F,body:''});
     return libMatch(e,F);
   };
-  const hidden = LIB.filter(e=>!available(e)).length + PREP_LIB.filter(m=>!prepAvailable(m)).length;
-  const gym = LIB.length + PREP_LIB.length - hidden;
-  const list = LIB.filter(e=>(ui.libShowAll||available(e)) && (!ui.libEasy||libLevelOk(e)) && strengthOk(e));
+  const matches=LIB.filter(e=>(!ui.libEasy||libLevelOk(e))&&strengthOk(e));
+  const list=matches.filter(e=>ui.libShowAll||available(e));
   const typeOrder=Object.keys(PREP_TYPE);
-  const prep = PREP_LIB.filter(m=>!EX[m.id.replace(/^prep-/,'')] && (ui.libShowAll||prepAvailable(m)) && prepMatch(m,F)).sort((a,b)=>typeOrder.indexOf(a.type)-typeOrder.indexOf(b.type)||a.t.localeCompare(b.t));
+  const prepMatches=PREP_LIB.filter(m=>!EX[m.id.replace(/^prep-/,'')]&&prepMatch(m,F));
+  const hidden=matches.filter(e=>!available(e)).length+prepMatches.filter(m=>!prepAvailable(m)).length;
+  const prep=prepMatches.filter(m=>ui.libShowAll||prepAvailable(m)).sort((a,b)=>typeOrder.indexOf(a.type)-typeOrder.indexOf(b.type)||a.t.localeCompare(b.t));
   const bodyOpts=Object.entries(LIB_BODY_ALL).map(([k,v])=>[k,v[0]]);
   const sel=(id,label,all,inner,v)=>`<select id="${id}" aria-label="${label}"${id==='libmove'?' style="grid-column:1/-1"':''}><option value="">${all}</option>${inner}</select>`;
   const filters=`<input class="search" id="libq" type="search" placeholder="Search exercises or muscles" value="${esc(F.q||'')}" aria-label="Search">
@@ -6378,13 +6451,13 @@ function renderLibrary(){
     ...list.map(e=>row(available(e)?'':' style="opacity:.5"',musThumb(e.id,false),`${painWarningBubble(e)}<span>${esc(e.n)}</span>${hiddenFor(e.id).length?' <span class="hm-chip">Hidden</span>':''}`,`data-action="exinfo" data-id="${e.id}" aria-label="How to do ${esc(e.n)}${painConflicts(e).length?esc('. Caution: may aggravate your '+painAreas(painConflicts(e))):''}"`)),
     ...prep.map(m=>row(prepAvailable(m)?'':' style="opacity:.5"',prepThumb(m),`<span>${esc(m.t)}</span>${hiddenFor(null,m.t).length?' <span class="hm-chip">Hidden</span>':''}`,`data-action="preplibinfo" data-id="${m.id}" aria-label="How to do ${esc(m.t)}"`))
   ];
-  return `<section class="stack"><div style="margin-bottom:4px"><div class="eyebrow">${gym} exercises for your gym · ${LIB.filter(allowed).length+PREP_LIB.length} fit your level</div><h1 class="library-title">Exercise library</h1></div>
+  return `<section class="stack"><div style="margin-bottom:4px"><div class="eyebrow">${ui.libShowAll?'All equipment':'Your equipment'} · ${ui.libEasy?'Your level':'All levels'}</div><h1 class="library-title">Exercise library</h1></div>
     <div class="filters">
       ${filters}
     </div>
     <label class="toggle" for="libeasy" style="border:0;padding:0"><span class="small"><b>Only moves that fit your level</b></span><input type="checkbox" id="libeasy" ${ui.libEasy?'checked':''}></label></section>
     <section class="card"><div class="small muted" style="margin-bottom:6px"><span class="num">${rows.length}</span> shown${hidden?` · <button class="linkbtn" data-action="libshowall">${ui.libShowAll?'Hide':'Show'} ${hidden} for equipment you don't have</button>`:''}</div>
-    <div>${rows.join('')||'<p class="muted">Nothing matches. Clear a filter.</p>'}</div></section>`;
+    <div>${rows.join('')||'<p class="muted">Nothing matches these filters.</p><button class="btn block" data-action="libclear">Clear filters</button>'}</div></section>`;
 }
 
 function e1rm(w,r){ return w*(1+r/30); }
@@ -6534,6 +6607,7 @@ function historyProgressCard(groups){
   return `<section class="card stack progress-card" aria-label="Your exercise progress">
     ${historySwitch([['overall','Overall'],['upper','Upper body'],['lower','Lower body']],area,'histarea','Progress area')}
     ${historyTrendPanel(groups,area,p)}
+    ${state.block&&weekNum()>=1&&weekNum()<=PROGRAM.blockLen&&trainingReview()?weekReviewButton(weekNum(),'View week '+weekNum()+' summary'):''}
     ${historyRecentChanges(groups,area)}
     <details class="history-breakdown"><summary>${p.score==null?'How your score works':'Exercises behind this score'}</summary>
       <p class="small muted">Each exercise counts equally after four comparable workouts. Your first two results set a baseline of 100. We compare that with the middle value of your latest three. A score of 110 means you’re 10% above your baseline.</p>
@@ -6855,6 +6929,13 @@ function editSheet(fromSettings){ const a=fromSettings?prefillSetup():state.setu
   modal(`<div><div class="eyebrow">Change something</div><h2>What do you want to change?</h2><div class="small muted">Only that part changes. Everything else stays.</div></div>
     ${EDIT_PARTS.map(([k,n,v])=>`<button class="opt" data-action="suedit" data-v="${k}"><span style="flex:1;text-align:left"><b>${n}</b><span class="d">${esc(v(a))}</span></span><span class="muted">›</span></button>`).join('')}
     <button class="btn ghost" data-action="closemodal">Close</button>`); }
+function setupEquipmentReview(eq){
+  if(!eq.length)return '<p class="small">Bodyweight only. No equipment selected.</p>';
+  return `<div class="setup-equipment">${EQ_GROUPS.map(([name,items])=>{
+    const chosen=items.filter(([id])=>eq.includes(id));
+    return chosen.length?`<details><summary>${esc(name)} · ${chosen.length}</summary><p class="small">${chosen.map(([,label])=>esc(label)).join(' · ')}</p></details>`:'';
+  }).join('')}</div>`;
+}
 function renderSetup(){
   const su=state.setup, a=su.a;
   const inlineGoals=su.step==='pain'&&a.quickSetup&&!su.edit;
@@ -6888,7 +6969,7 @@ function renderSetup(){
     if(a.quickSetup){
       b=`<h1>Check your equipment</h1><p class="lead">We selected a starting list for each place. Review it and remove anything you don’t have before continuing.</p>`
         + (a.places.length>1?`<div class="tabs2" role="group" aria-label="Training places">${a.places.map(p=>`<button data-action="sutab" data-v="${p.k}" aria-pressed="${p.k===tab.k}">${esc(PLACE_TYPES[p.k].n)}${p.confirmed?' ✓':''}</button>`).join('')}</div>`:'')
-        + `<section class="card stack"><h2>${esc(PLACE_TYPES[tab.k].n)}</h2><p class="small" style="margin:0">${tab.eq.length?tab.eq.map(k=>esc(EQ_NAME[k]||k)).join(' · '):'Bodyweight only; no equipment selected.'}</p>
+        + `<section class="card stack"><h2>${esc(PLACE_TYPES[tab.k].n)}</h2>${su.eqCustomize?'':setupEquipmentReview(tab.eq)}
           <button class="btn" data-action="sueqedit" aria-expanded="${!!su.eqCustomize}">${su.eqCustomize?'Hide equipment choices':'Change equipment'}</button>
           ${su.eqCustomize?eqGrid(tab.eq,'sueq'):''}
           <button class="btn ${tab.confirmed?'':'primary'}" data-action="sueqconfirm" aria-pressed="${!!tab.confirmed}">${tab.confirmed?'Equipment confirmed':'This matches my equipment'}</button></section>`
@@ -7017,7 +7098,17 @@ function setupAction(act, b){
     case 'suplace': { const v=b.dataset.v, ix=a.places.findIndex(p=>p.k===v); if(ix>=0) a.places.splice(ix,1); else a.places.push({k:v, eq:PLACE_TYPES[v].eq.split(' ')}); break; }
     case 'sutab': su.tab=b.dataset.v; su.eqCustomize=false; break;
     case 'sueqedit': su.eqCustomize=!su.eqCustomize; break;
-    case 'sueqconfirm': { const p=a.places.find(p=>p.k===su.tab)||a.places[0]; if(p) p.confirmed=true; break; }
+    case 'sueqconfirm': {
+      const p=a.places.find(p=>p.k===su.tab)||a.places[0];
+      if(p)p.confirmed=true;
+      su.eqCustomize=false;
+      const pending=a.places.find(x=>!x.confirmed);
+      if(pending)su.tab=pending.k;
+      save();render();
+      const nextControl=$(pending?'[data-action="sutab"][aria-pressed="true"]':'[data-action="sunext"]');
+      nextControl?.focus?.();nextControl?.scrollIntoView?.({block:'center'});
+      return;
+    }
     case 'suquickcomfort': a.comfort=b.dataset.v; break;
     case 'sumv': { const k=b.dataset.k; if(mvAllBlocked(k,a.pain||[])) return; a.mvTouched=true; a.mvPick=a.mvPick||[]; if(!mvEquipOk(k,mvSetupEq(a))){ toast(BW_MOVES[k].needTxt+' Add one in your equipment.'); return; } const ix=a.mvPick.indexOf(k); if(ix>=0) a.mvPick.splice(ix,1); else a.mvPick.push(k); break; }
     case 'sumvl': if(mvStepBlock(b.dataset.k,mvStepFromLevel(b.dataset.k,b.dataset.v),a.pain||[],mvSetupEq(a))) return; a.mvLvl=a.mvLvl||{}; a.mvLvl[b.dataset.k]=b.dataset.v; break;
@@ -7367,13 +7458,13 @@ function refreshPathPosition(){
   markWorkoutPathArrival(host);
 }
 function fPairIntro(d,slots,pair){
-  return `<div class="focus">${fTop(d,slots,'Meet your superset')}
-    <div class="ahead"><h1>Two moves, then rest.</h1><div class="small muted">A superset means doing these exercises back to back.</div></div>
-    <section class="card acard"><div class="ach"><b>Your pair</b><span class="goal">A → B → Rest</span></div>
+  return `<div class="focus pair-intro">${fTop(d,slots,'Meet your superset')}
+    <div class="stack stage-body"><div class="ahead"><h1>Two moves, then rest.</h1><div class="small muted">A superset means doing these exercises back to back.</div></div>
+    <section class="card acard stage-details"><div class="ach"><b>Your pair</b><span class="goal">A → B → Rest</span></div>
       ${pair.moves.map((s,i)=>{const tg=target(s);return `<div class="asection apair-move"><span class="apair-letter">${String.fromCharCode(65+i)}</span><div><b>${esc(EX[s.id].n)}</b><div class="small muted">${(d.sets[s.pk]||[]).length} sets × ${usesLoad(tg.ex)?`${tg.lo}–${tg.hi}`:tg.r} ${tg.unit}${tg.ex.uni?' per side':''}</div></div><button class="howbtn" data-action="exinfo" data-id="${s.id}" data-pk="${s.pk}">How to</button></div>`;}).join('')}
-      <div class="anote">Do one set of A, then one set of B. Rest after both, then repeat. If one move has extra sets, finish those with rest between sets.</div></section>
-    <p class="atip">The buttons will tell you which move comes next.</p>
-    <button class="linkbtn" data-action="funpair" data-pk="${pair.moves[0].pk}">Remove superset</button>
+      <div class="anote">Do one set of A, then one set of B. Rest after both, then repeat. If one move has extra sets, finish those with rest between sets.</div>
+      <p class="atip">The buttons will tell you which move comes next.</p></section>
+    <button class="linkbtn" data-action="funpair" data-pk="${pair.moves[0].pk}">Remove superset</button></div>
     ${aFoot(`<button class="btn primary fbig" data-action="fpairbegin" data-pk="${pair.moves[0].pk}">Start A · ${esc(EX[pair.moves[0].id].n)}</button>`)}</div>`;
 }
 // Describe the existing scheduler's destination without changing any logged sets.
@@ -8794,6 +8885,14 @@ function ciEncouragement(x){
   return x.key.startsWith('volume:')?`Those extra reps on ${x.t} are paying off. Nice work!`:
     `Nice progress on ${x.t}! How did it feel?`;
 }
+function ciSwitcher(id){
+  const people=ui.people;
+  if(ui.tab!=='people'||people?.err||people?.loading||!people?.list)return '';
+  const rows=people.list.filter(p=>!p.disabled_at&&!ui.coachless?.[p.id]&&(!ORG.coach||orgMemberCoach(p.id)===ORG.coach));
+  if(rows.length<2||!rows.some(p=>p.id===id))return '';
+  return `<aside class="ci-members" aria-label="Member check-ins"><b>Members</b>
+    ${rows.map(p=>`<button class="btn" data-action="ciquick" data-id="${esc(p.id)}" data-n="${esc(p.name||p.email||'Member')}" ${p.id===id?'aria-current="true" disabled':''}>${esc(p.name||p.email||'Member')}</button>`).join('')}</aside>`;
+}
 async function ciQuick(id,name){
   if(coachMode||!AUTH.coach) return;
   if(ciEntry(id)?.saving)return;
@@ -8803,11 +8902,13 @@ async function ciQuick(id,name){
   if(!sheet.isConnected||coachMode) return;
   const c=ciEntry(id);
   if(!c?.items){ sheet.querySelector('p').textContent=c?.setupPending?'This member hasn’t finished setup yet.':'Couldn’t load the check-in. Check your connection and try again.'; return; }
-  const items=ciNew(id,c.items), saved=ciSavedItems(c.marks,c.items);
-  modal(`<div><div class="eyebrow">Check-in</div><h2>${esc(name)}</h2><p class="small muted" style="margin:0">${items.length?'New in the last 30 days':'Nothing new right now.'}</p><p class="tiny muted">${CI_SCOPE}</p></div>
+  const items=ciNew(id,c.items), saved=ciSavedItems(c.marks,c.items),switcher=ciSwitcher(id);
+  modal(`<div><div class="eyebrow">Check-in</div><h2>${esc(name)}</h2><p class="small muted" style="margin:0">${items.length?'New in the last 30 days':'Nothing new right now.'}<br><span class="tiny">${CI_SCOPE}</span></p></div>
+    ${switcher}<div class="ci-review stack">
+    <button class="btn primary block" data-action="cifull" data-id="${esc(id)}" data-n="${esc(name)}">Open full check-in</button>
     ${ciGroups(items,id,x=>ciEncouragement(x)?`<button class="btn sm ghost" data-action="cicheer" data-id="${esc(id)}" data-n="${esc(name)}" data-k="${esc(x.key)}">Draft encouragement</button>`:'')}
     ${saved.length?`<section><b>Saved for later</b>${ciGroups(saved,id,null)}</section>`:''}
-    <div class="stack" style="gap:8px">${items.length?`<button class="btn primary block" data-action="ciallseen" data-id="${esc(id)}">Mark all as seen</button>`:''}<button class="btn block" data-action="cifull" data-id="${esc(id)}" data-n="${esc(name)}">Open full check-in</button></div>`,{sheetClass:'ci-sheet'});
+    ${items.length?`<button class="btn ghost block" data-action="ciallseen" data-id="${esc(id)}">Mark ${items.length} new ${items.length===1?'item':'items'} as seen</button>`:''}</div>`,{sheetClass:'ci-sheet'});
   $('#modal .ci-sheet').checkin=c;
 }
 // Full check-in, inside the member's app (coach view)
@@ -8822,7 +8923,7 @@ function renderCheckin(){
   const act=x=>`<button class="btn sm ghost" data-action="ciseen" data-k="${esc(x.key)}">Seen</button><button class="btn sm ghost" data-action="cisave" data-k="${esc(x.key)}">Save for later</button><button class="btn sm ghost" data-action="cinote" data-k="${esc(x.key)}">Add note</button>`;
   const actSaved=x=>`<button class="btn sm ghost" data-action="cinote" data-k="${esc(x.key)}">${mk[x.key]&&mk[x.key].note?'Edit note':'Add note'}</button><button class="btn sm ghost" data-action="ciseen" data-k="${esc(x.key)}">Done</button>`;
   return `<section class="stack settings-heading" style="gap:8px"><button class="btn ghost sm settings-back" data-action="tab" data-tab="today">‹ Today</button><h1 tabindex="-1">Check-in</h1><p class="small muted">Last 4 weeks · ${done} workout${done===1?'':'s'}</p><p class="tiny muted">${CI_SCOPE}</p></section>
-    <section class="card stack"><div class="row between"><b>New</b><span class="small muted">${fresh.length?`${fresh.length} to look at`:'All caught up'}</span></div>${fresh.length?ciGroups(fresh,id,act):'<p class="small muted" style="margin:0">Nothing new right now.</p>'}${fresh.length?`<button class="btn primary block" data-action="ciallseen" data-id="${esc(id)}">Mark the rest as seen</button>`:''}</section>
+    <section class="card stack"><div class="row between"><b>New</b><span class="small muted">${fresh.length?`${fresh.length} to look at`:'All caught up'}</span></div>${fresh.length?ciGroups(fresh,id,act):'<p class="small muted" style="margin:0">Nothing new right now.</p>'}${fresh.length?`<button class="btn primary block" data-action="ciallseen" data-id="${esc(id)}">Mark ${fresh.length} new ${fresh.length===1?'item':'items'} as seen</button>`:''}</section>
     ${saved.length?`<section class="card stack"><div class="row between"><b>Saved for later</b><span class="small muted">Stays until you tap Done</span></div>${ciGroups(saved,id,actSaved)}</section>`:''}
     ${mvPlanCard()}
     ${seen.length?`<section class="card stack"><div class="row between"><b>Earlier</b><span class="small muted">Seen · clears after 30 days</span></div>${ciGroups(seen,id,null)}</section>`:''}`;
@@ -9530,10 +9631,10 @@ function renderGuide(){
   // Demos show for every warm-up and cool-down move except cardio and the walk (owner, Nov 25, 2026).
   const demoId=!it.phases&&it.k!=='w'?guideAnimationId(it):null;
   const hero=demoId?`<div class="exercise-hero"><div class="workout-demo" data-exercise-id="${esc(demoId)}"></div><button class="howbtn hero-how" data-action="ghowto" aria-haspopup="dialog">${ICON.play}How to</button></div>`:'';
-  return `<div class="focus guide-focus grouped-guide${demoId?' demo-first':''}">${header}<div class="ahead"><h1>${esc(moveTitle)}</h1><div class="guide-meta"><span class="small muted">${esc(goal)}</span>${demoId?'':`<button class="howbtn" data-action="ghowto">${ICON.play}How to</button>`}</div></div>${hero}
-    <section class="card acard"><div class="ach"><b>${titleHtml}</b>${rsGoal?`<span class="goal">${esc(rsGoal)}</span>`:pause}</div>${rollSeg}${eitherSeg}${timer}
+  return `<div class="focus guide-focus grouped-guide${demoId?' demo-first':''}">${header}<div class="stack stage-body"><div class="ahead"><h1>${esc(moveTitle)}</h1><div class="guide-meta"><span class="small muted">${esc(goal)}</span>${demoId?'':`<button class="howbtn" data-action="ghowto">${ICON.play}How to</button>`}</div></div>${hero}
+    <section class="card acard stage-details"><div class="ach"><b>${titleHtml}</b>${rsGoal?`<span class="goal">${esc(rsGoal)}</span>`:pause}</div>${rollSeg}${eitherSeg}${timer}
       ${hint?`<p class="guide-hint">${esc(hint)}</p>`:''}
-      ${guidePath(d,G,items)}<div class="ffoot"><div class="afoot"><button class="btn primary fbig" data-action="${act}">${label}</button></div><div class="guide-next">Next: <span>${esc(nextLabel)}</span></div></div></section></div>`;
+      ${guidePath(d,G,items)}</section></div><div class="ffoot"><div class="afoot"><button class="btn primary fbig" data-action="${act}">${label}</button></div><div class="guide-next">Next: <span>${esc(nextLabel)}</span></div></div></div>`;
 
 }
 function gAction(a,b){
@@ -9980,7 +10081,7 @@ function daySheet(key,light=false){
   if(coachMode||state.draft||lightOn()||key!==nextWorkoutKey()) return;
   const place=curPlace(), places=dayPlaces();
   ui.dayAdjust={state,account:AUTH.user?.id,key,light};
-  modal(`<h2>Adjust today</h2>
+  modal(`<h2>Adjust today</h2><div class="stack day-scroll">
     <p class="small muted" style="margin:0"><b>${esc(tplOf(key).name)}</b> is next in your workout order. Missed days don’t skip a workout. These changes apply to this session only.</p>
     <div class="swap-filters">
       <label>Time available<select id="day-time"><option value="0">As planned</option>${[10,15,20,30,45,60].filter(n=>n<budget().mins).map(n=>`<option value="${n}">${n} min</option>`).join('')}</select></label>
@@ -9990,8 +10091,8 @@ function daySheet(key,light=false){
       <div class="seg wide" role="group" aria-label="Effort"><button data-action="daypace" data-v="regular" aria-pressed="true">Ready</button><button data-action="daypace" data-v="light" aria-pressed="false">Go light</button></div>
       <div id="day-effect" class="tiny muted"></div>
     </div>
-    <div id="day-result" class="stack" aria-live="polite"></div>
-    <button class="btn primary block" data-action="daystart">Start workout</button>`,{sheetClass:'day-sheet'});
+    <div id="day-result" class="stack" aria-live="polite"></div></div>
+    <div class="day-actions"><span class="small num" id="day-duration"></span><button class="btn primary" data-action="daystart">Start workout</button></div>`,{sheetClass:'day-sheet'});
   for(const id of ['#day-time','#day-place']) $(id).addEventListener('change',()=>updateDaySheet());
   updateDaySheet();
 }
@@ -10017,6 +10118,7 @@ function updateDaySheet(start=false){
   $('#day-effect').textContent=a.light?'Recovery uses lighter targets, up to two sets and longer rests. Saved in history only. Your next workout stays ready.':'A completed session counts toward your program. Your weekly plan stays the same.';
   $('#day-result').innerHTML=text;
   const button=$('[data-action="daystart"]');
+  $('#day-duration').textContent=p.slots.length?'~'+p.estimate+' min':'';
   button.disabled=!p.slots.length;
   button.textContent=a.light?'Start recovery workout':'Start workout';
 }
@@ -11258,7 +11360,7 @@ function coachActionAllowed(a,b){
   if(a==='sectoggle') return (b.dataset.v||'').startsWith('plan-');
   if(['ltopen','ltkind','ltlen','ltwhy','ltgo','ltend','rdopen','rdnone','rdkind','rdday','rdsave','rdtoggle','rdikind','rdiday'].includes(a)) return true;
   if(['daytype','daytypeset','mvopen','mvback','mvup','mvdown','mvauto','ciopen','ciseen','cisave','cinote','cinotesave','ciallseen'].includes(a)) return true;
-  return ['syncdetails','closemodal','coachexit','coachsendopen','coachsend','open','todayexercises','previewplan','openmap','muscle','choosemuscle','pickmuscle','musinfo','workoutmuscles','workoutmusclepick','exinfo','preplibinfo','libshowall','libopen','histrefresh','histmore','histfirst','histopen','weekreview','programreview','histview','histarea','histfilter','histexopen','histreveal','swap','swapmore','swapbrowse','swapsuggest','swapload','swapclear','swapselect','swapback','swapapply','libpick','doswap','adjust','adjsave','adjreset','pickLevel','setlevel','setplace','coachsched','setflex','setday','setndays','setmins','plcafter','plcstyle','planopen','setsplit','coachrename','coachrenamesave','coachrenamereset','coachedit','coachdone','coachundo','coachredo','coachdiscard','exmore','exadd','exaddpick','exremove','expair','exunpair','baladd','warnkeep','b2bspread','simswap','coachnotessave','coachlook','setfocus','focustime','balopen','balwhy','baladdday','baladdpick','baladdall','ssideas','sspair','sspairall'].includes(a);
+  return ['syncdetails','closemodal','coachexit','coachsendopen','coachsend','open','todayexercises','previewplan','openmap','muscle','choosemuscle','pickmuscle','musinfo','workoutmuscles','workoutmusclepick','exinfo','preplibinfo','libshowall','libopen','histrefresh','histmore','histfirst','histopen','weekreview','programreview','histview','histarea','histfilter','histexopen','histreveal','swap','swapmore','swapbrowse','swapsuggest','swapload','swapclear','swapselect','swapback','swapapply','libpick','libclear','libshowall','doswap','adjust','adjsave','adjreset','pickLevel','setlevel','setplace','coachsched','setflex','setday','setndays','setmins','plcafter','plcstyle','planopen','setsplit','coachrename','coachrenamesave','coachrenamereset','coachedit','coachdone','coachundo','coachredo','coachdiscard','exmore','exadd','exaddpick','exremove','expair','exunpair','baladd','warnkeep','b2bspread','simswap','coachnotessave','coachlook','setfocus','focustime','balopen','balwhy','baladdday','baladdpick','baladdall','ssideas','sspair','sspairall'].includes(a);
 }
 // Development-only configuration is replaced by build-dev; source and production stay off.
 const USAGE_CONFIG = {enabled:false,token:'',host:'https://us.i.posthog.com'};
@@ -11624,7 +11726,18 @@ function planWarnCheck(){
   const fresh=[...ids,...(b2b?[b2b]:[])].filter(id=>!W.ids.has(id)&&!warnDismissed(id));
   const first=!W.init; W.init=true; ids.forEach(id=>W.ids.add(id)); if(b2b) W.ids.add(b2b);
   if(first||!editing||!fresh.length||$('#modal .sheet')) return;
-  const f=fresh[0]; setTimeout(()=>{ if(f.startsWith('b2b:')) b2bSheet(); else similarSheet(pairs.find(p=>simId(p)===f)); },60);
+  const f=fresh[0],owner=AUTH.user?.id,preview=coachMode,source=state;
+  setTimeout(()=>{
+    // An edit may have been undone or the coach may have switched members.
+    if(state!==source||coachMode!==preview||AUTH.user?.id!==owner||ui.tab!=='plan'||!planEditOn()||
+      $('#modal .sheet')||warnDismissed(f))return;
+    if(f.startsWith('b2b:')){
+      if(clashes(weekKeys()).length&&b2bId()===f)b2bSheet();
+    }else{
+      const pair=weekKeys().flatMap(similarPairs).find(p=>simId(p)===f);
+      if(pair)similarSheet(pair);
+    }
+  },60);
 }
 // How each move counts toward weekly sets (owner-approved Nov 20, 2026, after an independent review):
 // main muscle = 1 set, support = ½ set, muscles that only hold you steady = not counted.
@@ -12491,6 +12604,7 @@ document.addEventListener('click', async e=>{
     case 'restartblock': confirmBox('Restart at week 1?','Week 1 starts today with the same plan. Your weights and history stay.','Restart',()=>{ if(programBlocked()){render();return;} state.block.start=dayStart(new Date()).toISOString(); state.block.sequenceResetAt=Date.now(); state.weekModes={}; delete state.weekPlan; save(); ui.tab='today'; render(); }); break;
     case 'animationgallery': if(APP_ENV==='development'){modal('<div><div class="eyebrow">Exercise library</div><h2>All 3D demonstrations</h2><p class="small muted">New animations are drafts ready for your review.</p></div><div class="exercise-guide-mount"></div>');window.StrongStartExerciseGuides?.attach({mount:$('#modal .exercise-guide-mount'),environment:APP_ENV,gallery:true});} break;
     case 'preplibinfo': prepLibraryInfo(b.dataset.id); break;
+    case 'libclear': Object.assign(ui,{libQ:'',libEq:'',libBody:'',libMove:'',libEasy:true,libShowAll:false});render();break;
     case 'libshowall': ui.libShowAll=!ui.libShowAll; render(); break;
     case 'libopen': ui.libOpen = ui.libOpen===b.dataset.id?null:b.dataset.id; render(); break;
     case 'histmore': if(PAGE.active&&PAGE.next)loadHistoryPage(PAGE.next,PAGE.view.exercise).catch(e=>{PAGE.error=e;render();});break;

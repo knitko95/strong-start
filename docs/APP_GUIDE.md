@@ -166,6 +166,8 @@ On the test app, private notes stay with the member and check-in item you opened
 
 On the test app, **Needs attention** puts replies and unread messages first, followed by saved reviews, waiting plan updates, unfinished setup and recent training gaps. A member appears once with all the reasons. The list respects the selected coach and excludes disabled members and people without a coach. The roster counts logs in the last 7 and 28 days, including partial sessions. A gap appears when a member has logged a workout in the last 28 days but none in the last seven, with setup complete and no workout open. **Review** opens that member’s check-in. It sends no message.
 
+On the test app, wide screens put the review queue beside the roster. Open a quick check-in to switch between members in the current list. **Open full check-in** is near the member’s name. The separate button below the highlights shows how many new items it will mark as seen. Opening or switching a check-in leaves those items new.
+
 Open **Check-in** for new items from the last 30 days and your saved reviews. **Recent bests** compares completed workouts in the most recent 150 logs from the last 120 days. **Moved up**, **Going well** and **Needs a look** show step changes, consistency, repeated skips and missed workouts. Use **Mark all as seen** for new items or **Open full check-in** for individual actions. When a best set holds steady across four recent workouts, **Needs a look** suggests checking how the target feels.
 
 On the test app, use **Draft encouragement** on a new highlight in a quick check-in. The message opens for you to edit. An existing draft for that member takes priority. Private notes stay in the check-in. Only **Send** sends the message.
@@ -257,6 +259,12 @@ In setup and Plan, **Muscles without sets** lists gaps for the selected place. C
 Tap **Log set**. When the previous workout used the same exercise and unit, **Last time** shows the corresponding set. Tap a completed set to correct the weight or reps, then **Save changes**. Rest follows the planned time. Adjust by 15 seconds or tap **Ready**. Paired exercises still rest after the pair.
 
 Use **Pause workout** when you leave. Today keeps your place after a reload. New workout times include rest between sets and exclude explicit pauses and breaks between partial saves. Older saved times stay as recorded.
+
+On the test app, expand the equipment groups during setup to review your selections. **Change equipment** lets you correct them. Confirm each training place before continuing. In **Library**, the equipment link counts only additional results matching the current search, level and filters. **Clear filters** restores the default level and equipment choices.
+
+On short phones, **Today** puts the next workout before the progress rings. The primary action stays in view while you scroll through warm-up, superset and cool-down details. In **Adjust today**, the estimated duration and start button stay together as you review changes. When editing a plan, tap the workout header to expand it or use the separate **Rename** action.
+
+In **Progress**, open the current week’s summary below the chart. The detailed weekly card remains below the exercise comparisons.
 
 In **Progress**, compare the last two eligible workouts for up to three recent exercises. Tap a row to inspect its sets. Loaded lifts show an estimated maximum, holds show seconds and rep-based movements show the best set. This comparison can appear before the four workouts needed for the progress score. **Light and rest-day sessions** shows up to 200 separate activities.
 
