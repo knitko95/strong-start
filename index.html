@@ -1296,6 +1296,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.52.1",
+    "date": "2026-12-14",
+    "title": "Body-weight targets follow what you actually did",
+    "notes": [
+      "If you beat a body-weight target in every set, your next target starts from your lowest set instead of adding one rep to the old target, up to the step's goal."
+    ]
+  },
+  {
     "version": "0.52.0",
     "date": "2026-12-14",
     "title": "Rest times match your goal",
@@ -8571,7 +8579,9 @@ function bwAfterWorkout(slots,d){
         'This was a shorter workout. Keep your usual target.':'Moving up still takes 3 sets at the goal.';
       notes.push({k,held:true,step:n,why,...ez}); continue;
     }
-    if(tgt<S.goal){ const to=Math.min(S.goal,tgt+S.inc); st.rs=n; st.reps=to; st.hits=0; notes.push({k,up:true,from:tgt,to,step:n,...ez}); continue; }
+    // Beat the target in every set: next target starts from the lowest set actually done (owner, Dec 14 2026), never past the goal.
+    if(tgt<S.goal){ const low=Math.min(...done.map(x=>+x.r||0)), to=Math.min(S.goal,Math.max(tgt+S.inc,low)); st.rs=n; st.reps=to;
+      st.hits=low>=S.goal&&count>=3?1:0; notes.push({k,up:true,from:tgt,did:low,to,step:n,...ez}); continue; }
     st.hits=Math.min(need,(+st.hits||0)+1);
     // Ready: ask before moving up (owner, Dec 11 2026). With a coach who moves them, the coach decides.
     if(st.hits>=need&&st.auto!==false){ st.ready=n; notes.push({k,ready:true,step:n,...ez}); }
@@ -8600,8 +8610,8 @@ function bwRecap(notes){
     if(x.ready) return card(mvActiveBlock(k,Math.min(x.step+1,N))?'Stay on this step':'Ready to move up?',mvReadyBox(k));
     if(x.held) return card('Target met',`<div class="anote small">You completed ${esc(x.count)} × ${esc(mvAmt(k,x.step,x.tgt))}. ${esc(x.why)}</div>`);
     if(x.hard) return card(`Step ${x.step} of ${N}`,`<div class="anote small">You marked a hard effort. Repeat the target of ${esc(mvAmt(k,x.step,x.tgt))} per set.</div>`);
-    if(x.up) return card(`Step ${x.step} of ${N}`,`<div class="astats"><div><b>${esc(x.count??3)} × ${esc(mvAmt(k,x.step,x.from))}</b><span>Done today</span></div><div><b>${esc(mvAmt(k,x.step,x.to))}</b><span>Next target per set</span></div></div>
-      ${x.ask?askHtml:`<div class="anote small">You met today’s target. At 3 × ${esc(mvAmt(k,x.step,S.goal))} ${MV_WORDS[mvNeed(k,x.step)]} workouts in a row, ${auto?'you can choose to move up':'your coach can move you up'}.</div>`}`);
+    if(x.up) return card(`Step ${x.step} of ${N}`,`<div class="astats"><div><b>${esc(x.count??3)} × ${esc(mvAmt(k,x.step,x.did??x.from))}</b><span>Done today</span></div><div><b>${esc(mvAmt(k,x.step,x.to))}</b><span>Next target per set</span></div></div>
+      ${x.ask?askHtml:`<div class="anote small">${x.did>x.from?`You beat today’s target of ${esc(mvAmt(k,x.step,x.from))}, so your next target starts from what you did.`:'You met today’s target.'} At 3 × ${esc(mvAmt(k,x.step,S.goal))} ${MV_WORDS[mvNeed(k,x.step)]} workouts in a row, ${auto?'you can choose to move up':'your coach can move you up'}.</div>`}`);
     if(x.hit) return card(`Step ${x.step} of ${N}`,`<div class="astats"><div><b>3 × ${esc(mvAmt(k,x.step,S.goal))}</b><span>${esc(S.label)}</span></div><div><b>${x.hits} of ${x.need}</b><span>Workouts at the goal</span></div></div>
       ${x.ask?askHtml:`<div class="anote small">${auto?`${x.need-x.hits===1?'One more':MV_WORDS[x.need-x.hits]+' more'} at the goal without marking it too hard and you can move up.`:'Your coach will move you up.'}</div>`}`);
     const stats=x.easy>0?`<div class="astats"><div><b>${x.real} of ${x.tgt*(x.count??3)}</b><span>${esc(cap1(x.main))} (${x.sets.join(', ')})</span></div><div><b>${x.easy}</b><span>${esc(x.fin||'Easier version')}</span></div></div>`
