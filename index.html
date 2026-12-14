@@ -385,7 +385,7 @@ body.in-setup .wrap{padding-bottom:calc(24px + var(--safe-bottom))}
 .flabel{font-weight:700;font-size:var(--text-base)}
 .field2 .in{width:100%;height:50px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);padding:0 14px;font-size:var(--text-xl);font-weight:600;color:var(--ink)}
 .inwrap{position:relative;display:block}
-.inwrap .in{padding-right:96px}
+.inwrap .in{padding-right:108px}
 .inwrap .seg.mini{position:absolute;right:5px;top:50%;transform:translateY(-50%)}
 .inwrap .u{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:var(--text-sm);color:var(--muted);font-weight:700}
 .seg.wide{display:flex;width:100%}.seg.wide button{flex:1}
@@ -1080,7 +1080,7 @@ button.link.tiny,button.linkbtn.tiny{font-size:var(--text-md)}
 :is(.tabs2,.history-tabs),.seg.wide{display:flex}
 :is(.seg,.tabs2,.history-tabs)>button{flex:1;min-width:0;min-height:44px;border:0;border-radius:999px;background:transparent;color:var(--muted);font:700 var(--text-md)/1.35 var(--body);padding:8px 10px;white-space:normal}
 :is(.seg,.tabs2,.history-tabs)>button:is([aria-pressed="true"],[aria-selected="true"],.on){background:var(--accent);color:var(--on-accent);box-shadow:none}
-.seg.mini{gap:0;padding:0;border:0}.seg.mini>button{padding:4px 8px;min-height:40px;font-size:var(--text-sm)}
+.seg.mini{gap:2px;padding:3px;border:0}.seg.mini>button{flex:1 1 0;min-width:44px;padding:4px 10px;min-height:36px;font-size:var(--text-sm);white-space:nowrap}
 /* Primary expandable cards and subordinate detail rows share the same chevron. */
 :is(#app,#modal) details>summary{position:relative;display:block;list-style:none;min-height:44px;padding:12px 28px 12px 0;font-size:var(--text-md);font-weight:700;line-height:1.4;color:var(--ink);cursor:pointer}
 :is(#app,#modal) details>summary::-webkit-details-marker{display:none}
@@ -7136,7 +7136,7 @@ function practiceAbout(a,err){
   const height=hu==='ft'
     ? `<span class="inwrap"><span style="display:flex;gap:6px;flex:1;min-width:0"><input class="in" id="su-hft" inputmode="numeric" aria-label="Feet" placeholder="ft" style="min-width:0" value="${esc(a.hFt||'')}"><input class="in" id="su-hin" inputmode="numeric" aria-label="Inches" placeholder="in" style="min-width:0" value="${esc(a.hIn||'')}"></span>`
     : `<span class="inwrap"><input class="in" id="su-hcm" inputmode="numeric" aria-label="Centimeters" value="${esc(a.hCm||'')}">`;
-  return `<style>.pr-about .seg.mini button{white-space:nowrap}</style><div class="pr-about" style="display:flex;flex-direction:column;gap:16px"><div><div class="eyebrow">Welcome to Strong Start</div><h1>First, a little about you</h1></div>
+  return `<div class="pr-about" style="display:flex;flex-direction:column;gap:16px"><div><div class="eyebrow">Welcome to Strong Start</div><h1>First, a little about you</h1></div>
     ${photoRow(a.name)}<label class="field2" for="su-name"><span class="flabel">First name</span><input class="in" id="su-name" value="${esc(a.name||'')}" autocomplete="given-name">${e('name')}</label>
     <div class="two"><label class="field2" for="su-age"><span class="flabel">Age</span><input class="in" id="su-age" inputmode="numeric" value="${esc(a.age||'')}">${e('age')}</label>
       <label class="field2" for="su-bw"><span class="flabel">Body weight</span><span class="inwrap"><input class="in" id="su-bw" inputmode="decimal" value="${esc(weightNumber(a.bw)||'')}"><span class="seg mini">${['lb','kg'].map(u=>`<button data-action="suunits" data-v="${u}" aria-pressed="${a.units===u}">${u}</button>`).join('')}</span></span>${e('bw')}</label></div>
