@@ -1296,6 +1296,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.52.2",
+    "date": "2026-12-14",
+    "title": "Notices right under your progress",
+    "notes": [
+      "Reminders, questions and messages from your coach now show on Today right under the progress rings, so they're never missed."
+    ]
+  },
+  {
     "version": "0.52.1",
     "date": "2026-12-14",
     "title": "Body-weight targets follow what you actually did",
@@ -10226,6 +10234,7 @@ function renderToday(){
   const date=nextTrainingDate(), planned=date.getTime()===dayStart(new Date()).getTime()?'Today':date.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
   const resumeSetup=!coachMode&&state.setup?.paused?`<section class="card row between"><b>Finish setting up</b><button class="btn sm" data-action="suresume">Continue</button></section>`:'';
   let h=(draft?'':resumeSetup)+ringsCard(w,keys,wl,{L});
+  const ringEnd=h.length;
   if(over||(!coachMode&&state.prevBlock?.draft&&!draft)){
     h+='<section class="card stack program-change">'+(over?'<b>Your 6-week program has ended</b>':'')+(coachMode?'':programControls())+(over&&(!PAGE.active||cycleSummary()?.review)?programReviewButton():'')+'</section>';
   }
@@ -10255,7 +10264,6 @@ function renderToday(){
     ${!draft&&!finished&&!coachMode&&!over&&!restDay&&!LT?todayInsight(mainKey,slots):''}
     ${!draft&&!finished&&!coachMode?recoveryLink():''}
     ${draft&&coachMode?'<p class="tiny muted" style="margin:0">Plan updates wait until this workout is finished or discarded.</p>':''}${!draft&&!finished&&!coachMode?'<button class="linkbtn plan-textbtn go-light-link" style="align-self:center" data-action="ltopen">Not feeling 100%? Go light for a while</button>':''}</section>`;
-  h+=coachUpdateCard()+cmCoachCard(true);
   const others=RS?keys.slice():keys.filter(k=>k!==mainKey);
   if(others.length) h+=`<details class="card today-other"><summary>Other workouts</summary><div class="stack" style="margin-top:12px">${others.map(k=>{
     const i=keys.indexOf(k), t=tplOf(k), d=doneKeys.has(k), nx=k===nextKey, log=wl.find(l=>l.key===k), partial=!d&&(PAGE.active?(cycleSummary()?.partials||[]).find(l=>l.week===w&&l.key===k):logs.find(l=>inCycle(l)&&l.week===w&&l.key===k&&l.status==='partial'));
@@ -10271,7 +10279,9 @@ function renderToday(){
   if(!coachMode&&!draft&&state.onboarded&&state.settings.rest===undefined) reminders+=`<section class="card stack"><b>What would you like on rest days?</b>
     <div class="row"><button class="btn sm" data-action="rdopen">Choose activities</button><button class="btn sm ghost" data-action="rdnone">Just rest</button></div></section>`;
   reminders+=hsCard();
-  if(reminders) h+=`<section class="stack today-reminders" aria-label="Reminders">${reminders}</section>`;
+  // Notices sit right under the progress rings so nobody misses them (owner decision Dec 14 2026).
+  const notices=coachUpdateCard()+cmCoachCard(true)+(reminders?`<section class="stack today-reminders" aria-label="Reminders">${reminders}</section>`:'');
+  h=h.slice(0,ringEnd)+notices+h.slice(ringEnd);
   return h;
 }
 
