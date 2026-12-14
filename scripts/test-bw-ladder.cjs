@@ -19,6 +19,9 @@ const R=await p.evaluate(()=>{const res={};
  state.ex['push-up']={w:5};const ps=bwSlot('push');res.w0=[target(ps).w];applyProgression(ps,[0,1,2].map(()=>({w:'0',r:'6',done:true})),'easy');res.w0.push(state.ex['push-up'].w,target(ps).w);
  res.miss=run(5);res.afterMiss=mvReps('push');
  res.hardUp=run(6,'hard');res.afterHard=mvReps('push');
+ state.moves={push:{step:6,rs:6,reps:2,auto:true,v:3}};const beat=run(5);res.beat=[beat.did,beat.to,mvReps('push')];
+ state.moves={push:{step:6,rs:6,reps:2,auto:true,v:3}};const over=run(14);res.over=[over.to,state.moves.push.hits];
+ state.moves={push:{step:6,rs:6,reps:6,auto:true,v:3}};
  const steps=[];for(let i=0;i<20&&!mvReady('push');i++){const n=run(mvReps('push'),i===7?'hard':'good');steps.push(n.up?'+'+n.to:n.ready?'ready':n.hard?'hard':n.hit?'hit'+n.hits:'miss');}
  res.steps=steps;res.stillStep=[bwCur('push'),mvGrad('push')];
  // Not yet: asked again after the next workout at the goal
@@ -34,7 +37,7 @@ const R=await p.evaluate(()=>{const res={};
 console.log(JSON.stringify(R));
 assert.deepEqual(R.mig.map(x=>x??null),[6,6,false,6,5,null,2]);
 assert.deepEqual(R.cfg,[6,6,3]);assert.deepEqual(R.w0,[0,0,0]);assert.equal(R.miss.hit,false);assert.equal(R.afterMiss,6);
-assert.equal(R.hardUp.hard,true);assert.equal(R.afterHard,6);
+assert.deepEqual(R.beat,[5,5,5]);assert.deepEqual(R.over,[12,1]);assert.equal(R.hardUp.hard,true);assert.equal(R.afterHard,6);
 assert.deepEqual(R.steps,['+7','+8','+9','+10','+11','+12','hit1','hard','hit1','hit2','ready']);assert.deepEqual(R.stillStep,[6,false]);
 assert.deepEqual(R.notyet,[false,2]);assert.equal(R.again,true);assert.deepEqual(R.gradCfg,[true,undefined]);
 assert.deepEqual(R.move,[1,true,4,5,2,3]);
