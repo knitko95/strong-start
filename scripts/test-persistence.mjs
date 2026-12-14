@@ -648,7 +648,7 @@ await test('reducing sets preserves completed rows and skipping still leaves par
 function pairedWorkout(){
   for(let n=0;n<200;n++){
     const h=harness();
-    const found=h.run(`(()=>{state.settings.mins=[30,45][${n}%2];newBlock();
+    const found=h.run(`(()=>{state.settings.mins=[30,45,60,75][${n}%4];newBlock();
       for(const key of weekKeys()){const sl=sessionSlots(key),b=sl.filter(s=>s.cfg.ssLen).pop();if(!b)continue;
         const a=sl.find(s=>s.g===b.g&&s.pk!==b.pk);const keep=JSON.stringify(state.adj||{});
         state.adj={...(state.adj||{}),[b.pk]:{ex:b.id,sets:6,rest:150}};const refit=sessionSlots(key);state.adj=JSON.parse(keep);
