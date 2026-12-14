@@ -9,7 +9,7 @@
   const key=(practice?(production?'practice_':'dev_practice_'):BUILD_ENV==='demo'?'dev2_demo_':production?'':'dev_')+'strongstart_appearance_v1';
   const root=document.documentElement;
   const policy=root.classList.contains('policy-page');
-  const clean=value=>({theme:['light','dark'].includes(value?.theme)?value.theme:'auto',color:['green','blue','noir'].includes(value?.color)?value.color:'blush'});
+  const clean=value=>({theme:['light','dark'].includes(value?.theme)?value.theme:'auto',color:['green','blue','noir','slate','navy','crimson','orange','espresso','blush'].includes(value?.color)?value.color:(practice?'green':'blush')});
   function apply(value){
     if(value.theme==='auto')delete root.dataset.theme;else root.dataset.theme=value.theme;
     if(value.color==='blush')delete root.dataset.color;else root.dataset.color=value.color;
