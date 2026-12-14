@@ -1102,6 +1102,15 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.52.0",
+    "date": "2026-12-14",
+    "title": "Rest times match your goal",
+    "notes": [
+      "Rest between sets now follows your goal: building muscle rests 60 seconds on small moves like hip abduction and up to 2 minutes on main lifts; getting stronger rests longer on big lifts; losing weight or feeling healthier rests a little less.",
+      "With more than one goal, each move gets the longest rest among them. Short workouts keep at least 60 seconds with a muscle or strength goal (45 otherwise) and pair moves instead."
+    ]
+  },
+  {
     "version": "0.44.0",
     "date": "2026-12-11",
     "title": "Body-weight moves wait until you're ready",
@@ -2647,7 +2656,8 @@ function rampN(){ return 1; }
 function rampSec(arr){ return arr.some(s=>EX[s.id]&&usesLoad(EX[s.id])&&EX[s.id].mode==='L') ? rampN()*60 : 0; }
 function liftSec(arr){ return arr.reduce((a,s)=>a+slotSec(s),0)+rampSec(arr); }
 // The shortest rest that still serves the goal: strength main lifts keep 90–120 s, other main lifts 60–75 s, the rest 45 s.
-function restFloor(x){ const heavy=hasGoal('strong')||hasGoal('sport'), short=budget().mins<=30; return x.cfg.role==='main'?(heavy?(lvl()==='up'?120:90):short?60:75):x.cfg.role==='main2'?(heavy?90:60):['iso','core'].includes(x.cfg.role)&&!heavy?30:45; }
+// Short workouts trim rests, never below 60 s with a muscle or strength goal (45 s otherwise); main lifts keep more.
+function restFloor(x){ const heavy=hasGoal('strong')||hasGoal('sport'), build=heavy||hasGoal('muscle'), short=budget().mins<=30; return x.cfg.role==='main'?(heavy?(lvl()==='up'?120:90):short?60:75):x.cfg.role==='main2'?(heavy?90:60):build?60:45; }
 // Supersets the app sets up even when there's time (owner decision Dec 9 2026): two smaller moves that use
 // different main muscles go back to back. Main lifts, jumps and body-weight goal moves stay on their own.
 function pairEasy(out){
@@ -2769,20 +2779,30 @@ const available = ex => hasEq(ex, placeEq(state.curPlace||homeBase()));
 function primeEq(ex){ return ex.eq.find(e=>e!=='bn') || ex.eq[0]; }
 const coachName = () => (CM.summary&&CM.summary.coach&&CM.summary.coach.name || PROGRAM.coach || 'your coach');
 
+/* Rest between sets by goal and type of move (owner decision Dec 14 2026, from the research: muscle growth benefits from
+   more than 60 s and gains nothing past about 90 s on smaller moves; strength wants longer rests on the big lifts; fat loss and
+   general health can rest less). With several goals, each move gets the longest rest among them. */
+const REST_BY_GOAL={
+  muscle:{main:120,main2:90,acc:75,iso:60,core:60},
+  strong:{main:150,main2:120,acc:90,iso:60,core:60},
+  short:{main:90,main2:75,acc:60,iso:45,core:45}};
+function restFor(role){ if(role==='carry'||role==='jump') return 60;
+  const gs=goals().map(g=>g==='strong'||g==='sport'?'strong':g==='muscle'?'muscle':'short');
+  let r=Math.max(...gs.map(g=>REST_BY_GOAL[g][role]||60));
+  if(role==='main'&&gs.includes('strong')&&lvl()==='up') r=180;
+  return r; }
 // Sets, reps and rest for a slot, from level + goals
 function cfgFor(slot){
   const L=lvl(), r=slot.role, st=hasGoal('strong')||hasGoal('sport'), lose=hasGoal('lose'), health=hasGoal('health')&&!st;
   let lo=10, hi=15, sets=3, rest=60;
-  if(r==='main'){ [lo,hi]= st ? (L==='up'?[4,6]:L==='regular'?[5,8]:[6,10]) : L==='up'?[6,10]:[8,12]; if(health){lo=10;hi=12;}
-    rest = L==='up'?(st?180:150):L==='regular'?(st?150:120):90; if(L==='up') sets=4; }
-  else if(r==='main2'){ [lo,hi]= st ? (L==='up'?[5,8]:[6,10]) : [8,12]; rest = L==='up'?120:L==='regular'?90:75; }
-  else if(r==='acc'){ [lo,hi]= st?[8,12]:[10,15]; rest=60; }
-  // Small moves rest 30 s (owner decision Dec 9 2026); a strength goal keeps 45 s
-  else if(r==='iso'){ [lo,hi]=[12,15]; rest=st?45:30; }
-  else if(r==='core'){ [lo,hi]=[8,12]; rest=st?45:30; }
-  else if(r==='carry'){ [lo,hi]= L==='up'?[30,45]:[20,30]; rest=60; }
-  else if(r==='jump'){ [lo,hi]=[3,5]; rest=60; }
-  if(lose && r!=='main' && r!=='jump') rest=Math.max(30,rest-15);
+  if(r==='main'){ [lo,hi]= st ? (L==='up'?[4,6]:L==='regular'?[5,8]:[6,10]) : L==='up'?[6,10]:[8,12]; if(health){lo=10;hi=12;} if(L==='up') sets=4; }
+  else if(r==='main2'){ [lo,hi]= st ? (L==='up'?[5,8]:[6,10]) : [8,12]; }
+  else if(r==='acc'){ [lo,hi]= st?[8,12]:[10,15]; }
+  else if(r==='iso'){ [lo,hi]=[12,15]; }
+  else if(r==='core'){ [lo,hi]=[8,12]; }
+  else if(r==='carry'){ [lo,hi]= L==='up'?[30,45]:[20,30]; }
+  else if(r==='jump'){ [lo,hi]=[3,5]; }
+  rest=restFor(r);
   return {s:slot.s, role:r, sets, lo, hi, rest, unit:slot.unit, first:r==='jump'};
 }
 // Sets drop to 2 during the easy start
