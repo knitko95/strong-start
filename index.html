@@ -1102,6 +1102,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.52.2",
+    "date": "2026-12-14",
+    "title": "Notices right under your progress",
+    "notes": [
+      "Reminders, questions and messages from your coach now show on Today right under the progress rings, so they're never missed."
+    ]
+  },
+  {
     "version": "0.52.1",
     "date": "2026-12-14",
     "title": "Body-weight targets follow what you actually did",
@@ -8503,6 +8511,7 @@ function renderToday(){
   const restDay=!draft&&!finished&&!isFlex()&&!trainDays().includes(new Date().getDay()), LT=!draft&&!!lightOn();
   const date=nextTrainingDate(), planned=date.getTime()===dayStart(new Date()).getTime()?'Today':date.toLocaleDateString([], {weekday:'short',month:'short',day:'numeric'});
   let h=ringsCard(w,keys,wl,{L});
+  const ringEnd=h.length;
   // Welcome back after a light stretch: always above today's card (owner, Dec 9 2026)
   h+=lightBackCard();
   if(finished){
@@ -8522,7 +8531,6 @@ function renderToday(){
     <div id="today-exercises" class="today-exercises"${exercisesOpen?'':' hidden'}>${exercisesOpen?renderWorkoutPlan(mainKey,slots,draft):''}</div>
     ${coachMode?`<button class="btn block" data-action="open" data-key="${mainKey}">View workout</button>`:draft?`<button class="btn primary block today-start" data-action="resume">${draft.partialSaved?'Resume remaining sets':'Resume workout'}</button>`:finished?`<button class="btn block today-start" data-action="open" data-key="${mainKey}">View next workout</button>`:`<button class="btn primary block today-start" data-action="fbegin" data-key="${mainKey}">Start workout</button>`}
     ${draft&&coachMode?'<p class="tiny muted" style="margin:0">Plan updates wait until this workout is finished or discarded.</p>':''}${!draft&&!finished&&!coachMode?'<button class="linkbtn plan-textbtn go-light-link" style="align-self:center" data-action="ltopen">Not feeling 100%? Go light for a while</button>':''}</section>`;
-  h+=coachUpdateCard()+cmCoachCard(true);
   const others=RS?keys.slice():keys.filter(k=>k!==mainKey);
   if(others.length) h+=`<details class="card today-other"><summary>Other workouts</summary><div class="stack" style="margin-top:12px">${others.map(k=>{
     const i=keys.indexOf(k), t=tplOf(k), d=doneKeys.has(k), nx=k===nextKey, log=wl.find(l=>l.key===k), partial=!d&&(PAGE.active?(PAGE.summary?.partials||[]).find(l=>l.week===w&&l.key===k):logs.find(l=>l.block===state.block.n&&l.week===w&&l.key===k&&l.status==='partial'));
@@ -8537,7 +8545,9 @@ function renderToday(){
   if(!coachMode && state.setup && state.setup.paused) reminders+=`<section class="card row between"><b>Finish setting up</b><button class="btn sm" data-action="suresume">Continue</button></section>`;
   if(!coachMode && state.tips&&state.tips.firstWorkout && !historyCount()) reminders+=`<details class="card today-other"><summary>Your first workout</summary><ol class="small"><li>Tap Show workout plan to look ahead, or Start workout when you’re ready.</li><li>Log your weight and reps, then mark each set done.</li><li>Follow the rest timer. Take a break saves your place.</li></ol><button class="btn sm ghost" data-action="firstworkoutdismiss">Got it</button></details>`;
   reminders+=hsCard();
-  if(reminders) h+=`<section class="stack today-reminders" aria-label="Reminders">${reminders}</section>`;
+  // Notices sit right under the progress rings so nobody misses them (owner decision Dec 14 2026).
+  const notices=coachUpdateCard()+cmCoachCard(true)+(reminders?`<section class="stack today-reminders" aria-label="Reminders">${reminders}</section>`:'');
+  h=h.slice(0,ringEnd)+notices+h.slice(ringEnd);
   return h;
 }
 
