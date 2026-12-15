@@ -521,7 +521,7 @@ body.in-setup .wrap{padding-bottom:calc(24px + var(--safe-bottom))}
 .today-resume-meter{height:5px;border-radius:10px;background:var(--line);margin-top:10px;overflow:hidden}
 .today-resume-meter span{display:block;height:100%;background:var(--accent);border-radius:10px}
 .today-other summary{cursor:pointer;min-height:44px;align-content:center;font-weight:600}
-.today-reminder{display:flex;justify-content:space-between;gap:12px;text-align:left;min-height:52px}
+.today-reminder{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;min-height:52px}
 .today-reminders .card{padding:12px 16px}
 .cm-today{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:12px 44px 12px 16px}
 .cm-today .cm-identity{flex:1;min-width:0}
@@ -1295,6 +1295,14 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.52.4",
+    "date": "2026-12-14",
+    "title": "Reminder text lined up",
+    "notes": [
+      "The weekly weigh-in reminder on Today now has its text centered in the button."
+    ]
+  },
   {
     "version": "0.52.3",
     "date": "2026-12-14",
