@@ -6865,6 +6865,7 @@ const EQ_ICON = {"rigstep": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"c
 
 /* ---------------- Setup wizard ---------------- */
 const SETUP_ORDER = ['about','goal','places','equip','routine','last','years','comfort','style','pain','cardio','schedule','result','week1'];
+const DETAIL_ORDER=['routine','last','years','comfort','result','places','equip','style','pain','focus','cardio','schedule','splitorder','week1'];
 const QUICK_SETUP_ORDER=['about','goal','places','equip','experience','pain','schedule','week1'];
 // Quick setup includes picks with limitations. Keep the full editor and old checkpoints.
 function withMoves(list,a){
@@ -6877,7 +6878,8 @@ function withMoves(list,a){
 function setupSteps(a){
   // Setup practice (Dec 14, 2026): everyone answers about you, goals and how they want to use the app; that answer picks the rest.
   if(SETUP_PRACTICE && !(state.setup&&state.setup.edit)){
-    const rest=a.path!=='detail' ? ['qplace','qexp','pain','schedule','week1'] : SETUP_ORDER.filter(k => k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true) ;
+    // Build it around me (owner-approved order, Dec 15): experience → starting point → where → body → week.
+    const rest=a.path!=='detail' ? ['qplace','qexp','pain','schedule','week1'] : DETAIL_ORDER.filter(k => k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true);
     return withMoves(['about','goal','path',...rest.filter(k=>k!=='about'&&k!=='goal')],a); }
   if(a.quickSetup && !(state.setup&&state.setup.edit)) return withMoves(QUICK_SETUP_ORDER,a); return withMoves(SETUP_ORDER.filter(k => k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true),a); }
 function computeLevel(a){
@@ -6924,6 +6926,7 @@ function eqGrid(eqArr, action){
 function setupValid(step,a){
   if(step==='path') return !!a.path;
   if(step==='qplace') return a.places.length>0;
+  if(step==='focus'||step==='splitorder') return true;
   if(step==='qexp') return !!a.level;
   if(step==='experience') return !!(a.level && a.comfort);
   if(step==='equip' && a.quickSetup) return a.places.length>0 && a.places.every(p=>p.confirmed);
@@ -7044,6 +7047,14 @@ function renderSetup(){
       + suOpt('supath','quick','&#9889;','Just get me started',`A few quick questions, then your plan is ready. About ${more('quick')} more steps.`,a.path==='quick')
       + suOpt('supath','detail','&#9998;','Build it around me',`Your history, focus areas, cardio and body-weight goals for a more detailed plan. About ${more('detail')} more steps.`,a.path==='detail')
       + suOpt('supath','own','&#9776;','I have my own plan','Skip the plan builder. Add your own workouts and track sets, weights and progress. About 3 more steps.',a.path==='own')+next();
+  } else if(step==='focus'){
+    b=`<h1>Anything you want to focus on?</h1>`+focusSettings().replace(/<p class="tiny muted" style="margin:0">Changes apply to your next workout\.<\/p>/,'').replace(/data-action="setfocus"/g,'data-action="sufocus"')+next();
+  } else if(step==='splitorder'){
+    const opts=SPLITS_FOR(splitN()).map(k=>{ const o=SPLITS[k], on=splitId()===k;
+      return `<button class="opt ${on?'sel':''}" data-action="setsplit" data-v="${k}" aria-pressed="${on}" style="padding:12px 14px"><span style="flex:1"><b style="font-size:var(--text-lg)">${esc(o.label)}${SPLIT_DEFAULT[splitN()]===k?' <span class="chip acc">Recommended</span>':''}</b><span class="d">${esc(o.d)}</span></span><span class="tkb">${on?'&#10003;':''}</span></button>`; }).join('');
+    b=`<h1>How should your week look?</h1><p class="lead">For your ${nDays()} days.</p><div class="stack" style="gap:8px">${opts}</div>
+      <h2>Order</h2><p class="small muted" style="margin:-8px 0 0">Workouts repeat in this order. Missing a day doesn’t skip a workout.</p>`
+      + weekOrderCard().replace(/<div><b>Workout order<\/b><div class="tiny muted">[^<]*<\/div><\/div>/,'')+next();
   } else if(step==='qplace'){
     const cur=a.places[0]&&a.places[0].k;
     b=`<h1>Where do you usually work out?</h1><p class="lead">We’ll fill in the usual equipment for you.</p>`
@@ -7224,7 +7235,8 @@ function setupAction(act, b){
       if(SETUP_PRACTICE && !su.edit && su.step==='about'){ const err=practiceAboutErrors(a); su.err=err; if(Object.keys(err).length){ render(); return; } }
       if(su.edit){ if(editEnds(su.step)){ applySetup(a); buildPlanFromSetup(); if(su.fromSettings) return editDone(); su.edit=null; su.snap=null; go('week1'); toast('Plan updated'); return; }
         if(su.step==='comfort'){ a.level=null; go('result'); return; } }
-      if(su.step==='result' || (a.quickSetup && !su.edit && su.step==='schedule')){ applySetup(a); buildPlanFromSetup(); }
+      const pDetail=SETUP_PRACTICE && a.path==='detail' && !su.edit;
+      if((su.step==='result' && !pDetail) || (a.quickSetup && !su.edit && su.step==='schedule') || (pDetail && su.step==='schedule')){ applySetup(a); buildPlanFromSetup(); if(pDetail && focusAreas().length){ applyFocusPref(); balancePlan(); state.block.orig={...state.block.plan}; } }
       const nx=setupSteps(a)[setupSteps(a).indexOf(su.step)+1]; if(nx) go(nx); return; }
     case 'suback': if(su.pick){ su.pick=false; render(); return; } if(su.edit && su.step===su.edit){ setupAction('sueditcancel'); return; } if(i>0) go(steps[i-1]); return;
     case 'sulater': {
@@ -7234,6 +7246,9 @@ function setupAction(act, b){
     case 'suunits': a.bw=convertWeight(a.bw,a.units||'lb',b.dataset.v); a.units=b.dataset.v; break;
     case 'sugender': a.gender=b.dataset.v; break;
     case 'suhunits': { const cm=practiceHeightCm(a), to=b.dataset.v; a.hUnits=to; if(cm){ if(to==='cm') a.hCm=String(cm); else { const inch=Math.round(cm/2.54); a.hFt=String(Math.floor(inch/12)); a.hIn=String(inch%12); } } break; }
+    case 'sufocus': { const s=state.settings; let f=(s.focus||[]).slice(), v=b.dataset.v;
+      if(!v) f=[]; else if(f.includes(v)) f=f.filter(x=>x!==v); else { if(f.length>=2){ toast('Pick up to two. Tap one to remove it.'); return; } f.push(v); }
+      s.focus=f; s.focusBy='me'; break; }
     case 'supath': a.path=b.dataset.v; a.quickSetup=a.path!=='detail'; break;
     case 'suqplace': { const k=b.dataset.v; a.places=[{k, eq:PLACE_TYPES[k].eq.split(' '), confirmed:true}]; break; }
     case 'suqexp': a.qexp=b.dataset.v; a.level=a.qexp; a.comfort=QUICK_COMFORT[a.qexp]; break;
