@@ -7934,8 +7934,9 @@ function renderFocus(){
         <div class="fpair ffeel">${[['easy','Too easy'],['good','Just right'],['hard','Too heavy']].map(([k,l])=>`<button class="btn ${fl===k?'primary':''}" data-action="ffeel" data-pk="${gs1.pk}" data-f="${k}" aria-pressed="${fl===k}">${l}</button>`).join('')}</div></div>`; }).join('');
     const coolGear=ns?'':[...new Set((X.cool||[]).filter(x=>!x.prepSkipped).flatMap(x=>{ const ro=rollOf(x); if(ro) return [ro.tool==='ball'?'a massage ball':'a foam roller']; const m=PREP_LIB.find(p=>p.t===x.t); return m?[...m.gear].filter(g=>['foam','mball','stick','bd','db','kb','mb'].includes(g)).map(g=>(PREP_EQ.find(([k])=>k===g)||LIB_EQ.find(([k])=>k===g)||[,g])[1].toLowerCase()):[]; }))];
     const left=T?Math.max(0,Math.ceil((T.end-Date.now())/1000)):0, tot=Math.max(1,T?T.total:1), RR=110, CC=2*Math.PI*RR;
+    const myOpen=!ns&&SETUP_PRACTICE&&myOf(d.key)&&!d.myDone;
     return `<div class="focus rest-focus">${fTop(d,slots)}
-      <div class="ahead"><h1>Rest</h1><div class="exercise-muscles">${ns?'Before your next exercise':'Before your cool-down'}</div></div>
+      <div class="ahead"><h1>Rest</h1><div class="exercise-muscles">${ns?'Before your next exercise':myOpen?'Then pick what’s next':'Before your cool-down'}</div></div>
       <section class="card acard"><div class="ach"><b>Time left</b></div>
         <div class="atimer"><button class="aside" data-action="tadd" data-sec="-15" aria-label="15 seconds less"><b>−</b><span>15 s</span></button>
           <svg class="fring" viewBox="0 0 260 260" role="timer" aria-label="Rest time left"><circle cx="130" cy="130" r="${RR}" fill="none" stroke="var(--line)" stroke-width="16"/>
@@ -7943,8 +7944,8 @@ function renderFocus(){
             <text id="fclock" x="130" y="154" text-anchor="middle" class="fclock">${mmss(left)}</text></svg>
           <button class="aside" data-action="tadd" data-sec="15" aria-label="15 seconds more"><b>+</b><span>15 s</span></button></div>
         ${feelQ}
-        <div class="asection aresult-next"><div class="eyebrow">Up next</div>${ns?`<b>${esc(EX[ns.id].n)}</b><div class="small muted">${ntg.sets} × ${usesLoad(ntg.ex)?`${ntg.lo}–${ntg.hi}`:ntg.r} ${ntg.unit}${EX[ns.id].uni?' per side':''}${usesLoad(ntg.ex)&&(ntg.w??ntg.sug)!=null?' · '+fmtW(ntg.w??ntg.sug):''}</div>`:`<b>Cool-down</b><div class="small muted">${X.coolMin||''}${X.coolMin?' min':''}</div>${coolGear.length?`<div class="small" style="margin-top:6px">Grab ${esc(coolGear.length>1?coolGear.slice(0,-1).join(', ')+' and '+coolGear[coolGear.length-1]:coolGear[0])}.</div>`:''}`}</div></section>
-      ${aFoot(`<button class="btn primary fbig" data-action="fnext">${ns?`Start ${esc(EX[ns.id].n.replace(/\s*\(.*\)$/,''))}`:'Start the cool-down'}</button>`)}</div>`;
+        <div class="asection aresult-next"><div class="eyebrow">Up next</div>${myOpen?'<b>Add another exercise or cool down</b><div class="small muted">You choose on the next screen.</div>':ns?`<b>${esc(EX[ns.id].n)}</b><div class="small muted">${ntg.sets} × ${usesLoad(ntg.ex)?`${ntg.lo}–${ntg.hi}`:ntg.r} ${ntg.unit}${EX[ns.id].uni?' per side':''}${usesLoad(ntg.ex)&&(ntg.w??ntg.sug)!=null?' · '+fmtW(ntg.w??ntg.sug):''}</div>`:`<b>Cool-down</b><div class="small muted">${X.coolMin||''}${X.coolMin?' min':''}</div>${coolGear.length?`<div class="small" style="margin-top:6px">Grab ${esc(coolGear.length>1?coolGear.slice(0,-1).join(', ')+' and '+coolGear[coolGear.length-1]:coolGear[0])}.</div>`:''}`}</div></section>
+      ${aFoot(`<button class="btn primary fbig" data-action="fnext">${ns?`Start ${esc(EX[ns.id].n.replace(/\s*\(.*\)$/,''))}`:myOpen?'What’s next?':'Start the cool-down'}</button>`)}</div>`;
   }
   // lighter warm-up sets before the first lift
   if(X.rampPk===s.pk && Number.isInteger(d.rampView) && st.ph==='ex') return renderRamp(d,s,X,`Exercise ${gi+1} of ${gs.length}`);
