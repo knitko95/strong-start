@@ -276,9 +276,10 @@
         if(f.block===context.block?.n&&(!context.cycleStart||doneMs>context.cycleStart)){
           if(f.status==='partial'&&f.week>=0&&f.week<=context.blockLen+1){const key=f.week+'/'+f.key;if(newer(f,partial.get(key)))partial.set(key,f);}
           if(f.status!=='partial'){
-            const key=f.week+'/'+f.key;if(f.week>=0&&f.week<=context.blockLen+1&&newer(f,week.get(key)))week.set(key,f);
+            // A custom workout stands in for the planned workout it replaced (f.replaces).
+            const ek=context.keys.includes(f.key)?f.key:(f.replaces||f.key),key=f.week+'/'+ek;if(f.week>=0&&f.week<=context.blockLen+1&&newer(f,week.get(key)))week.set(key,f);
             if(+day===+todayStart&&completedLater(f,today))today=f;
-            if(f.orderAdvanced!==false&&context.keys.includes(f.key)&&completedLater(f,next))next=f;
+            if(f.orderAdvanced!==false&&context.keys.includes(ek)&&completedLater(f,next))next=f;
           }
         }
         if(f.cardio?.type==='intervals'&&f.ms>=+ws)intervals++;
