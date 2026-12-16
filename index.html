@@ -8144,7 +8144,7 @@ function myPickBody(){
     const ord=['db','bb','mc','cb','bw','kb','bd','trx','mb','sb','lm','bx','bs','rp','pl'], groups={};
     for(const e of inPart){ const es=myEqOf(e), g=ord.find(k=>es.includes(k))||es[0]||'bw'; (groups[g]=groups[g]||[]).push(e); }
     const keys=ord.filter(k=>groups[k]).concat(Object.keys(groups).filter(k=>!ord.includes(k)));
-    const open=P.open||(P.open=new Set(keys.slice(0,1)));
+    const open=P.open||(P.open=new Set());
     return `<button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="mypart" data-v="">&#8249; All body parts</button>
       ${keys.map(k=>{ const on=open.has(k), L=groups[k], nm=k==='bw'?'Body weight':((LIB_EQ.find(x=>x[0]===k)||[,k])[1]);
         return `<section class="card" style="padding:4px 16px"><button class="my-grp" data-action="mypeq" data-v="${k}" aria-expanded="${on}"><b>${esc(nm)}</b><span class="small muted">${L.length} exercise${L.length>1?'s':''}</span><span class="my-grp-car" aria-hidden="true">${on?'&#9650;':'&#9660;'}</span></button>${on?L.map(myPickRow).join(''):''}</section>`; }).join('')||'<p class="small muted">Nothing here with your equipment.</p>'}`; }
