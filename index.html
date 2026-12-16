@@ -8135,9 +8135,9 @@ function myPicker(){
 }
 function myPickResults(){
   const q=(ui.myPick&&ui.myPick.q||'').trim().toLowerCase(), have=new Set((ui.myEdit&&ui.myEdit.items||[]).map(x=>x.ex));
-  const L=LIB.filter(e=>!have.has(e.id)&&(!q||e.n.toLowerCase().includes(q)||(e.m||'').toLowerCase().includes(q))).slice(0,q?40:25);
-  // Everything in the library is open here (owner, Dec 16): aches get the usual warning, missing equipment is greyed but still allowed.
-  return L.map(e=>{ const have=available(e); return `<button class="day" data-action="myadd" data-v="${e.id}"${have?'':' style="opacity:.6"'}><span class="grow"><span class="t pain-warning-title">${painWarningBubble(e)}<span>${esc(e.n)}</span></span><br><span class="small muted">${esc(e.m||'')}${have?'':' · not in your equipment'}</span></span><span class="small muted" aria-hidden="true">+</span></button>`; }).join('')||'<p class="small muted">No matches.</p>';
+  const L=LIB.filter(e=>!have.has(e.id)&&available(e)&&(!q||e.n.toLowerCase().includes(q)||(e.m||'').toLowerCase().includes(q))).slice(0,q?40:25);
+  // Only exercises they have the equipment for (owner, Dec 16); everything else in the library is open, with the usual ache warning.
+  return L.map(e=>{ return `<button class="day" data-action="myadd" data-v="${e.id}"><span class="grow"><span class="t pain-warning-title">${painWarningBubble(e)}<span>${esc(e.n)}</span></span><br><span class="small muted">${esc(e.m||'')}</span></span><span class="small muted" aria-hidden="true">+</span></button>`; }).join('')||'<p class="small muted">No matches.</p>';
 }
 function myItemSheet(i){
   const it=ui.myEdit&&ui.myEdit.items[i]; if(!it) return; const ex=EX[it.ex], w=state.ex[it.ex]&&state.ex[it.ex].w, unit=myUnit(it.ex);
