@@ -6413,10 +6413,11 @@ function renderCoachPlan(){
   keys.forEach((k,j)=>{
     const t=tplOf(k), ss=sessions[k], id='plan-'+k, open=!!ui.open?.[id], renamed=t.name!==tplDefaultName(k);
     h+=`<div class="coach-wrow${!edit&&k===next?' coach-next':''}"${edit?` data-drag="w" data-k="${k}"`:''}><div class="coach-whead" data-action="sectoggle" data-v="${id}">${edit?gripBtn('w','Move '+t.name):''}<span class="plan-number" aria-hidden="true">${j+1}</span>
-      <div class="coach-wlabel"><div class="coach-wtitle"><button class="sec-t coach-wname" data-action="sectoggle" data-v="${id}" aria-expanded="${open}">${esc(t.name)}</button>${edit?'':(k===next?'<span class="chip acc">Up next</span>':'')}${renamed?'<span class="coach-renamed">Renamed</span>':''}</div>
-        <span class="tiny muted">${esc(t.focus)} · ${lenText(k)}</span></div>
+      <div class="coach-wlabel"><div class="coach-wtitle"><button class="sec-t coach-wname" data-action="sectoggle" data-v="${id}" aria-expanded="${open}">${esc(t.name)}</button>${edit?'':(k===next?'<span class="chip acc">Up next</span>':'')}${SETUP_PRACTICE&&self&&mySwaps()[k]?'<span class="chip good">Your workout</span>':renamed?'<span class="coach-renamed">Renamed</span>':''}</div>
+        <span class="tiny muted">${esc(SETUP_PRACTICE&&self&&mySwaps()[k]?`${sessionSlots(k).length} exercises`:t.focus)} · ${lenText(k)}</span></div>
       <button class="coach-chev" data-action="sectoggle" data-v="${id}" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} ${esc(t.name)} exercises"><span class="prof-chev" aria-hidden="true"></span></button></div>
       ${edit?`<button class="linkbtn plan-textbtn coach-ren" data-action="coachrename" data-k="${k}" aria-label="Rename ${esc(t.name)}">Rename</button>`:''}
+      ${!edit&&SETUP_PRACTICE&&self&&mySwaps()[k]?`<div class="tiny muted" style="margin:-4px 0 6px 40px">Replaces ${esc(tplDefaultName(k))} ${mySwaps()[k].until!=null?'this week':'every week'} · <button class="linkbtn plan-textbtn" style="display:inline;min-height:0;padding:0" data-action="myswapback" data-k="${k}">Switch back</button></div>`:''}
       ${open?`<div class="stack sec-body">${renderPlanExercises(ss,false,{edit,key:k})}</div>`:''}</div>`;
   });
   h+='</div></section>';
@@ -8104,12 +8105,61 @@ function myTodayBlock(){
   return `<div class="stack" style="gap:8px;margin-top:14px">${L.length?`<h3 style="margin:0">My workouts</h3>${L.map(w=>myRow(w)).join('')}`:''}
     <button class="day" data-action="mynew"><span class="grow"><span class="t">+ Create a workout</span></span><span class="small muted" aria-hidden="true">›</span></button></div>`;
 }
+// My workouts on Plan (owner decision Dec 16): a fold-open card sorted by body part; ••• offers Start, Edit, Put it in your plan.
+const MY_UP=['chest','back','shoulders','biceps','triceps','forearms','lats','traps'], MY_LO=['quads','hamstrings','glutes','calves','inner','adductors','abductors'], MY_CO=['core','abs','obliques'];
+function myRegion(w){ let u=0,l=0,c=0; w.items.forEach(it=>{ const p=(EXM[it.ex]&&EXM[it.ex].p)||[]; if(p.some(x=>MY_UP.includes(x))) u++; if(p.some(x=>MY_LO.includes(x))) l++; if(p.some(x=>MY_CO.includes(x))) c++; });
+  const n=w.items.length; if(!n) return 'Other'; if(u/n>=.35&&l/n>=.35) return 'Full body'; const m=Math.max(u,l,c); return !m?'Other':m===c&&c>u&&c>l?'Core':m===u?'Upper body':'Lower body'; }
+function mySwaps(){ return state.planSwap&&typeof state.planSwap==='object'?state.planSwap:{}; }
+function mySwapOf(id){ const S=mySwaps(); return Object.keys(S).filter(k=>S[k].my===id&&weekKeys().includes(k)); }
+function myCanPlan(){ return !coachMode&&!!state.block&&(!hasCoach()||!!state.settings.planOpen); }
 function myPlanCard(){
-  if(!SETUP_PRACTICE||coachMode) return ''; const L=myW().filter(w=>!w.temp&&!w.gone);
-  const it=w=>`<div class="row" style="flex-wrap:nowrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)"><button class="linkbtn grow" style="text-align:left;min-width:0" data-action="myedit" data-v="${w.id}"><b style="font-size:var(--text-lg);display:block">${esc(w.name)}</b><span class="small muted">${myFocus(w)}${myMins(w)?` · ~${myMins(w)} min`:''}</span></button><button class="btn sm" data-action="open" data-key="my_${w.id}">Start</button></div>`;
-  return `<section class="card stack my-workouts"><h3 style="margin:0">My workouts</h3><p class="tiny muted" style="margin:0">Workouts you made. Start one any day instead of your next planned workout.</p>
-    ${L.length?`<div>${L.map(it).join('')}</div>`:''}<button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="mynew">+ Create a workout</button></section>`;
+  if(!SETUP_PRACTICE||coachMode) return ''; const L=myW().filter(w=>!w.temp&&!w.gone), open=!!(ui.open&&ui.open.mywk);
+  const it=w=>{ const sw=mySwapOf(w.id); return `<div class="row" style="flex-wrap:nowrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b style="font-size:var(--text-lg);display:block">${esc(w.name)}</b><span class="small muted">${sw.length?`In your plan for ${esc(sw.map(k=>tplDefaultName(k)).join(', '))} · `:''}${myFocus(w)}${myMins(w)?` · ~${myMins(w)} min`:''}</span></span><button class="btn sm" data-action="open" data-key="my_${w.id}">Start</button><button class="btn sm ghost" data-action="mymore" data-v="${w.id}" aria-label="More for ${esc(w.name)}" style="min-width:40px;padding:0 8px">&#8226;&#8226;&#8226;</button></div>`; };
+  const G={}; L.forEach(w=>{ const r=myRegion(w); (G[r]=G[r]||[]).push(w); });
+  const head=L.length?`<div class="coach-whead" data-action="sectoggle" data-v="mywk" style="padding:4px 0"><div class="coach-wlabel" style="flex:1"><h3 style="margin:0">My workouts</h3><span class="tiny muted">${L.length} saved</span></div><button class="coach-chev" data-action="sectoggle" data-v="mywk" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} my workouts"><span class="prof-chev" aria-hidden="true"></span></button></div>`:'<h3 style="margin:0">My workouts</h3>';
+  return `<section class="card stack my-workouts">${head}
+    ${open?['Upper body','Lower body','Full body','Core','Other'].filter(k=>G[k]).map(k=>`<div><div class="eyebrow" style="margin:6px 0 2px">${k} · ${G[k].length}</div>${G[k].map(it).join('')}</div>`).join(''):''}
+    <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="mynew">+ Create a workout</button></section>`;
 }
+function myMoreSheet(id){ const w=myW().find(x=>x.id===id); if(!w) return; const sw=mySwapOf(id);
+  modal(`<div><div class="eyebrow">My workouts</div><h2>${esc(w.name)}</h2></div><div class="stack" style="gap:8px">
+    <button class="btn primary block" data-action="open" data-key="my_${w.id}">Start</button>
+    <button class="btn block" data-action="myedit" data-v="${w.id}">Edit</button>
+    ${myCanPlan()&&w.items.length?`<button class="btn block" data-action="myswap" data-v="${w.id}">Put it in your plan</button>`:''}
+    ${sw.map(k=>`<button class="btn block" data-action="myswapback" data-k="${k}">Switch back to ${esc(tplDefaultName(k))}</button>`).join('')}
+    ${hasCoach()&&!state.settings.planOpen?'<p class="tiny muted" style="margin:0">Your coach controls your plan, so you can start this any day but not put it in your plan.</p>':''}
+    <button class="btn ghost block" data-action="closemodal">Cancel</button></div>`); }
+function mySwapSheet(){ const P=ui.mySwap, w=P&&myW().find(x=>x.id===P.id); if(!w) return; const keys=weekKeys(); if(!keys.includes(P.k)) P.k=keys[0]; const S=mySwaps();
+  modal(`<div><div class="eyebrow">${esc(w.name)}</div><h2>Put it in your plan</h2></div>
+    <p class="small muted" style="margin:0">Pick the workout it should take the place of.</p>
+    <section class="card" style="padding:4px 16px">${keys.map((k,i)=>`<button class="row" data-action="myswapk" data-k="${k}" style="width:100%;flex-wrap:nowrap;gap:12px;padding:12px 0;background:none;border:0;${i?'border-top:1px solid var(--line);':''}text-align:left;font:inherit;color:inherit"><span aria-hidden="true" style="flex:none;width:22px;height:22px;border-radius:50%;border:2px solid ${P.k===k?'var(--accent)':'var(--line)'};display:grid;place-items:center">${P.k===k?'<span style="width:12px;height:12px;border-radius:50%;background:var(--accent)"></span>':''}</span><span style="flex:1"><b style="display:block">${esc(tplDefaultName(k))}</b><span class="small muted">${S[k]?'Now: '+esc(tplOf(k).name):esc(tplOf(k).focus)}</span></span></button>`).join('')}</section>
+    <div><b>For how long?</b><div class="seg" role="group" style="margin-top:8px;display:flex"><button data-action="myswapfor" data-v="all" aria-pressed="${!P.week}" style="flex:1">Every week</button><button data-action="myswapfor" data-v="week" aria-pressed="${!!P.week}" style="flex:1">Just this week</button></div></div>
+    <p class="tiny muted" style="margin:0">Your plan’s ${esc(tplDefaultName(P.k))} stays saved with its weights and history. Switch back anytime.</p>
+    <button class="btn primary block" data-action="myswapgo">Replace ${esc(tplDefaultName(P.k))}</button>`); }
+function myBalSnap(){ const keys=weekKeys(), S=Object.fromEntries(keys.map(k=>[k,sessionSlots(k)])); return {S,W:balWeek(S),ids:new Set(Object.values(S).flat().map(x=>x.id))}; }
+function mySwapRestore(k){ const S=mySwaps(), x=S[k]; if(!x) return; const c=customOf(k);
+  if(c&&Array.isArray(c.add)) c.add.forEach(a=>{ if(state.block&&state.block.plan) delete state.block.plan[a.pk]; if(state.adj) delete state.adj[a.pk]; });
+  state.custom=state.custom||{}; if(x.prev.custom) state.custom[k]=x.prev.custom; else delete state.custom[k];
+  state.names=state.names||{}; if(x.prev.name) state.names[k]=x.prev.name; else delete state.names[k];
+  state.order=state.order||{}; if(x.prev.order) state.order[k]=x.prev.order; else delete state.order[k];
+  delete S[k]; }
+function mySwapApply(id,k,week){ const w=myW().find(x=>x.id===id); if(!w||!w.items.length) return;
+  if(mySwaps()[k]) mySwapRestore(k);
+  const before=myBalSnap(), cp=v=>v==null?null:JSON.parse(JSON.stringify(v));
+  const prev={custom:cp(state.custom&&state.custom[k]),name:(state.names||{})[k]||null,order:cp(state.order&&state.order[k])};
+  state.custom=state.custom||{}; state.custom[k]={list:[],add:[],pairs:[]}; if(state.order) delete state.order[k];
+  w.items.forEach(it=>{ exAdd(k,it.ex); const pk=state.custom[k].list[state.custom[k].list.length-1]; state.adj=state.adj||{}; state.adj[pk]={ex:it.ex,sets:it.sets,lo:it.lo,hi:it.hi}; });
+  state.names=state.names||{}; state.names[k]=w.name;
+  state.planSwap=mySwaps(); state.planSwap[k]={my:id,prev,until:week?weekNum():null};
+  save(); return before; }
+function mySwapExpire(){ if(!SETUP_PRACTICE||!state||!state.block) return; const S=mySwaps(); let ch=false;
+  Object.keys(S).forEach(k=>{ if(S[k].until!=null&&weekNum()>S[k].until){ mySwapRestore(k); ch=true; } }); if(ch) save(); }
+function myHeadsUp(before,k){ const after=myBalSnap(), F=balFloors(), dropped=BAL_KS.filter(g=>!balUnder(before.W,F,g)&&balUnder(after.W,F,g)); if(!dropped.length) return false;
+  const gone=[...before.ids].filter(id=>!after.ids.has(id)), came=[...after.ids].filter(id=>!before.ids.has(id));
+  balEditOpen(dropped,{gone,came,S:after.S,W:after.W,F});
+  const p=$('#modal .sheet p.small'); if(p) p.innerHTML=p.innerHTML.replace(/^.*? leaves /,`Putting <b>${esc(tplOf(k).name)}</b> in place of ${esc(tplDefaultName(k))} leaves `);
+  const u=$('#modal [data-action="balundo"]'); if(u){ u.dataset.action='myswapback'; u.dataset.k=k; u.dataset.head='1'; const t=u.querySelector('b'), d=u.querySelector('.d'); if(t) t.textContent=`Switch back to ${tplDefaultName(k)}`; if(d) d.textContent='Puts your plan back the way it was'; }
+  return true; }
 function myRange(it){ return it.lo===it.hi?`${it.lo}`:`${it.lo}–${it.hi}`; }
 function myUnit(id){ const ex=EX[id]; return ex&&isTimed(ex,{})?'sec':'reps'; }
 function myBuilder(){
@@ -8254,6 +8304,12 @@ function myAction(act,b){
       E.items.push({ex:ex.id,sets:3,lo:timed?20:8,hi:timed?40:12}); myPicker(true); return true; }
     case 'mypart': ui.myPick={...(ui.myPick||{}),part:b.dataset.v,open:null,q:''}; myPicker(); return true;
     case 'mypeq': { const o=ui.myPick&&ui.myPick.open; if(o){ o.has(b.dataset.v)?o.delete(b.dataset.v):o.add(b.dataset.v); } myPicker(true); return true; }
+    case 'mymore': myMoreSheet(b.dataset.v); return true;
+    case 'myswap': if(!myCanPlan()) return true; ui.mySwap={id:b.dataset.v,k:weekKeys()[0],week:false}; mySwapSheet(); return true;
+    case 'myswapk': if(ui.mySwap){ ui.mySwap.k=b.dataset.k; mySwapSheet(); } return true;
+    case 'myswapfor': if(ui.mySwap){ ui.mySwap.week=b.dataset.v==='week'; mySwapSheet(); } return true;
+    case 'myswapgo': { const P=ui.mySwap; if(!P||!myCanPlan()) return true; const before=mySwapApply(P.id,P.k,P.week); ui.mySwap=null; closeModal(); render(); if(before&&!myHeadsUp(before,P.k)) toast(`${tplOf(P.k).name} is in your plan${P.week?' this week':''}`); return true; }
+    case 'myswapback': { const k=b.dataset.k, nm=tplDefaultName(k); mySwapRestore(k); save(); closeModal(); render(); toast(`${nm} is back in your plan`); return true; }
     case 'myback': if(ui.myPick&&ui.myPick.live){ const d=state.draft, pk=(ui.myPick.newPks||[])[0]; ui.myPick=null; if(d&&pk&&d.step&&(d.step.ph==='cool'||d.step.ph==='hub'||!d.step.pk)) d.step={ph:'ex',pk}; save(); closeModal(); render(); window.scrollTo(0,0); return true; }
       myBuilder(); return true;
     case 'myitem': myReadName(); myItemSheet(+b.dataset.i); return true;
@@ -11830,6 +11886,7 @@ function usageContext(){
 if(SETUP_PRACTICE) USAGE_CONFIG.enabled=false; // practice runs are not real usage
 const USAGE=window.createUsageAnalytics?window.createUsageAnalytics(USAGE_CONFIG,usageContext):{capture(){},screen(){},press(){},choose(){},choice(){return 'no';},card(){return '';}};
 function render(){
+  try{ mySwapExpire(); }catch(e){}
   keepDraftSlots();
   repairCatalogPicks();
   if(fixDupPicks()) save();
@@ -12857,7 +12914,7 @@ document.addEventListener('click', async e=>{
       ui.tab=next;render();window.scrollTo(0,0);break;
     }
     case 'weighback': if(ui.weighFrom==='settings'){settingsBack();break;}ui.tab='today';render();window.scrollTo(0,0);break;
-    case 'mynew': case 'myedit': case 'mypick': case 'myadd': case 'myback': case 'myitem': case 'mymove': case 'mywarm': case 'mystep': case 'myremove': case 'mysave': case 'mydelete': case 'myempty': case 'mysaveempty': case 'mynoempty': case 'mypart': case 'mypeq': case 'mymode': case 'mypickrm': case 'myxpick': case 'myxtog': case 'myxdone': case 'mystart': case 'mywarmgo': case 'mywarmskip': case 'mydone': case 'mycoolgo': case 'mycoolskip': case 'myoneset': case 'myaddsyes': myAction(a,b); break;
+    case 'mynew': case 'myedit': case 'mypick': case 'myadd': case 'myback': case 'myitem': case 'mymove': case 'mywarm': case 'mystep': case 'myremove': case 'mysave': case 'mydelete': case 'myempty': case 'mysaveempty': case 'mynoempty': case 'mypart': case 'mypeq': case 'mymore': case 'myswap': case 'myswapk': case 'myswapfor': case 'myswapgo': case 'myswapback': case 'mymode': case 'mypickrm': case 'myxpick': case 'myxtog': case 'myxdone': case 'mystart': case 'mywarmgo': case 'mywarmskip': case 'mydone': case 'mycoolgo': case 'mycoolskip': case 'myoneset': case 'myaddsyes': myAction(a,b); break;
     case 'open': { const key=b.dataset.key;
       if(!coachMode && state.draft && state.draft.key===key){ resumePartial(); USAGE.capture('workout_resumed'); ui.tab='workout'; render(); window.scrollTo(0,0); break; }
       ui.preview=key; ui.tab='preview'; render(); window.scrollTo(0,0); break;
