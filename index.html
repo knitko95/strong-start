@@ -8102,7 +8102,7 @@ function myRow(w,act){ return `<button class="day" data-action="${act||'open'}" 
 function myTodayBlock(){
   if(!SETUP_PRACTICE||coachMode) return ''; const L=myW().filter(w=>!w.temp&&!w.gone);
   return `<div class="stack" style="gap:8px;margin-top:14px">${L.length?`<h3 style="margin:0">My workouts</h3>${L.map(w=>myRow(w)).join('')}`:''}
-    <button class="day" data-action="mynew"><span class="grow"><span class="t">+ Create a workout</span><br><span class="small muted">Plan it ahead, or start now and add exercises as you go</span></span><span class="small muted" aria-hidden="true">›</span></button></div>`;
+    <button class="day" data-action="mynew"><span class="grow"><span class="t">+ Create a workout</span></span><span class="small muted" aria-hidden="true">›</span></button></div>`;
 }
 function myPlanCard(){
   if(!SETUP_PRACTICE||coachMode) return ''; const L=myW().filter(w=>!w.temp&&!w.gone);
