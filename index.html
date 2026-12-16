@@ -8134,7 +8134,7 @@ const MY_EQ_NAME={mc:'Machine',cb:'Cable',db:'Dumbbell',bb:'Barbell',kb:'Kettleb
 function myPartOk(e,part){ const P=MY_PARTS.find(x=>x[0]===part); return !!P&&P[2].some(b=>libMatch(e,{body:b})); }
 function myEqOf(e){ const k=new Set((e.eq||[]).map(x=>x==='pu'||x==='dp'?'bw':x).filter(x=>LIB_EQ.some(y=>y[0]===x))); if(!k.size) k.add('bw'); return LIB_EQ.map(x=>x[0]).filter(x=>k.has(x)); }
 function myRecent(){ const seen=new Set(), out=[]; for(const l of logs){ for(const en of (l.entries||[])){ const e=EX[en.ex]; if(e&&!seen.has(e.id)&&available(e)&&LIB.includes(e)){ seen.add(e.id); out.push(e); } } if(out.length>=5) break; } return out.slice(0,5); }
-function myPickRow(e){ const have=(ui.myEdit&&ui.myEdit.items||[]).some(x=>x.ex===e.id), eq=myEqOf(e).map(k=>MY_EQ_NAME[k]).filter(Boolean)[0];
+function myPickRow(e){ const have=ui.myPick&&ui.myPick.live?(state.draft&&dSlots().some(x=>x.id===e.id)):(ui.myEdit&&ui.myEdit.items||[]).some(x=>x.ex===e.id), eq=myEqOf(e).map(k=>MY_EQ_NAME[k]).filter(Boolean)[0];
   return `<div class="row" style="flex-wrap:nowrap;gap:10px;padding:11px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b class="pain-warning-title" style="display:flex;font-size:var(--text-md)">${painWarningBubble(e)}<span>${esc(e.n)}</span></b><span class="small muted">${eq&&!(ui.myPick&&ui.myPick.part&&!(ui.myPick.q||'').trim())?esc(eq)+' · ':''}${esc(e.m||'')}</span></span>${have?'<span class="small" style="color:var(--accent);font-weight:800;white-space:nowrap">&#10003; Added</span>':`<button class="btn sm" data-action="myadd" data-v="${e.id}" aria-label="Add ${esc(e.n)}">+ Add</button>`}</div>`; }
 function myPickBody(){
   const P=ui.myPick||{}, q=(P.q||'').trim().toLowerCase(), pool=LIB.filter(e=>available(e));
@@ -8153,11 +8153,11 @@ function myPickBody(){
     ${R.length?`<h3 style="margin:8px 0 0">Recently used</h3><section class="card" style="padding:4px 16px">${R.map(myPickRow).join('')}</section>`:''}`;
 }
 function myPicker(keepScroll){
-  ui.myPick=ui.myPick||{q:''}; const n=(ui.myEdit&&ui.myEdit.items.length)||0, sh0=$('#modal .sheet'), y=keepScroll&&sh0?sh0.scrollTop:0;
-  modal(`<div><div class="eyebrow">${esc(ui.myEdit&&ui.myEdit.name||'Create a workout')}</div><h2>${esc(ui.myPick.part&&!(ui.myPick.q||'').trim()?(MY_PARTS.find(x=>x[0]===ui.myPick.part)||[,,])[1]:'Add exercises')}</h2></div>
+  ui.myPick=ui.myPick||{q:''}; const live=ui.myPick.live, n=live?(ui.myPick.newPks||[]).length:((ui.myEdit&&ui.myEdit.items.length)||0), sh0=$('#modal .sheet'), y=keepScroll&&sh0?sh0.scrollTop:0;
+  modal(`<div><div class="eyebrow">${esc(live?'Today’s workout':(ui.myEdit&&ui.myEdit.name||'Create a workout'))}</div><h2>${esc(ui.myPick.part&&!(ui.myPick.q||'').trim()?(MY_PARTS.find(x=>x[0]===ui.myPick.part)||[,,])[1]:'Add exercises')}</h2></div>
     <input class="search" id="mypickq" type="search" placeholder="Search exercises or muscles" aria-label="Search exercises" value="${esc(ui.myPick.q||'')}">
     <div id="mypickres" class="stack" style="gap:10px">${myPickBody()}</div>
-    <button class="btn primary block" data-action="myback" style="position:sticky;bottom:0">${n?`Done · ${n} exercise${n>1?'s':''}`:'Back to the workout'}</button>`);
+    <button class="btn primary block" data-action="myback" style="position:sticky;bottom:0">${n?(live?`Done · ${n} added`:`Done · ${n} exercise${n>1?'s':''}`):'Back to the workout'}</button>`);
   const sh=$('#modal .sheet'); if(sh&&y) sh.scrollTop=y;
   const q=$('#mypickq'); if(q){ q.addEventListener('input',()=>{ ui.myPick.q=q.value; const r=$('#mypickres'); if(r) r.innerHTML=myPickBody(); }); }
 }
@@ -8248,11 +8248,13 @@ function myAction(act,b){
     case 'mynew': ui.myEdit={id:null,name:'',warm:true,items:[]}; myBuilder(); return true;
     case 'myedit': { const w=myW().find(x=>x.id===b.dataset.v); if(!w) return true; ui.myEdit={id:w.id,name:w.name,warm:w.warm!==false,warmMode:w.warmMode||(w.warm===false?'skip':'auto'),coolMode:w.coolMode||'auto',warmPick:(w.warmPick||[]).slice(),coolPick:(w.coolPick||[]).slice(),items:w.items.map(x=>({...x}))}; myBuilder(); return true; }
     case 'mypick': myReadName(); ui.myPick={q:''}; myPicker(); return true;
-    case 'myadd': { if(!E) return true; const ex=EX[b.dataset.v]; if(!ex) return true; const timed=isTimed(ex,{});
+    case 'myadd': if(ui.myPick&&ui.myPick.live){ const d=state.draft; if(!d||!EX[b.dataset.v]) return true; const before=new Set(Object.keys(d.adds||{})); fAddExercise(b.dataset.v); const pk=Object.keys(d.adds||{}).find(k=>!before.has(k)); if(pk){ const prev=ui.myPick.newPks[ui.myPick.newPks.length-1]; if(prev){ const e=d.shape.find(x=>x[0]===pk); d.shape=d.shape.filter(x=>x[0]!==pk); d.shape.splice(d.shape.findIndex(x=>x[0]===prev)+1,0,e); } ui.myPick.newPks.push(pk); } save(); render(); myPicker(true); return true; }
+    { if(!E) return true; const ex=EX[b.dataset.v]; if(!ex) return true; const timed=isTimed(ex,{});
       E.items.push({ex:ex.id,sets:3,lo:timed?20:8,hi:timed?40:12}); myPicker(true); return true; }
     case 'mypart': ui.myPick={...(ui.myPick||{}),part:b.dataset.v,open:null,q:''}; myPicker(); return true;
     case 'mypeq': { const o=ui.myPick&&ui.myPick.open; if(o){ o.has(b.dataset.v)?o.delete(b.dataset.v):o.add(b.dataset.v); } myPicker(true); return true; }
-    case 'myback': myBuilder(); return true;
+    case 'myback': if(ui.myPick&&ui.myPick.live){ const d=state.draft, pk=(ui.myPick.newPks||[])[0]; ui.myPick=null; if(d&&pk&&d.step&&(d.step.ph==='cool'||d.step.ph==='hub'||!d.step.pk)) d.step={ph:'ex',pk}; save(); closeModal(); render(); window.scrollTo(0,0); return true; }
+      myBuilder(); return true;
     case 'myitem': myReadName(); myItemSheet(+b.dataset.i); return true;
     case 'mymove': { myReadName(); const i=+b.dataset.i, j=i+(+b.dataset.d); if(!E||j<0||j>=E.items.length) return true; [E.items[i],E.items[j]]=[E.items[j],E.items[i]]; myBuilder(); return true; }
     case 'mywarm': myReadName(); if(E) E.warm=b.dataset.v==='1'; myBuilder(); return true;
@@ -8530,7 +8532,7 @@ function fAction(a,b){
     case 'fexmore': fExMoreSheet(b.dataset.pk); return true;
     case 'fexend': { const groups=fShapeGroups(d), g=groups.find(x=>x.some(e=>e[0]===b.dataset.pk)); if(g){ d.shape=[...groups.filter(x=>x!==g).flat(),...g]; save(); } flistSheet(); toast('Moved to the end'); return true; }
     case 'fexremove': { const n=fRemoveExercise(b.dataset.pk); render(); flistSheet(); toast(n?`Removed ${n}${ui.fScope==='week'&&fCanPlan()?' from your plan':' for today'}`:'Already started, so it stays'); return true; }
-    case 'fadd': fAddSheet(); return true;
+    case 'fadd': if(SETUP_PRACTICE&&myOf(d&&d.key)){ ui.myPick={q:'',live:true,newPks:[]}; myPicker(); return true; } fAddSheet(); return true;
     case 'fss': ssIdeasSheet('workout',d.key); return true;
     case 'fpgtoggle': ui.flOpen=ui.flOpen||{}; ui.flOpen[b.dataset.g]=!ui.flOpen[b.dataset.g]; flistSheet(); return true;
     case 'fpmore': fPrepMoreSheet(b.dataset.g,b.dataset.k); return true;
