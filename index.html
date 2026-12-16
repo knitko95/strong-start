@@ -6865,7 +6865,7 @@ const EQ_ICON = {"rigstep": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"c
 
 /* ---------------- Setup wizard ---------------- */
 const SETUP_ORDER = ['about','goal','places','equip','routine','last','years','comfort','style','pain','cardio','schedule','result','week1'];
-const DETAIL_ORDER=['routine','last','years','comfort','result','places','equip','style','pain','focus','cardio','schedule','splitorder','week1'];
+const DETAIL_ORDER=['routine','last','years','comfort','result','places','equip','style','pain','jumps','focus','cardio','schedule','splitorder','week1'];
 const QUICK_SETUP_ORDER=['about','goal','places','equip','experience','pain','schedule','week1'];
 // Quick setup includes picks with limitations. Keep the full editor and old checkpoints.
 function withMoves(list,a){
@@ -6879,8 +6879,10 @@ function setupSteps(a){
   // Setup practice (Dec 14, 2026): everyone answers about you, goals and how they want to use the app; that answer picks the rest.
   if(SETUP_PRACTICE && !(state.setup&&state.setup.edit)){
     // Build it around me (owner-approved order, Dec 15): experience → starting point → where → body → week.
-    const rest=a.path!=='detail' ? ['qplace','qexp','pain','schedule','week1'] : DETAIL_ORDER.filter(k => k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true);
-    return withMoves(['about','goal','path',...rest.filter(k=>k!=='about'&&k!=='goal')],a); }
+    const rest=a.path!=='detail' ? ['qplace','qexp','pain','schedule','week1'] : DETAIL_ORDER.filter(k => k==='jumps' ? setupJumpFits(a) : k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true);
+    const list=withMoves(['about','goal','path',...rest.filter(k=>k!=='about'&&k!=='goal')],a), j=list.indexOf('jumps');
+    if(j>=0){ list.splice(j,1); list.splice(list.indexOf('pain')+1,0,'jumps'); }
+    return list; }
   if(a.quickSetup && !(state.setup&&state.setup.edit)) return withMoves(QUICK_SETUP_ORDER,a); return withMoves(SETUP_ORDER.filter(k => k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true),a); }
 function computeLevel(a){
   if(a.routine!=='yes' || a.last==='more6') return 'start';
@@ -6926,7 +6928,7 @@ function eqGrid(eqArr, action){
 function setupValid(step,a){
   if(step==='path') return !!a.path;
   if(step==='qplace') return a.places.length>0;
-  if(step==='focus'||step==='splitorder') return true;
+  if(step==='focus'||step==='splitorder'||step==='jumps') return true;
   if(step==='qexp') return !!a.level;
   if(step==='experience') return !!(a.level && a.comfort);
   if(step==='equip' && a.quickSetup) return a.places.length>0 && a.places.every(p=>p.confirmed);
@@ -6976,6 +6978,7 @@ function applySetup(a){
     const p=a.places[0];
     s.picked={qexp:a.qexp, level:a.level, comfort:a.comfort, cardio:after, goal:g, place:p&&p.k, eq:p?(p.eq.slice().sort().join()===PLACE_TYPES[p.k].eq.split(' ').sort().join()?p.eq.slice().sort().join():null):null};
   } else if(SETUP_PRACTICE) delete s.picked;
+  if(SETUP_PRACTICE && a.path==='detail'){ if(setupJumpFits(a)) s.jumps=setupJumpsOn(a); else delete s.jumps; }
   if(SETUP_PRACTICE && practiceHeightCm(a)){ s.height=practiceHeightCm(a); s.hUnits=a.hUnits||(a.units==='kg'?'cm':'ft'); }
   state.places=a.places.map(p=>({k:p.k, n:PLACE_TYPES[p.k].n, eq:p.eq.slice()}));
   if(!state.places.length) state.places=[{k:'gym', n:'Gym', eq:PLACE_TYPES.gym.eq.split(' ')}];
@@ -7047,6 +7050,11 @@ function renderSetup(){
       + suOpt('supath','quick','&#9889;','Just get me started',`A few quick questions, then your plan is ready. About ${more('quick')} more steps.`,a.path==='quick')
       + suOpt('supath','detail','&#9998;','Build it around me',`Your history, focus areas, cardio and body-weight goals for a more detailed plan. About ${more('detail')} more steps.`,a.path==='detail')
       + suOpt('supath','own','&#9776;','I have my own plan','Skip the plan builder. Add your own workouts and track sets, weights and progress. About 3 more steps.',a.path==='own')+next();
+  } else if(step==='jumps'){
+    const sore=(a.pain||[]).filter(p=>p==='knees'||p==='ankles'), on=setupJumpsOn(a);
+    b=`<h1>Do you want jumps in your plan?</h1><p class="lead">${sore.length?`You mentioned your ${sore.join(' and ')}. Jumps can be hard on them, so we’d leave them out unless you’re sure.`:'Explosive moves like box jumps, squat jumps and explosive push-ups. They build power and speed.'}</p>`
+      + suOpt('sujumps','1','&#9889;','Yes, add them'+(sore.length?'':' <span class="chip acc">Recommended</span>'),'One explosive move at the start of leg days, while you’re fresh',on)
+      + suOpt('sujumps','0','&#10005;','No, leave them out','You can turn them on later in Settings',!on)+next();
   } else if(step==='focus'){
     b=`<h1>Anything you want to focus on?</h1>`+focusSettings().replace(/<p class="tiny muted" style="margin:0">Changes apply to your next workout\.<\/p>/,'').replace(/data-action="setfocus"/g,'data-action="sufocus"')+next();
   } else if(step==='splitorder'){
@@ -7194,6 +7202,9 @@ const QUICK_COMFORT={start:'learning',back:'machines',regular:'machines',up:'bar
 // Cardio after lifting follows the goals; with two goals the longer one wins.
 const QUICK_CARDIO={lose:15,health:10,sport:10,muscle:0,strong:0};
 function quickCardioGoal(goals){ let best=null; for(const g of goals||[]) if(QUICK_CARDIO[g] && (!best || QUICK_CARDIO[g]>QUICK_CARDIO[best])) best=g; return best; }
+// Jumps question (Dec 16, 2026): only asked when the plan would include jumps (same rule as jumpFits()); knees or ankles that hurt start on No.
+function setupJumpFits(a){ const L=a.level||computeLevel(a); if((+a.age||0)>=50 && L!=='up') return false; return L==='up' || (L==='regular' && (a.goals||[]).includes('sport')); }
+function setupJumpsOn(a){ return a.jumps!==undefined ? a.jumps : !((a.pain||[]).includes('knees')||(a.pain||[]).includes('ankles')); }
 function quickEqSheet(edit){
   const p=state.setup&&state.setup.a.places[0]; if(!p) return;
   modal(`<div><div class="eyebrow">${esc(PLACE_TYPES[p.k].n)}</div><h2>Equipment we’ll use</h2></div>`
@@ -7246,6 +7257,7 @@ function setupAction(act, b){
     case 'suunits': a.bw=convertWeight(a.bw,a.units||'lb',b.dataset.v); a.units=b.dataset.v; break;
     case 'sugender': a.gender=b.dataset.v; break;
     case 'suhunits': { const cm=practiceHeightCm(a), to=b.dataset.v; a.hUnits=to; if(cm){ if(to==='cm') a.hCm=String(cm); else { const inch=Math.round(cm/2.54); a.hFt=String(Math.floor(inch/12)); a.hIn=String(inch%12); } } break; }
+    case 'sujumps': a.jumps=b.dataset.v==='1'; break;
     case 'sufocus': { const s=state.settings; let f=(s.focus||[]).slice(), v=b.dataset.v;
       if(!v) f=[]; else if(f.includes(v)) f=f.filter(x=>x!==v); else { if(f.length>=2){ toast('Pick up to two. Tap one to remove it.'); return; } f.push(v); }
       s.focus=f; s.focusBy='me'; break; }
