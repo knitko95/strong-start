@@ -1102,6 +1102,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.52.5",
+    "date": "2026-12-16",
+    "title": "Body-weight moves only when you pick them",
+    "notes": [
+      "Plans no longer add pull-ups, chin-ups, full push-ups, dips, hanging leg raises or single-leg squats (or harder versions) unless you picked that move. Easier versions like the assisted machines, knee push-ups and split squats can still show up."
+    ]
+  },
+  {
     "version": "0.52.4",
     "date": "2026-12-14",
     "title": "Reminder text lined up",
@@ -2789,8 +2797,20 @@ function painWarningCard(ex){
   const detail=keys.length===1?`You’ve flagged ${nouns[keys[0]]} pain in your settings. This exercise may aggravate that area.`:'You’ve flagged pain in these areas in your settings. This exercise may aggravate them.';
   return `<div class="pain-warning-box"><div class="pain-warning-heading">${painWarningIcon()}<span>May aggravate your ${esc(painAreas(keys))}</span></div><p>${esc(detail)}</p></div>`;
 }
+// Body-weight moves (owner decision Dec 16, 2026): the real move and harder versions of pull-ups, chin-ups, push-ups, dips,
+// hanging leg raises and single-leg squats only go into a plan when the person picked that move. Experience doesn't mean
+// someone can do a full pull-up. The easier versions anyone can do stay in the normal pool.
+const BW_ALWAYS_OK=new Set(['assisted-pull-up-machine','band-assisted-pull-up','band-assisted-chin-up','wall-push-up','counter-push-up','bench-push-up','knee-push-up','assisted-dip-machine','bodyweight-split-squat','bodyweight-step-up','lying-leg-raise','hanging-knee-raise']);
+function bwLocked(id){
+  if(BW_ALWAYS_OK.has(id)) return false;
+  try{ let found=false;
+    for(const k in BW_MOVES){ const m=BW_MOVES[k]; if(!((m.harder||[]).includes(id)||m.steps.some(x=>x.ids.includes(id)))) continue; found=true; if(mvOn(k)) return false; }
+    return found;
+  }catch(e){ return false; }
+}
 function allowed(ex){
   const L=lvl(), comfort=state.settings.comfort||'machines';
+  if(bwLocked(ex.id)) return false;
   if(painRe().some(re=>re.test(ex.n))) return false;
   if(ex.mode==='P' || ex.slots[0]==='jump'){ if(noJumps()) return false; if(!(L==='up' || (L==='regular' && hasGoal('sport'))) || ((+state.settings.age||0)>=50 && L!=='up')) return false; }
   if(STARTER.has(ex.id)) return true;
