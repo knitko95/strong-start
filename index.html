@@ -68,6 +68,7 @@ main{padding-top:16px;display:flex;flex-direction:column;gap:16px}
 .btn.sm{min-height:44px;padding:8px 12px;font-size:var(--text-md)}
 .btn.block{width:100%}
 .btn:disabled{opacity:.5;cursor:default}
+.my-eqs{display:flex;flex-wrap:wrap;gap:6px}.my-eqs>button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;min-height:36px;font:inherit;font-size:var(--text-sm);font-weight:700;white-space:nowrap}.my-eqs>button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 .chip{display:inline-flex;align-items:center;gap:4px;font-size:var(--text-xs);font-weight:600;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .chip.S{color:var(--pS);border-color:currentColor} .chip.F{color:var(--pF);border-color:currentColor} .chip.T{color:var(--pT);border-color:currentColor}
 .chip.good{background:var(--good-soft);color:var(--good);border-color:transparent}
@@ -8125,19 +8126,37 @@ function myBuilder(){
     <button class="linkbtn plan-textbtn" style="align-self:center" data-action="closemodal">Cancel</button>`);
 }
 function myReadName(){ const el=$('#myname'); if(el&&ui.myEdit) ui.myEdit.name=el.value.trim(); }
-function myPicker(){
-  ui.myPick=ui.myPick||{q:''};
-  modal(`<div><div class="eyebrow">${esc(ui.myEdit&&ui.myEdit.name||'New workout')}</div><h2>Add an exercise</h2></div>
-    <input class="search" id="mypickq" type="search" placeholder="Search exercises or muscles" aria-label="Search exercises" value="${esc(ui.myPick.q)}">
-    <div id="mypickres" class="stack" style="gap:6px">${myPickResults()}</div>
-    <button class="btn ghost block" data-action="myback">Back to the workout</button>`);
-  const q=$('#mypickq'); if(q){ q.addEventListener('input',()=>{ ui.myPick.q=q.value; const r=$('#mypickres'); if(r) r.innerHTML=myPickResults(); }); }
+// Add exercises (owner-approved Dec 16): body-part tiles and Recently used, then one body part with an equipment switch.
+const MY_PARTS=[['chest','Chest',['chest'],'barbell-bench-press'],['back','Back',['back'],'lat-pulldown'],['shoulders','Shoulders',['shoulders'],'arnold-press'],['biceps','Biceps',['biceps'],'barbell-curl'],
+  ['triceps','Triceps',['triceps'],'cable-rope-pushdown'],['legs','Legs',['quads','hamstrings','inner','calves'],'leg-press'],['glutes','Glutes',['glutes'],'barbell-hip-thrust'],['core','Core',['core'],'cable-crunch']];
+const MY_EQ_NAME={mc:'Machine',cb:'Cable',db:'Dumbbell',bb:'Barbell',kb:'Kettlebell',bw:'Body weight',bd:'Band',mb:'Med ball',sb:'Stability ball',trx:'TRX',pu:'Pull-up bar',dp:'Dip bars',bx:'Box',bs:'BOSU',lm:'Landmine',rp:'Ropes',pl:'Plate'};
+function myPartOk(e,part){ const P=MY_PARTS.find(x=>x[0]===part); return !!P&&P[2].some(b=>libMatch(e,{body:b})); }
+function myEqOf(e){ const k=new Set((e.eq||[]).map(x=>x==='pu'||x==='dp'?'bw':x).filter(x=>LIB_EQ.some(y=>y[0]===x))); if(!k.size) k.add('bw'); return LIB_EQ.map(x=>x[0]).filter(x=>k.has(x)); }
+function myRecent(){ const seen=new Set(), out=[]; for(const l of logs){ for(const en of (l.entries||[])){ const e=EX[en.ex]; if(e&&!seen.has(e.id)&&available(e)&&LIB.includes(e)){ seen.add(e.id); out.push(e); } } if(out.length>=5) break; } return out.slice(0,5); }
+function myPickRow(e){ const have=(ui.myEdit&&ui.myEdit.items||[]).some(x=>x.ex===e.id), eq=myEqOf(e).map(k=>MY_EQ_NAME[k]).filter(Boolean)[0];
+  return `<div class="row" style="flex-wrap:nowrap;gap:10px;padding:11px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b class="pain-warning-title" style="display:flex;font-size:var(--text-md)">${painWarningBubble(e)}<span>${esc(e.n)}</span></b><span class="small muted">${eq?esc(eq)+' · ':''}${esc(e.m||'')}</span></span>${have?'<span class="small" style="color:var(--accent);font-weight:800;white-space:nowrap">&#10003; Added</span>':`<button class="btn sm" data-action="myadd" data-v="${e.id}" aria-label="Add ${esc(e.n)}">+ Add</button>`}</div>`; }
+function myPickBody(){
+  const P=ui.myPick||{}, q=(P.q||'').trim().toLowerCase(), pool=LIB.filter(e=>available(e));
+  if(q){ const L=pool.filter(e=>(e.n+' '+(e.m||'')).toLowerCase().includes(q)).slice(0,40);
+    return L.length?`<section class="card" style="padding:4px 16px">${L.map(myPickRow).join('')}</section>`:'<p class="small muted">No matches.</p>'; }
+  if(P.part){ const part=MY_PARTS.find(x=>x[0]===P.part), inPart=pool.filter(e=>myPartOk(e,P.part));
+    const eqs=LIB_EQ.map(x=>x[0]).filter(k=>inPart.some(e=>myEqOf(e).includes(k))), cur=eqs.includes(P.eq)?P.eq:'';
+    const L=inPart.filter(e=>!cur||myEqOf(e).includes(cur));
+    return `<button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="mypart" data-v="">&#8249; All body parts</button><h3 style="margin:0">${esc(part[1])}</h3>
+      <div class="my-eqs" role="group" aria-label="Equipment">${[['','All'],...eqs.map(k=>[k,MY_EQ_NAME[k]||k])].map(([k,l])=>`<button data-action="mypeq" data-v="${k}" aria-pressed="${cur===k}">${esc(l)}</button>`).join('')}</div>
+      <section class="card" style="padding:4px 16px">${L.map(myPickRow).join('')||'<p class="small muted">Nothing here with your equipment.</p>'}</section>`; }
+  const R=myRecent();
+  return `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">${MY_PARTS.map(([k,l,,rep])=>`<button class="card" data-action="mypart" data-v="${k}" style="padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px">${EX[rep]?musThumb(rep,false):''}<b>${esc(l)}</b></button>`).join('')}</div>
+    ${R.length?`<h3 style="margin:8px 0 0">Recently used</h3><section class="card" style="padding:4px 16px">${R.map(myPickRow).join('')}</section>`:''}`;
 }
-function myPickResults(){
-  const q=(ui.myPick&&ui.myPick.q||'').trim().toLowerCase(), have=new Set((ui.myEdit&&ui.myEdit.items||[]).map(x=>x.ex));
-  const L=LIB.filter(e=>!have.has(e.id)&&available(e)&&(!q||e.n.toLowerCase().includes(q)||(e.m||'').toLowerCase().includes(q))).slice(0,q?40:25);
-  // Only exercises they have the equipment for (owner, Dec 16); everything else in the library is open, with the usual ache warning.
-  return L.map(e=>{ return `<button class="day" data-action="myadd" data-v="${e.id}"><span class="grow"><span class="t pain-warning-title">${painWarningBubble(e)}<span>${esc(e.n)}</span></span><br><span class="small muted">${esc(e.m||'')}</span></span><span class="small muted" aria-hidden="true">+</span></button>`; }).join('')||'<p class="small muted">No matches.</p>';
+function myPicker(keepScroll){
+  ui.myPick=ui.myPick||{q:''}; const n=(ui.myEdit&&ui.myEdit.items.length)||0, sh0=$('#modal .sheet'), y=keepScroll&&sh0?sh0.scrollTop:0;
+  modal(`<div><div class="eyebrow">${esc(ui.myEdit&&ui.myEdit.name||'Create a workout')}</div><h2>Add exercises</h2></div>
+    <input class="search" id="mypickq" type="search" placeholder="Search exercises or muscles" aria-label="Search exercises" value="${esc(ui.myPick.q||'')}">
+    <div id="mypickres" class="stack" style="gap:10px">${myPickBody()}</div>
+    <button class="btn primary block" data-action="myback" style="position:sticky;bottom:0">${n?`Done · ${n} exercise${n>1?'s':''}`:'Back to the workout'}</button>`);
+  const sh=$('#modal .sheet'); if(sh&&y) sh.scrollTop=y;
+  const q=$('#mypickq'); if(q){ q.addEventListener('input',()=>{ ui.myPick.q=q.value; const r=$('#mypickres'); if(r) r.innerHTML=myPickBody(); }); }
 }
 function myItemSheet(i){
   const it=ui.myEdit&&ui.myEdit.items[i]; if(!it) return; const ex=EX[it.ex], w=state.ex[it.ex]&&state.ex[it.ex].w, unit=myUnit(it.ex);
@@ -8227,7 +8246,9 @@ function myAction(act,b){
     case 'myedit': { const w=myW().find(x=>x.id===b.dataset.v); if(!w) return true; ui.myEdit={id:w.id,name:w.name,warm:w.warm!==false,warmMode:w.warmMode||(w.warm===false?'skip':'auto'),coolMode:w.coolMode||'auto',warmPick:(w.warmPick||[]).slice(),coolPick:(w.coolPick||[]).slice(),items:w.items.map(x=>({...x}))}; myBuilder(); return true; }
     case 'mypick': myReadName(); ui.myPick={q:''}; myPicker(); return true;
     case 'myadd': { if(!E) return true; const ex=EX[b.dataset.v]; if(!ex) return true; const timed=isTimed(ex,{});
-      E.items.push({ex:ex.id,sets:3,lo:timed?20:8,hi:timed?40:12}); myBuilder(); return true; }
+      E.items.push({ex:ex.id,sets:3,lo:timed?20:8,hi:timed?40:12}); myPicker(true); return true; }
+    case 'mypart': ui.myPick={...(ui.myPick||{}),part:b.dataset.v,eq:'',q:''}; myPicker(); return true;
+    case 'mypeq': ui.myPick={...(ui.myPick||{}),eq:b.dataset.v}; myPicker(true); return true;
     case 'myback': myBuilder(); return true;
     case 'myitem': myReadName(); myItemSheet(+b.dataset.i); return true;
     case 'mymove': { myReadName(); const i=+b.dataset.i, j=i+(+b.dataset.d); if(!E||j<0||j>=E.items.length) return true; [E.items[i],E.items[j]]=[E.items[j],E.items[i]]; myBuilder(); return true; }
@@ -12827,7 +12848,7 @@ document.addEventListener('click', async e=>{
       ui.tab=next;render();window.scrollTo(0,0);break;
     }
     case 'weighback': if(ui.weighFrom==='settings'){settingsBack();break;}ui.tab='today';render();window.scrollTo(0,0);break;
-    case 'mynew': case 'myedit': case 'mypick': case 'myadd': case 'myback': case 'myitem': case 'mymove': case 'mywarm': case 'mystep': case 'myremove': case 'mysave': case 'mydelete': case 'myempty': case 'mysaveempty': case 'mynoempty': case 'mymode': case 'mypickrm': case 'myxpick': case 'myxtog': case 'myxdone': case 'mystart': case 'mywarmgo': case 'mywarmskip': case 'mydone': case 'mycoolgo': case 'mycoolskip': case 'myoneset': case 'myaddsyes': myAction(a,b); break;
+    case 'mynew': case 'myedit': case 'mypick': case 'myadd': case 'myback': case 'myitem': case 'mymove': case 'mywarm': case 'mystep': case 'myremove': case 'mysave': case 'mydelete': case 'myempty': case 'mysaveempty': case 'mynoempty': case 'mypart': case 'mypeq': case 'mymode': case 'mypickrm': case 'myxpick': case 'myxtog': case 'myxdone': case 'mystart': case 'mywarmgo': case 'mywarmskip': case 'mydone': case 'mycoolgo': case 'mycoolskip': case 'myoneset': case 'myaddsyes': myAction(a,b); break;
     case 'open': { const key=b.dataset.key;
       if(!coachMode && state.draft && state.draft.key===key){ resumePartial(); USAGE.capture('workout_resumed'); ui.tab='workout'; render(); window.scrollTo(0,0); break; }
       ui.preview=key; ui.tab='preview'; render(); window.scrollTo(0,0); break;
