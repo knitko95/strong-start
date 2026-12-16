@@ -7514,6 +7514,7 @@ function sessionExtras(d, slots){
   spots.forEach((a,i)=>{ const it=rollItem(tool,a), alt=tool==='foam'&&eq.has('mball')?rollItem('ball',a):null; cool.push({k:'f'+i, ...it, alts:alt?[alt]:[]}); });
   const hasRoll=spots.length>0, seen=new Set(), str=STRETCH_BY_MUSCLE.filter(([m])=>worked[m]).sort((a,b)=>worked[b[0]]-worked[a[0]]).filter(([,t])=>!seen.has(t)&&seen.add(t)).slice(0, CF.st+(hasRoll?0:1));
   str.forEach(([m,t,dd],i)=>cool.push({k:'s'+i, t, d:dd, stretch:true}));
+  myExtras(d,warm,cool);
   prepSimilar({warm,cool},eq,d.key,hurtW);
   return prepPost(applyPrepExtras({warm, cool, finisher, min:Math.round(cw.phases.reduce((t,x)=>t+x.sec,0)/60 + warm.filter(x=>!x.ramp&&x.k!=='c').length*0.75), coolMin:CF.min, rampPk: first?first.pk:null},prep),d);
 }
@@ -7865,6 +7866,8 @@ function renderFocus(){
   }
   const X=sessionExtras(d,slots); d._x=X; d.wsub=d.wsub||{}; d.wskip=d.wskip||{};
   const st=fStep(d,slots), t=tplOf(d.key);
+  const myw=myOf(d.key);
+  if(myw){ if(st.ph==='mywarm') return myWarmScreen(d,myw); if(st.ph==='cool'&&!d.myDone) return myNextScreen(d,slots); if(st.ph==='cool'&&myw.temp&&!d.myCoolSet) return myCoolScreen(d,myw,X); }
   if((st.ph==='warm'||st.ph==='cool') && !d.listView){ if(!d.guide || d.guide.ph!==st.ph) gStart(st.ph); return renderGuide(); }
   if(st.ph==='warm'){
     return `<div class="focus">${fTop(d,slots)}
@@ -8088,15 +8091,15 @@ function myTpl(key){ const w=myOf(key); if(!w) return null; return {name:w.name,
 function myMins(w){ try{ return w.items.length?Math.max(5,Math.round(liftSec(sessionSlots('my_'+w.id))/60)):0; }catch(e){ return 0; } }
 function myStartStep(key){ const w=myOf(key), d=state.draft; if(!w||!d) return;
   d.replaces=nextWorkoutKey();
-  if(w.temp){ d.step={ph:'ex'}; setTimeout(()=>{ if(state.draft&&state.draft.key===key) fAddSheet(); },0); return; }
-  if(w.warm===false){ const slots=dSlots(), i=nextGroupStart(d,slots,-1); d.step=i>=0?{ph:'ex',pk:slots[i].pk}:{ph:'cool'}; } }
+  if(w.temp&&!w.items.length&&!w.warmMode){ d.step={ph:'mywarm'}; return; }
+  if(w.warm===false||w.warmMode==='skip'){ const slots=dSlots(), i=nextGroupStart(d,slots,-1); d.step=i>=0?{ph:'ex',pk:slots[i].pk}:{ph:'cool'}; } }
+function myModesOf(E){ return {warmMode:E.warmMode||'auto',coolMode:E.coolMode||'auto',warmPick:(E.warmPick||[]).slice(),coolPick:(E.coolPick||[]).slice()}; }
 function myNewId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
 function myRow(w,act){ return `<button class="day" data-action="${act||'open'}" data-key="my_${w.id}" data-v="${w.id}"><span class="grow"><span class="t">${esc(w.name)}</span><br><span class="small muted">${myFocus(w)}${myMins(w)?` · ~${myMins(w)} min`:''}</span></span><span class="small muted" aria-hidden="true">›</span></button>`; }
 function myTodayBlock(){
   if(!SETUP_PRACTICE||coachMode) return ''; const L=myW().filter(w=>!w.temp&&!w.gone);
   return `<div class="stack" style="gap:8px;margin-top:14px">${L.length?`<h3 style="margin:0">My workouts</h3>${L.map(w=>myRow(w)).join('')}`:''}
-    <button class="day" data-action="myempty"><span class="grow"><span class="t">+ Start an empty workout</span><br><span class="small muted">Add exercises as you go</span></span><span class="small muted" aria-hidden="true">›</span></button>
-    <button class="day" data-action="mynew"><span class="grow"><span class="t">&#9998; Create a workout</span><br><span class="small muted">Save it to use any day</span></span><span class="small muted" aria-hidden="true">›</span></button></div>`;
+    <button class="day" data-action="mynew"><span class="grow"><span class="t">+ Create a workout</span><br><span class="small muted">Plan it ahead, or start now and add exercises as you go</span></span><span class="small muted" aria-hidden="true">›</span></button></div>`;
 }
 function myPlanCard(){
   if(!SETUP_PRACTICE||coachMode) return ''; const L=myW().filter(w=>!w.temp&&!w.gone);
@@ -8111,13 +8114,13 @@ function myBuilder(){
   const row=(it,i)=>{ const ex=EX[it.ex]; if(!ex) return ''; const w=state.ex[it.ex]&&state.ex[it.ex].w;
     return `<div class="card" style="padding:12px 14px;display:flex;gap:8px;align-items:center"><span style="display:flex;flex-direction:column;gap:2px"><button class="btn sm" data-action="mymove" data-i="${i}" data-d="-1" aria-label="Move up" ${i?'':'disabled'}>▲</button><button class="btn sm" data-action="mymove" data-i="${i}" data-d="1" aria-label="Move down" ${i<E.items.length-1?'':'disabled'}>▼</button></span>
       <span class="grow" style="min-width:0"><b>${esc(ex.n)}</b><span class="small muted" style="display:block">${it.sets} sets × ${myRange(it)} ${myUnit(it.ex)}${w&&usesLoad(ex)?' · '+fmtW(w):''}</span></span><button class="linkbtn plan-textbtn" data-action="myitem" data-i="${i}">Edit</button></div>`; };
-  modal(`<div><div class="eyebrow">${E.id?'Edit workout':'New workout'}</div><h2>${E.id?esc(E.name||'My workout'):'Create a workout'}</h2></div>
-    <label class="field2" for="myname"><span class="flabel">Name</span><input class="in" id="myname" value="${esc(E.name||'')}" placeholder="Leg day, my way" maxlength="40"></label>
-    <div class="stack" style="gap:8px">${E.items.map(row).join('')||'<p class="small muted" style="margin:0">No exercises yet.</p>'}</div>
+  modal(`<div><div class="eyebrow">${E.id?'Edit workout':'Create a workout'}</div><h2>${E.id?esc(E.name||'My workout'):'Create a workout'}</h2></div>
+    <label class="field2" for="myname"><span class="flabel">Name</span><input class="in" id="myname" value="${esc(E.name||'')}" placeholder="Name it now or later" maxlength="40"></label>
+    <div class="stack" style="gap:8px">${E.items.map(row).join('')||'<p class="small muted" style="margin:0">No exercises yet. Add some now, or start and add them as you go.</p>'}</div>
     <button class="btn block" data-action="mypick">+ Add exercise</button>
-    <div class="field2"><span class="flabel">Warm-up and cool-down</span><div class="seg wide"><button data-action="mywarm" data-v="1" aria-pressed="${E.warm!==false}">Add them</button><button data-action="mywarm" data-v="0" aria-pressed="${E.warm===false}">Skip</button></div></div>
-    <button class="btn primary block" data-action="mysave" ${E.items.length?'':'disabled'}>Save workout</button>
-    <button class="btn ghost block" data-action="mysave" data-start="1" ${E.items.length?'':'disabled'}>Save and start now</button>
+    ${myModeCard('warm',E)}${myModeCard('cool',E)}
+    <button class="btn primary block" data-action="mystart">Start now</button>
+    <button class="btn ghost block" data-action="mysave" ${E.items.length?'':'disabled'}>Save to My workouts</button>
     ${E.id?'<button class="linkbtn plan-textbtn" style="align-self:center;color:var(--warn)" data-action="mydelete">Delete this workout</button>':''}
     <button class="linkbtn plan-textbtn" style="align-self:center" data-action="closemodal">Cancel</button>`);
 }
@@ -8133,7 +8136,8 @@ function myPicker(){
 function myPickResults(){
   const q=(ui.myPick&&ui.myPick.q||'').trim().toLowerCase(), have=new Set((ui.myEdit&&ui.myEdit.items||[]).map(x=>x.ex));
   const L=LIB.filter(e=>!have.has(e.id)&&(!q||e.n.toLowerCase().includes(q)||(e.m||'').toLowerCase().includes(q))).slice(0,q?40:25);
-  return L.map(e=>`<button class="day" data-action="myadd" data-v="${e.id}"><span class="grow"><span class="t">${esc(e.n)}</span><br><span class="small muted">${esc(e.m||'')}</span></span><span class="small muted" aria-hidden="true">+</span></button>`).join('')||'<p class="small muted">No matches.</p>';
+  // Everything in the library is open here (owner, Dec 16): aches get the usual warning, missing equipment is greyed but still allowed.
+  return L.map(e=>{ const have=available(e); return `<button class="day" data-action="myadd" data-v="${e.id}"${have?'':' style="opacity:.6"'}><span class="grow"><span class="t pain-warning-title">${painWarningBubble(e)}<span>${esc(e.n)}</span></span><br><span class="small muted">${esc(e.m||'')}${have?'':' · not in your equipment'}</span></span><span class="small muted" aria-hidden="true">+</span></button>`; }).join('')||'<p class="small muted">No matches.</p>';
 }
 function myItemSheet(i){
   const it=ui.myEdit&&ui.myEdit.items[i]; if(!it) return; const ex=EX[it.ex], w=state.ex[it.ex]&&state.ex[it.ex].w, unit=myUnit(it.ex);
@@ -8144,18 +8148,83 @@ function myItemSheet(i){
     <button class="btn primary block" data-action="myback">Done</button><button class="linkbtn plan-textbtn" style="align-self:center;color:var(--warn)" data-action="myremove" data-i="${i}">Remove from workout</button>`);
 }
 function mySaveEmptySheet(l){
-  ui.myEmptyLog=l.id;
+  ui.myEmptyLog=l.id; const tw=myOf(l.key)||{};
   const items=(l.entries||[]).filter(e=>EX[e.ex]);
   modal(`<div><div class="eyebrow">Workout saved</div><h2>Save this as a workout?</h2></div><p class="small" style="margin:0">Use it again any day without adding everything again.</p>
-    <label class="field2" for="myemptyname"><span class="flabel">Name</span><input class="in" id="myemptyname" value="${esc('My workout · '+new Date().toLocaleDateString([], {month:'short',day:'numeric'}))}" maxlength="40"></label>
+    <label class="field2" for="myemptyname"><span class="flabel">Name</span><input class="in" id="myemptyname" value="${esc(tw.name&&tw.name!=='New workout'?tw.name:'My workout · '+new Date().toLocaleDateString([], {month:'short',day:'numeric'}))}" maxlength="40"></label>
     <div class="small muted">${items.map(e=>esc(e.name)).join(' · ')}</div>
     <button class="btn primary block" data-action="mysaveempty">Save workout</button><button class="btn ghost block" data-action="mynoempty">Not now</button>`);
+}
+// --- Warm-ups and cool-downs people pick themselves (owner, Dec 16, 2026) ---
+function myWarmLib(){ if(myWarmLib.c) return myWarmLib.c; const out=[], seen=new Set(), add=(m,g)=>{ if(!m||!m.t||seen.has(m.t)) return; seen.add(m.t); out.push({t:m.t,d:m.d||'',g}); };
+  Object.values(WU_CARDIO).flat().forEach(m=>add(m,'Cardio'));
+  const G={push:'Upper body',pull:'Upper body',upper:'Upper body',legs:'Lower body',lower:'Lower body',full:'Full body'};
+  Object.values(WU_MOVES).forEach(t=>Object.entries(t).forEach(([k,L])=>L.forEach(m=>{ add(m,G[k]||'Full body'); (m.alt||[]).forEach(a=>add(a,G[k]||'Full body')); })));
+  return myWarmLib.c=out; }
+function myStretchLib(){ if(myStretchLib.c) return myStretchLib.c; const low=new Set(['quads','hamstrings','glutes','hip_flexors','adductors','abductors','calves']), out=[], seen=new Set();
+  STRETCH_BY_MUSCLE.forEach(([m,t,dd])=>{ if(seen.has(t)) return; seen.add(t); out.push({t,d:dd,g:low.has(m)?'Lower body':'Upper body and core'}); }); return myStretchLib.c=out; }
+function myLibOf(group){ return group==='warm'?myWarmLib():myStretchLib(); }
+function myExtras(d,warm,cool){ const w=myOf(d.key); if(!w) return;
+  const lib=g=>new Map(myLibOf(g).map(x=>[x.t,x]));
+  if(w.warmMode==='own'||w.warmMode==='skip'){ const ramp=warm.filter(x=>x.ramp), L=lib('warm');
+    const picks=w.warmMode==='own'?(w.warmPick||[]).map((t,i)=>({k:'p'+i,t,d:(L.get(t)||{}).d||''})):[];
+    warm.splice(0,warm.length,...picks,...ramp); }
+  if(w.coolMode==='own'||w.coolMode==='skip'){ const L=lib('cool');
+    const picks=w.coolMode==='own'?(w.coolPick||[]).map((t,i)=>({k:'s'+i,t,d:(L.get(t)||{}).d||'',stretch:true})):[];
+    cool.splice(0,cool.length,...picks); }
+}
+const MY_WARM_START=['Easy bike','Easy treadmill walk','Arm circles','Bodyweight squats to a bench','Cat-cow','Leg swings, front to back'];
+function myCheckRow(it,on,act,attrs){ return `<button class="day" data-action="${act}" ${attrs} aria-pressed="${on}"><span class="grow"><span class="t">${esc(it.t)}</span><br><span class="small muted">${esc(it.d)}</span></span><span class="tkb" aria-hidden="true" style="width:28px;height:28px;border-radius:50%;border:2px solid var(--accent);${on?'background:var(--accent);color:var(--on-accent);':''}display:flex;align-items:center;justify-content:center;font-weight:800;flex:none">${on?'&#10003;':''}</span></button>`; }
+function myWarmScreen(d,w){
+  const sel=d.myWarmSel||(d.myWarmSel=[]), L=myWarmLib(), show=[...new Set([...MY_WARM_START,...sel])].map(t=>L.find(x=>x.t===t)).filter(Boolean);
+  return `<div class="focus">${fTop(d,dSlots(),'Warm-up')}<div class="ahead"><h1>Warm up first?</h1><div class="small muted">Pick the moves you want, or skip it.</div></div>
+    <div class="stack" style="gap:8px">${show.map(it=>myCheckRow(it,sel.includes(it.t),'myxtog',`data-g="warm" data-ctx="run" data-t="${esc(it.t)}"`)).join('')}</div>
+    <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="myxpick" data-g="warm" data-ctx="run">See all warm-up moves</button>
+    ${aFoot(`<button class="btn primary fbig" data-action="mywarmgo" ${sel.length?'':'disabled'}>Start warm-up${sel.length?` · ${sel.length} move${sel.length>1?'s':''}`:''}</button>`,'',`<button class="btn ghost" data-action="mywarmskip">Skip, add my first exercise</button>`)}</div>`;
+}
+function myNextScreen(d,slots){
+  const done=slots.filter(s=>doneN(d,s.pk)), sets=done.reduce((n,s)=>n+doneN(d,s.pk),0), last=done[done.length-1];
+  const row=s=>{ const ss=(d.sets[s.pk]||[]).filter(x=>x.done), ex=EX[s.id]; return `<div class="row" style="flex-wrap:nowrap;gap:12px;padding:12px 0;border-top:1px solid var(--line)"><span style="width:28px;height:28px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;font-weight:800;flex:none">&#10003;</span><span class="grow"><b>${esc(ex.n)}</b><span class="small muted" style="display:block">${ss.length} set${ss.length>1?'s':''}${usesLoad(ex)&&ss[0]&&ss[0].w?' · '+esc(fmtW(+ss[0].w)):''} × ${ss.map(x=>esc(x.r||'–')).join(', ')}</span></span></div>`; };
+  return `<div class="focus">${fTop(d,slots,done.length?'What’s next':'Your first exercise')}
+    <div class="ahead"><h1>${done.length?'What’s next?':'What are you doing first?'}</h1><div class="small muted">${done.length?`${done.length} exercise${done.length>1?'s':''} · ${sets} set${sets>1?'s':''} so far`:'Add exercises one at a time. Log your sets, then pick the next one.'}</div></div>
+    <button class="btn primary fbig" data-action="fadd" style="width:100%">+ Add ${done.length?'another':'an'} exercise</button>
+    ${last?`<button class="btn ghost" data-action="myoneset" data-pk="${esc(last.pk)}" style="width:100%">One more set of ${esc(EX[last.id].n)}</button>`:''}
+    ${done.length?`<section class="card" style="padding:4px 16px 8px">${done.map(row).join('')}</section>`:''}
+    <div class="spacer"></div>${done.length?'<button class="btn" data-action="mydone" style="width:100%">I’m done, cool down</button>':'<button class="linkbtn plan-textbtn" style="align-self:center" data-action="fend">End workout</button>'}</div>`;
+}
+function myCoolScreen(d,w,X){
+  if(!d.myCoolSel) d.myCoolSel=(X.cool||[]).filter(x=>x.stretch).map(x=>x.t);
+  const sel=d.myCoolSel, L=myStretchLib(), show=[...new Set([...(X.cool||[]).filter(x=>x.stretch).map(x=>x.t),...sel])].map(t=>L.find(x=>x.t===t)).filter(Boolean);
+  return `<div class="focus">${fTop(d,dSlots(),'Cool-down')}<div class="ahead"><h1>Cool down</h1><div class="small muted">Stretches for what you trained today. Pick the ones you want.</div></div>
+    <div class="stack" style="gap:8px">${show.map(it=>myCheckRow(it,sel.includes(it.t),'myxtog',`data-g="cool" data-ctx="run" data-t="${esc(it.t)}"`)).join('')}</div>
+    <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="myxpick" data-g="cool" data-ctx="run">+ Add a stretch</button>
+    ${aFoot(`<button class="btn primary fbig" data-action="mycoolgo" ${sel.length?'':'disabled'}>Start cool-down${sel.length?` · ${sel.length} stretch${sel.length>1?'es':''}`:''}</button>`,'',`<button class="btn ghost" data-action="mycoolskip">Skip and finish</button>`)}</div>`;
+}
+function myXSel(group,ctx){ if(ctx==='run'){ const d=state.draft; if(!d) return []; const k=group==='warm'?'myWarmSel':'myCoolSel'; return d[k]||(d[k]=[]); }
+  const E=ui.myEdit; if(!E) return []; const k=group==='warm'?'warmPick':'coolPick'; return E[k]||(E[k]=[]); }
+function myXPicker(group,ctx){
+  const sel=myXSel(group,ctx), L=myLibOf(group), groups=[...new Set(L.map(x=>x.g))];
+  modal(`<div><div class="eyebrow">${group==='warm'?'Warm-up':'Cool-down'}</div><h2>${group==='warm'?'Add warm-up moves':'Add stretches'}</h2></div>
+    ${groups.map(g=>`<h3 style="margin:10px 0 0">${esc(g)}</h3><div class="stack" style="gap:6px">${L.filter(x=>x.g===g).map(it=>myCheckRow(it,sel.includes(it.t),'myxtog',`data-g="${group}" data-ctx="${ctx}" data-t="${esc(it.t)}" data-in="sheet"`)).join('')}</div>`).join('')}
+    <button class="btn primary block" data-action="myxdone" data-ctx="${ctx}">Done${sel.length?` · ${sel.length} picked`:''}</button>`);
+}
+function myModeSeg(group,E){ const m=E[group+'Mode']||'auto';
+  return `<div class="seg wide">${[['auto','Matched'],['own','Pick my own'],['skip','Skip']].map(([k,l])=>`<button data-action="mymode" data-g="${group}" data-v="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>`; }
+function myModeCard(group,E){ const m=E[group+'Mode']||'auto', picks=E[group+'Pick']||[], L=myLibOf(group);
+  return `<section class="card stack" style="gap:8px"><b>${group==='warm'?'Warm-up':'Cool-down'}</b>${myModeSeg(group,E)}
+    ${m==='auto'?`<p class="small muted" style="margin:0">${group==='warm'?'Moves matched to your exercises.':'Stretches picked for what you trained.'}</p>`:''}
+    ${m==='own'?`<div>${picks.map((t,i)=>{ const it=L.find(x=>x.t===t)||{t,d:''}; return `<div class="row" style="flex-wrap:nowrap;gap:12px;padding:10px 0;border-top:1px solid var(--line)"><span class="grow"><b>${esc(it.t)}</b><span class="small muted" style="display:block">${esc(it.d)}</span></span><button class="linkbtn plan-textbtn" data-action="mypickrm" data-g="${group}" data-i="${i}">Remove</button></div>`; }).join('')}</div>
+      <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="myxpick" data-g="${group}" data-ctx="build">${group==='warm'?'+ Add a warm-up move':'+ Add a stretch'}</button>`:''}</section>`; }
+function myAddsSheet(l,w){
+  ui.myAddsLog=l.id;
+  modal(`<div><div class="eyebrow">Workout saved</div><h2>Add the new exercises to ${esc(w.name)}?</h2></div><p class="small" style="margin:0">They’ll be part of this workout next time.</p>
+    <button class="btn primary block" data-action="myaddsyes" data-v="${w.id}">Add them</button><button class="btn ghost block" data-action="mynoempty">Not now</button>`);
 }
 function myAction(act,b){
   const E=ui.myEdit;
   switch(act){
     case 'mynew': ui.myEdit={id:null,name:'',warm:true,items:[]}; myBuilder(); return true;
-    case 'myedit': { const w=myW().find(x=>x.id===b.dataset.v); if(!w) return true; ui.myEdit={id:w.id,name:w.name,warm:w.warm!==false,items:w.items.map(x=>({...x}))}; myBuilder(); return true; }
+    case 'myedit': { const w=myW().find(x=>x.id===b.dataset.v); if(!w) return true; ui.myEdit={id:w.id,name:w.name,warm:w.warm!==false,warmMode:w.warmMode||(w.warm===false?'skip':'auto'),coolMode:w.coolMode||'auto',warmPick:(w.warmPick||[]).slice(),coolPick:(w.coolPick||[]).slice(),items:w.items.map(x=>({...x}))}; myBuilder(); return true; }
     case 'mypick': myReadName(); ui.myPick={q:''}; myPicker(); return true;
     case 'myadd': { if(!E) return true; const ex=EX[b.dataset.v]; if(!ex) return true; const timed=isTimed(ex,{});
       E.items.push({ex:ex.id,sets:3,lo:timed?20:8,hi:timed?40:12}); myBuilder(); return true; }
@@ -8172,7 +8241,7 @@ function myAction(act,b){
       myItemSheet(i); return true; }
     case 'myremove': if(E) E.items.splice(+b.dataset.i,1); myBuilder(); return true;
     case 'mysave': { myReadName(); if(!E||!E.items.length) return true; state.myw=myW().slice();
-      const w={id:E.id||myNewId(), name:E.name||'My workout', warm:E.warm!==false, items:E.items.map(x=>({ex:x.ex,sets:x.sets,lo:x.lo,hi:x.hi}))};
+      const w={id:E.id||myNewId(), name:E.name||'My workout', warm:E.warmMode!=='skip', ...myModesOf(E), items:E.items.map(x=>({ex:x.ex,sets:x.sets,lo:x.lo,hi:x.hi}))};
       const ix=state.myw.findIndex(x=>x.id===w.id); if(ix>=0) state.myw[ix]=w; else state.myw.push(w);
       ui.myEdit=null; save(); closeModal(); toast(`Saved: ${w.name}`);
       if(b.dataset.start){ ui.preview='my_'+w.id; ui.tab='preview'; } render(); window.scrollTo(0,0); return true; }
@@ -8183,9 +8252,30 @@ function myAction(act,b){
       go(); return true; }
     case 'mysaveempty': { const l=logs.find(x=>x.id===ui.myEmptyLog), nm=($('#myemptyname')||{}).value; if(!l) return true;
       const items=(l.entries||[]).filter(e=>EX[e.ex]).map(e=>{ const r=(e.sets||[]).map(x=>+x.r||0).filter(Boolean), timed=myUnit(e.ex)==='sec'; const lo=r.length?Math.min(...r):(timed?20:8), hi=r.length?Math.max(...r,lo):(timed?40:12); return {ex:e.ex,sets:Math.max(1,(e.sets||[]).length),lo,hi}; });
-      const w={id:myNewId(),name:(nm||'My workout').trim().slice(0,40),warm:true,items}; state.myw=myW().slice(); state.myw.push(w);
+      const tw=myOf(l.key)||{}; const w={id:myNewId(),name:(nm||'My workout').trim().slice(0,40),warm:tw.warmMode!=='skip',warmMode:tw.warmMode==='own'?'own':'auto',coolMode:tw.coolMode==='own'?'own':'auto',warmPick:(tw.warmPick||[]).slice(),coolPick:(tw.coolPick||[]).slice(),items}; state.myw=myW().slice(); state.myw.push(w);
       l.key='my_'+w.id; l.name=w.name; ui.myEmptyLog=null; save(); closeModal(); render(); toast(`Saved: ${w.name}`); return true; }
-    case 'mynoempty': ui.myEmptyLog=null; closeModal(); render(); return true;
+    case 'mynoempty': ui.myEmptyLog=null; ui.myAddsLog=null; closeModal(); render(); return true;
+    case 'mymode': myReadName(); if(E){ E[b.dataset.g+'Mode']=b.dataset.v; if(b.dataset.v==='own'&&!(E[b.dataset.g+'Pick']||[]).length){ myXPicker(b.dataset.g,'build'); return true; } } myBuilder(); return true;
+    case 'mypickrm': if(E){ (E[b.dataset.g+'Pick']||[]).splice(+b.dataset.i,1); } myBuilder(); return true;
+    case 'myxpick': if(b.dataset.ctx==='build') myReadName(); myXPicker(b.dataset.g,b.dataset.ctx); return true;
+    case 'myxtog': { const sel=myXSel(b.dataset.g,b.dataset.ctx), t=b.dataset.t, i=sel.indexOf(t); if(i>=0) sel.splice(i,1); else sel.push(t);
+      if(b.dataset.in==='sheet'){ const sh=$('#modal .sheet'), y=sh?sh.scrollTop:0; myXPicker(b.dataset.g,b.dataset.ctx); const s2=$('#modal .sheet'); if(s2) s2.scrollTop=y; } else { save(); render(); } return true; }
+    case 'myxdone': if(b.dataset.ctx==='build') myBuilder(); else { closeModal(); save(); render(); } return true;
+    case 'mystart': { myReadName(); if(!E) return true; state.myw=myW().slice();
+      const w={id:'e'+myNewId(), name:E.name||'New workout', temp:true, warm:E.warmMode!=='skip', ...myModesOf(E), items:E.items.map(x=>({ex:x.ex,sets:x.sets,lo:x.lo,hi:x.hi}))};
+      if(!w.items.length&&w.warmMode==='auto') delete w.warmMode;
+      state.myw.push(w); ui.myEdit=null; closeModal(); const go=()=>{ const key='my_'+w.id; startWorkout(key); state.draft.step={ph:'warm'}; state.draft.warmStart=Date.now(); myStartStep(key); ui.tab='workout'; save(); render(); window.scrollTo(0,0); };
+      if(state.draft){ confirmBox('Switch workouts?',`You have ${esc(tplOf(state.draft.key).name)} in progress. Starting this one discards it.`,'Discard and start',()=>{ state.draft=null; fClearTimer(); go(); }); return true; }
+      go(); return true; }
+    case 'mywarmgo': { const d=state.draft, w=d&&myOf(d.key); if(!w) return true; w.warmMode='own'; w.warmPick=(d.myWarmSel||[]).slice(); d.step={ph:'warm'}; d.warmStart=Date.now(); d.guide=null; save(); render(); window.scrollTo(0,0); return true; }
+    case 'mywarmskip': { const d=state.draft, w=d&&myOf(d.key); if(!w) return true; w.warmMode='skip'; d.step={ph:'cool'}; save(); render(); window.scrollTo(0,0); return true; }
+    case 'mydone': { const d=state.draft; if(!d) return true; d.myDone=true; d.guide=null; save(); render(); window.scrollTo(0,0); return true; }
+    case 'mycoolgo': { const d=state.draft, w=d&&myOf(d.key); if(!w) return true; w.coolMode='own'; w.coolPick=(d.myCoolSel||[]).slice(); d.myCoolSet=true; d.guide=null; save(); render(); window.scrollTo(0,0); return true; }
+    case 'mycoolskip': { const d=state.draft, w=d&&myOf(d.key); if(!w) return true; w.coolMode='skip'; d.myCoolSet=true; save(); finishWorkout(); return true; }
+    case 'myoneset': { const d=state.draft, pk=b.dataset.pk, arr=d&&d.sets[pk]; if(!arr) return true; const last=arr[arr.length-1]||{w:''}; arr.push({w:last.w,r:'',done:false}); updateDraftSetCount(pk); d.step={ph:'ex',pk}; save(); render(); window.scrollTo(0,0); return true; }
+    case 'myaddsyes': { const l=logs.find(x=>x.id===ui.myAddsLog), w=myW().find(x=>x.id===b.dataset.v); if(!l||!w) return true; const have=new Set(w.items.map(x=>x.ex));
+      (l.entries||[]).filter(e=>EX[e.ex]&&!have.has(e.ex)).forEach(e=>{ const r=(e.sets||[]).map(x=>+x.r||0).filter(Boolean), timed=myUnit(e.ex)==='sec', lo=r.length?Math.min(...r):(timed?20:8); w.items.push({ex:e.ex,sets:Math.max(1,(e.sets||[]).length),lo,hi:r.length?Math.max(...r,lo):(timed?40:12)}); });
+      ui.myAddsLog=null; save(); closeModal(); render(); toast(`Updated: ${w.name}`); return true; }
   }
   return false;
 }
@@ -8431,7 +8521,7 @@ function fAction(a,b){
     case 'fsspair': case 'fsspairall': { const S=ui.ss; if(!S) return true; const list=a==='fsspair'?[S.ideas[+b.dataset.i]]:S.ideas; list.forEach(([x,y])=>ssPairWorkout(x,y)); render(); flistSheet(); toast(list.length>1?`${list.length} supersets for today`:'Superset for today'); return true; }
     case 'faddchip': if(ui.fAdd){ ui.fAdd.chip=b.dataset.v; ui.fAdd.q=''; const q=$('#faddq'); if(q) q.value=''; document.querySelectorAll('.fadd-chip').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===b.dataset.v)); const r=$('#faddres'); if(r) r.innerHTML=fAddResults(); } return true;
     case 'faddpick': { const id=b.dataset.id, wk=ui.fScope==='week'&&fCanPlan();
-      if(myIsEmpty(d&&d.key)){ const before=new Set(Object.keys(d.adds||{})); fAddExercise(id); const pk=Object.keys(d.adds||{}).find(k=>!before.has(k)); if(pk) d.step={ph:'ex',pk}; save(); closeModal(); render(); window.scrollTo(0,0); toast(`Added ${EX[id].n}`); return true; }
+      if(myOf(d&&d.key)&&d.step&&(d.step.ph==='cool'||myIsEmpty(d.key))){ const before=new Set(Object.keys(d.adds||{})); fAddExercise(id); const pk=Object.keys(d.adds||{}).find(k=>!before.has(k)); if(pk) d.step={ph:'ex',pk}; save(); closeModal(); render(); window.scrollTo(0,0); toast(`Added ${EX[id].n}`); return true; }
       fAddExercise(id); render(); flistSheet(); toast(`Added ${EX[id].n}${wk?' to your plan':' for today'}`); return true; }
     case 'fscope': ui.fScope=b.dataset.v; document.querySelectorAll('[data-action=fscope]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===ui.fScope)); return true;
     case 'fmore': fMoreSheet(b.dataset.pk,b.dataset.menuReturn); return true;
@@ -11674,6 +11764,7 @@ function finishWorkout(){
   });
   ui.tab='today'; render(); window.scrollTo(0,0);
   if(l.status!=='partial' && myIsEmpty(d.key)){ mySaveEmptySheet(l); return; }
+  { const mw=myOf(d.key); if(l.status!=='partial' && mw && !mw.temp && Object.keys(d.adds||{}).length){ myAddsSheet(l,mw); return; } }
   modal(`<div class="focus workout-recap">${aTop(l.status==='partial'?'Partial workout':'Workout recap','closemodal','')}
     <div class="ahead"><h1 data-workout-result="${l.status==='partial'?'Your work is saved.':'Workout saved'}">Saving on device…</h1><div class="small muted">${esc(l.name)} ${l.status==='partial'?'partly finished':'complete'}</div></div>
     <section class="card acard"><div class="ach"><b>Your workout</b><span class="goal">${l.status==='partial'?'Partial':'Complete'}</span></div><div class="astats"><div><b>${l.completed} / ${l.planned}</b><span>Working sets</span></div><div><b>${l.dur} min</b><span>Active time</span></div></div>
@@ -12736,7 +12827,7 @@ document.addEventListener('click', async e=>{
       ui.tab=next;render();window.scrollTo(0,0);break;
     }
     case 'weighback': if(ui.weighFrom==='settings'){settingsBack();break;}ui.tab='today';render();window.scrollTo(0,0);break;
-    case 'mynew': case 'myedit': case 'mypick': case 'myadd': case 'myback': case 'myitem': case 'mymove': case 'mywarm': case 'mystep': case 'myremove': case 'mysave': case 'mydelete': case 'myempty': case 'mysaveempty': case 'mynoempty': myAction(a,b); break;
+    case 'mynew': case 'myedit': case 'mypick': case 'myadd': case 'myback': case 'myitem': case 'mymove': case 'mywarm': case 'mystep': case 'myremove': case 'mysave': case 'mydelete': case 'myempty': case 'mysaveempty': case 'mynoempty': case 'mymode': case 'mypickrm': case 'myxpick': case 'myxtog': case 'myxdone': case 'mystart': case 'mywarmgo': case 'mywarmskip': case 'mydone': case 'mycoolgo': case 'mycoolskip': case 'myoneset': case 'myaddsyes': myAction(a,b); break;
     case 'open': { const key=b.dataset.key;
       if(!coachMode && state.draft && state.draft.key===key){ resumePartial(); USAGE.capture('workout_resumed'); ui.tab='workout'; render(); window.scrollTo(0,0); break; }
       ui.preview=key; ui.tab='preview'; render(); window.scrollTo(0,0); break;
