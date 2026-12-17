@@ -4355,7 +4355,6 @@ function gateCoachForm(){
     <button class="btn block" data-action="authcoach" ${AUTH.busy?'disabled':''}>Use coach code</button></div>`; }
 async function gateCoach(){ const v=(($('#au-coach')||{}).value||'').trim(); AUTH.coachErr='';
   if(!/^[A-Za-z0-9]{4,20}$/.test(v)){ AUTH.coachErr='Coach codes are 4–20 letters and numbers.'; render(); return; }
-  if(isMockCode(v)){ AUTH.coachErr=`${MOCK_CODE} only works on the practice page. It can’t approve a real account.`; render(); return; }
   AUTH.busy=true; render();
   try{ const {data,error}=await sb.rpc('find_coach',{p_code:v}); if(error) throw error; const hit=data&&data[0];
     if(!hit){ AUTH.coachErr=`We couldn’t find a coach with the code <b>${esc(v)}</b>.`; }
@@ -5246,8 +5245,13 @@ const ICON_SVG={detail:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hid
   coach:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="display:block"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>'};
 // Test-app-only mock coaching (owner request Dec 17 2026): MockCode always works, practice requests show on the
 // coach's People page in the same browser, and coaches can preview the invited setup. Never live.
-const MOCK_CODE='MockCode', MOCK_KEY='strongstart_mock_requests', MOCK_ON=!IS_PRODUCTION;
-function isMockCode(v){ return MOCK_ON && String(v||'').toLowerCase()===MOCK_CODE.toLowerCase(); }
+const MOCK_KEY='strongstart_mock_requests', MOCK_ON=!IS_PRODUCTION;
+// The practice page has no sign-in; on the test app it can still send a practice request to a real coach code
+// (test database only: supabase/dev-only/practice_requests.sql). Owner's test-app code is MockCode.
+let SB_PRACTICE=null;
+function sbPractice(){ if(!SETUP_PRACTICE||IS_PRODUCTION) return null; if(SB_PRACTICE) return SB_PRACTICE;
+  try{ if(window.supabase&&window.supabase.createClient) SB_PRACTICE=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'strongstart_practice_anon'}}); }catch(e){}
+  return SB_PRACTICE; }
 function mockReqs(){ try{ return JSON.parse(localStorage.getItem(MOCK_KEY)||'[]')||[]; }catch(e){ return []; } }
 function mockReqsSet(L){ try{ localStorage.setItem(MOCK_KEY,JSON.stringify(L.slice(0,10))); }catch(e){} }
 function mockReqAdd(name,answers){ const L=mockReqs().filter(r=>r.name!==name); L.unshift({id:'mock_'+Date.now().toString(36),user_id:null,name,answers,created_at:new Date().toISOString(),status:'pending',mock:true}); mockReqsSet(L); }
@@ -5259,7 +5263,7 @@ function mockToolsCard(){ if(!MOCK_ON||!NEW_FLOW) return '';
     <button class="btn sm" style="align-self:flex-start" data-action="mockreqadd">Add a sample request</button>
     <b class="small">See setup the way a new client would</b>
     <div class="row" style="gap:8px">${['detail','quick','own'].map(m=>`<a class="btn sm" style="text-decoration:none;color:inherit" href="./?practice&mockinvite=${m}${nm?'&coach='+nm:''}" target="_blank" rel="noopener">${START_MODES[m][0].replace(' setup','')}</a>`).join('')}<a class="btn sm" style="text-decoration:none;color:inherit" href="./?practice&mockinvite=none" target="_blank" rel="noopener">No invite</a></div>
-    <p class="tiny muted" style="margin:0">Opens the practice page in a new tab with a fresh setup. To try a coach code there, type <b>${MOCK_CODE}</b>. What you send shows up here as a practice request.</p></section>`; }
+    <p class="tiny muted" style="margin:0">Opens the practice page in a new tab with a fresh setup. To try a coach code there, type your code${ui.coachCode?` (<b>${esc(ui.coachCode)}</b>)`:''}. What you send shows up here as a practice request. Tap Refresh on People to see it.</p></section>`; }
 function coachCodeCard(){ const c=ui.coachCode;
   if(c==null) return '';
   return `<section class="card stack" style="gap:10px"><b>Your coach code</b>${c?`<div style="font-family:var(--display);font-size:34px;line-height:1.1;overflow-wrap:anywhere">${esc(c)}</div>
@@ -5303,7 +5307,8 @@ function coachSetupQuestions(){
     <button class="btn primary block" data-action="invitenew2">Back to the invite</button>`); }
 async function loadCoachRequests(){ if(!AUTH.coach||!AUTH.user) return;
   const {data,error}=await sb.from('coach_requests').select('id,user_id,name,answers,created_at,status').eq('coach_id',AUTH.user.id).eq('status','pending').order('created_at',{ascending:false}).limit(50);
-  ui.creq=error?{err:true,list:MOCK_ON?mockReqs():[]}:{list:(MOCK_ON?mockReqs():[]).concat(data||[])}; if(ui.tab==='people') render(); }
+  let prac=[]; if(MOCK_ON){ try{ const r=await sb.rpc('my_practice_requests'); prac=(r.data||[]).map(x=>({id:'p_'+x.id,user_id:null,name:x.name,answers:x.answers,created_at:x.created_at,status:'pending',mock:true})); }catch(e){} }
+  ui.creq=error?{err:true,list:MOCK_ON?prac.concat(mockReqs()):[]}:{list:(MOCK_ON?prac.concat(mockReqs()):[]).concat(data||[])}; if(ui.tab==='people') render(); }
 function coachRequestsCard(){ const R=ui.creq; if(!R||!R.list.length) return '';
   return `<section class="card stack" style="gap:10px"><b>New requests · ${R.list.length}</b>${R.list.map(r=>{ const a=r.answers||{};
     return `<div class="row" style="flex-wrap:nowrap;gap:12px;border-top:1px solid var(--line);padding-top:10px">${photoAv(r.name||'?',r.user_id,'cm-avatar')}<span style="flex:1;min-width:0"><b>${esc(r.name||'New person')}</b><div class="tiny muted">${r.mock?'Practice request · ':'Added your code · '}${shortDate(r.created_at)}${a.path&&HOW_USE[a.path]?' · '+esc(HOW_USE[a.path][0]):''}</div></span><button class="btn sm primary" data-action="creqopen" data-id="${esc(r.id)}">Review</button></div>`; }).join('')}</section>`; }
@@ -5321,6 +5326,7 @@ function coachRequestSheet(id){ const r=((ui.creq||{}).list||[]).find(x=>x.id===
     <p class="small muted" style="margin:0">Added your code on ${shortDate(r.created_at)}. Here’s what they told the app.</p>${setupAnswersHtml(r.answers)}
     <div class="row" style="gap:8px"><button class="btn primary" data-action="creqdecide" data-id="${esc(r.id)}" data-v="1">Accept ${esc((r.name||'them').split(' ')[0])}</button><button class="btn" data-action="creqdecide" data-id="${esc(r.id)}" data-v="0">Decline</button></div>`); }
 async function coachRequestDecide(id,accept,b){ b.disabled=true;
+  if(String(id).startsWith('p_')){ try{ await sb.rpc('clear_practice_request',{p_id:String(id).slice(2)}); }catch(e){} closeModal(); toast(accept?'Practice request accepted. Nothing was saved.':'Practice request declined'); loadCoachRequests(); return; }
   if(String(id).startsWith('mock_')){ mockReqsSet(mockReqs().filter(r=>r.id!==id)); closeModal(); toast(accept?'Practice request accepted. Nothing was saved.':'Practice request declined'); loadCoachRequests(); return; }
   const {data,error}=await sb.rpc('decide_coach_request',{p_id:id,p_accept:accept});
   if(error){ b.disabled=false; toast('Couldn’t save. Check your connection and try again.'); return; }
@@ -7066,7 +7072,7 @@ function setupCoachStep(a){
   if(c&&c.name) return `<div><div class="eyebrow">Your coach</div><h1>Working with a coach?</h1></div><p class="lead">If your coach uses Strong Start, add their coach code so they can see your setup and workouts.</p>
       <label class="field2"><span class="flabel">Coach code</span><input class="in" value="${esc(c.code)}" readonly style="border-color:var(--accent)"></label>
       <section class="card row" style="gap:12px;flex-wrap:nowrap;align-items:center">${photoAv(c.name,c.id||null,'cm-avatar')}<span style="flex:1;min-width:0"><b style="font-size:var(--text-lg);display:block">${esc(c.name)}</b><span class="small muted">Strong Start coach · ${esc(c.code)}</span></span></section>
-      <section class="card stack" style="gap:6px"><b>What happens next</b><ul class="small" style="margin:0;padding-left:18px"><li>${esc(c.mock?c.name:c.name.split(' ')[0])} gets a request to coach you.</li><li>Once they accept, they can see your setup answers, plan and workouts.</li><li>Keep setting up now. Your plan works right away.</li></ul>${c.practice?`<p class="tiny muted" style="margin:0">${c.mock?'Test code: n':'Practice page: n'}o real coach gets this. It shows up as a practice request on People when a coach account opens the test app in this browser.</p>`:''}</section>
+      <section class="card stack" style="gap:6px"><b>What happens next</b><ul class="small" style="margin:0;padding-left:18px"><li>${esc(c.mock?c.name:c.name.split(' ')[0])} gets a request to coach you.</li><li>Once they accept, they can see your setup answers, plan and workouts.</li><li>Keep setting up now. Your plan works right away.</li></ul>${c.practice?`<p class="tiny muted" style="margin:0">Practice page: this goes to ${esc(c.name.split(' ')[0])}’s People page on the test app as a practice request. No account is made.</p>`:''}</section>
       <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="sucoachclear">Not your coach? Use a different code</button>`+setupNextBtn(c.sent?'Continue':'Send request and continue');
   return `<div><div class="eyebrow">Your coach</div><h1>Working with a coach?</h1></div><p class="lead">If your coach uses Strong Start, add their coach code so they can see your setup and workouts.</p>
     <label class="field2" for="su-coachcode"><span class="flabel">Coach code</span><input class="in" id="su-coachcode" placeholder="e.g. CoachBrenda" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(a.coachTry||'')}" ${a.coachErr?'style="border-color:var(--warn,#b3261e)" aria-invalid="true"':''}></label>
@@ -7077,7 +7083,13 @@ function setupCoachStep(a){
 function setupNextBtn(label){ return `<button class="cta" data-action="sunext">${label}</button>`; }
 async function setupCoachFind(a,b){ const v=(($('#su-coachcode')||{}).value||'').trim(); a.coachTry=v;
   if(!/^[A-Za-z0-9]{4,20}$/.test(v)){ a.coachErr='Coach codes are 4–20 letters and numbers. Check it with your coach.'; save(); render(); return; }
-  if(isMockCode(v)){ a.coach={code:MOCK_CODE,name:'Mock Coach',practice:true,mock:true}; a.coachErr=''; save(); render(); return; }
+  const ps=sbPractice();
+  if(ps){ b.disabled=true; b.textContent='Checking…';
+    try{ const {data,error}=await ps.rpc('practice_find_coach',{p_code:v}); if(error) throw error;
+      if(!data){ a.coachErr=`We couldn’t find a coach with the code <b>${esc(v)}</b>. Check the spelling with your coach.`; a.coach=null; }
+      else { a.coach={code:v,name:data,practice:true,remote:true}; a.coachErr=''; } }
+    catch(e){ a.coachErr='Couldn’t check that code. Check your connection and try again.'; }
+    save(); render(); return; }
   if(SETUP_PRACTICE||!sb){ a.coach={code:v,name:(v.replace(/^coach/i,'')||v).replace(/^./,c=>c.toUpperCase()),practice:true}; a.coachErr=''; save(); render(); return; }
   b.disabled=true; b.textContent='Checking…';
   try{ const {data,error}=await sb.rpc('find_coach',{p_code:v}); if(error) throw error;
@@ -7088,6 +7100,10 @@ async function setupCoachFind(a,b){ const v=(($('#su-coachcode')||{}).value||'')
 async function setupCoachNext(a){ const c=a.coach;
   const inv=ui.coachInvite||a.mockInvite;
   if(inv&&inv.coach_name){ const m=inv.start_mode; if(m&&['detail','quick','own'].includes(m)){ a.path=m; a.quickSetup=m!=='detail'; a.pathFixed=true; } return true; }
+  if(c&&c.practice&&c.remote&&!c.sent){ const ps=sbPractice();
+    try{ const {data,error}=await ps.rpc('practice_request',{p_code:c.code,p_name:(a.name||'').trim()||'Practice client',p_answers:setupSnapshot(a)}); if(error||data!=='ok') throw error||Error(data);
+      c.sent=true; toast(`Practice request sent to ${c.name.split(' ')[0]}`); return true; }
+    catch(e){ toast('Couldn’t send the practice request. Check your connection and try again.'); return false; } }
   if(!c||!c.name||c.sent||c.practice){ if(c&&c.practice&&!c.sent){ c.sent=true; if(MOCK_ON) mockReqAdd((a.name||'').trim()||'Practice client',setupSnapshot(a)); } return true; }
   try{ const {data,error}=await sb.rpc('request_coach',{p_code:c.code,p_answers:setupSnapshot(a),p_name:(a.name||'').trim()||null}); if(error) throw error;
     if(data==='ok'||data==='already'){ c.sent=true; if(AUTH.user) lsSet(PEND_KEY+AUTH.user.id,JSON.stringify({code:c.code,name:c.name})); toast(data==='ok'?`Request sent to ${c.name.split(' ')[0]}`:`${c.name.split(' ')[0]} is already your coach`); return true; }
