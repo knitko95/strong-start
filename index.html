@@ -3759,7 +3759,10 @@ function persistLocal(){
 
 /* ---------------- Plan ---------------- */
 // Program length and coach label. Coach notes and supported plan edits arrive through the account update queue.
-const PROGRAM = { blockLen: 6, coach: '' };
+const PROGRAM = { coach: '' };
+// Program length: 6 weeks, or what someone with their own plan picked (practice, owner decision Dec 17 2026). Unpicked counts as open-ended.
+Object.defineProperty(PROGRAM,'blockLen',{get(){ try{ if(ownPlanOn()) return +state.settings.ownWeeks||52; }catch(e){} return 6; }});
+function ownLenUnset(){ try{ return ownPlanOn()&&!(+state.settings.ownWeeks); }catch(e){ return false; } }
 // Supersets only when you never have to leave your spot at a busy gym
 const FIXED = new Set(['mc','cb','bb','lm','pu','dp','trx','rp','bx']);
 const SHAREABLE = new Set(['cb','pu','trx']);
@@ -6267,7 +6270,7 @@ function ringStats(w, keys, wl, o){
   const credit=same?`${Math.round(f*perWeek*L)} / ${perWeek*L} workouts`:`${Math.round(f*100)}% of planned work`;
   return [
     {cls:'r1', label:'This week', v:wl.length, of:perWeek, unit:'workouts'},
-    {cls:'r3', label:'This program', f, v:elapsed, of:L, unit:'weeks', sub:credit},
+    ownLenUnset()?{cls:'r3', label:'This program', f:0, v:0, of:0, unit:'weeks', sub:'Pick a program length in Settings'}:{cls:'r3', label:'This program', f, v:elapsed, of:L, unit:'weeks', sub:credit},
   ];
 }
 function ringsCard(w, keys, wl, o){
@@ -6402,7 +6405,7 @@ function renderCoachPlan(){
   const sessions=Object.fromEntries(keys.map(k=>[k,sessionSlots(k)]));
   // Plan page order (owner, Dec 7 2026): workouts, schedule, muscles, extras, then why and help.
   // Edit plan keeps the same order; each setting is a row that opens on tap so only one is open at a time.
-  let h=`<section class="coach-plan-head"><div><div class="eyebrow">Week ${Math.min(weekNum(),PROGRAM.blockLen)} of ${PROGRAM.blockLen} · ${esc(LEVELS[lvl()].n)}</div><h1>${self?'Your plan':esc(coachMode.name)+'’s plan'}</h1></div>${edit||!canEdit?'':'<button class="coach-editbtn" data-action="coachedit">✎ Edit plan</button>'}</section>`;
+  let h=`<section class="coach-plan-head"><div><div class="eyebrow">Week ${Math.min(weekNum(),PROGRAM.blockLen)}${ownLenUnset()?'':` of ${PROGRAM.blockLen}`} · ${esc(LEVELS[lvl()].n)}</div><h1>${self?'Your plan':esc(coachMode.name)+'’s plan'}</h1></div>${edit||!canEdit?'':'<button class="coach-editbtn" data-action="coachedit">✎ Edit plan</button>'}</section>`;
   h+=planAccessCard(self, coached, edit);
   const L=lightOn();
   if(L) h+=`<section class="card stack plan-light-top" style="gap:10px"><span><span class="eyebrow">${L.kind==='pause'?'On a break':`Light ${ltDays(L.start,L.end)>0?'week':'day'} · ${esc(LIGHT_KINDS[L.kind].tag)}`}</span><br><span class="small">Until ${ltFmt(L.end)}. ${self?'Your':'Their'} program picks up ${ltFmt(ltAdd(L.end,1))}.</span></span><span class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn sm ghost" data-action="ltopen">Change</button><button class="btn sm ghost" data-action="ltend">End early</button></span></section>`;
@@ -6912,7 +6915,7 @@ function setupSteps(a){
   // Setup practice (Dec 14, 2026): everyone answers about you, goals and how they want to use the app; that answer picks the rest.
   if(SETUP_PRACTICE && !(state.setup&&state.setup.edit)){
     // Build it around me (owner-approved order, Dec 15): experience → starting point → where → body → week.
-    const rest=a.path==='own' ? ['qplace','qexp','schedule','owndone'] : a.path!=='detail' ? ['qplace','qexp','pain','schedule','week1'] : DETAIL_ORDER.filter(k => k==='jumps' ? setupJumpFits(a) : k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true);
+    const rest=a.path==='own' ? ['qplace','qexp','schedule','ownlen','owndone'] : a.path!=='detail' ? ['qplace','qexp','pain','schedule','week1'] : DETAIL_ORDER.filter(k => k==='jumps' ? setupJumpFits(a) : k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true);
     const list=withMoves(['about','goal','path',...rest.filter(k=>k!=='about'&&k!=='goal')],a), j=list.indexOf('jumps');
     if(j>=0){ list.splice(j,1); list.splice(list.indexOf('pain')+1,0,'jumps'); }
     return list; }
@@ -6963,7 +6966,7 @@ function setupValid(step,a){
   if(step==='qplace') return a.places.length>0;
   if(step==='focus'||step==='splitorder'||step==='jumps') return true;
   if(step==='qexp') return !!a.level;
-  if(step==='owndone') return true;
+  if(step==='owndone'||step==='ownlen') return true;
   if(step==='experience') return !!(a.level && a.comfort);
   if(step==='equip' && a.quickSetup) return a.places.length>0 && a.places.every(p=>p.confirmed);
   if(step==='goal') return a.goals.length>0;
@@ -7198,6 +7201,11 @@ function renderSetup(){
           <div>${levelRows(L,a).map(([t,d])=>`<div class="wk"><b>${t}</b><span>${esc(d)}</span></div>`).join('')}</div></div>
         <div style="text-align:center"><button class="link" data-action="supick">Not right? Choose a different level</button></div>`+next('Looks good, next');
     }
+  } else if(step==='ownlen'){
+    const cur=+state.settings.ownWeeks||0;
+    b=`<div><div class="eyebrow">Your program</div><h1>How long is your program?</h1></div>
+      <p class="lead">We use this for your progress ring. You can change it anytime in Settings.</p>
+      `+OWN_WEEKS.map(n=>suOpt('suownlen',n,n?String(n):'?',n?n+' weeks':'Not sure yet',n?'':'Your program ring shows 0 of 0 until you pick.',cur===n)).join('')+next();
   } else if(step==='owndone'){
     b=`<div><div class="eyebrow">You’re set</div><h1>Your plan, your way</h1></div>
       <p class="lead">Add the workouts you already do. You can build them now or whenever you’re ready.</p>
@@ -7302,6 +7310,7 @@ function setupAction(act, b){
       s.focus=f; s.focusBy='me'; break; }
     case 'supath': a.path=b.dataset.v; a.quickSetup=a.path!=='detail'; break;
     case 'suqplace': { const k=b.dataset.v; a.places=[{k, eq:PLACE_TYPES[k].eq.split(' '), confirmed:true}]; break; }
+    case 'suownlen': state.settings.ownWeeks=+b.dataset.v||0; break;
     case 'suqexp': a.qexp=b.dataset.v; a.level=a.qexp; a.comfort=QUICK_COMFORT[a.qexp]; break;
     case 'sueqlist': quickEqSheet(false); return;
     case 'sueqchange': quickEqSheet(true); return;
@@ -8135,11 +8144,13 @@ function myPlanCard(){
     <div class="stack sec-body">${open?['Upper body','Lower body','Full body','Core','Other'].filter(k=>G[k]).map(k=>`<div><div class="eyebrow" style="margin:6px 0 2px">${k} · ${G[k].length}</div>${G[k].map(it).join('')}</div>`).join(''):''}${create}</div></section>`;
 }
 // How you use Strong Start (practice, owner decision Dec 17 2026): switch between the three setup paths anytime; history, records and saved workouts stay.
+const OWN_WEEKS=[4,6,8,10,12,0];
 const HOW_USE={detail:['Build it around me','We build a detailed plan from your history, focus areas and goals.'],quick:['Get started fast','We build a plan from a few quick answers.'],own:['I have my own plan','You add your own workouts. We track them and suggest weights.']};
 function howUseNow(){ return ownPlanOn()?'own':(state.settings.setupPath==='detail'?'detail':'quick'); }
 function howUsePage(){ const cur=howUseNow();
   return `<section class="stack" style="gap:8px">${Object.entries(HOW_USE).map(([k,[t,d]])=>`<button class="day" data-action="howuse" data-v="${k}" aria-pressed="${k===cur}"><span class="grow"><span class="t">${t}</span><br><span class="small muted">${d}</span></span>${k===cur?'<span class="chip acc">Current</span>':''}</button>`).join('')}</section>
-    <p class="tiny muted" style="margin:0">Switching keeps your history, records and saved workouts.</p>`; }
+    <p class="tiny muted" style="margin:0">Switching keeps your history, records and saved workouts.</p>
+    ${cur==='own'?`<section class="card stack" style="gap:8px"><b>Program length</b><div class="chips">${OWN_WEEKS.map(n=>`<button class="painchip ${(+state.settings.ownWeeks||0)===n?'on':''}" data-action="ownweeks" data-v="${n}">${n?n+' weeks':'Not sure yet'}</button>`).join('')}</div><p class="tiny muted" style="margin:0">Used for your program ring on Today.</p></section>`:''}`; }
 function howUseSheet(k){ if(!HOW_USE[k]||k===howUseNow()) return; const mine=ownKeys().map(x=>tplOf(x).name);
   const toOwn=k==='own';
   modal(`<div><div class="eyebrow">Switch</div><h2>${toOwn?'Use your own plan?':'Let us build your plan?'}</h2></div>
@@ -8352,6 +8363,7 @@ function myAction(act,b){
     case 'myplanadd': if(!ownPlanOn()) return true; state.ownKeys=(state.ownKeys||[]).filter(k=>k!=='my_'+b.dataset.v).concat('my_'+b.dataset.v); save(); closeModal(); render(); toast('Added to your plan'); return true;
     case 'myplanrm': if(!ownPlanOn()) return true; state.ownKeys=(state.ownKeys||[]).filter(k=>k!==b.dataset.k); save(); closeModal(); render(); toast('Moved to My workouts'); return true;
     case 'howuse': howUseSheet(b.dataset.v); return true;
+    case 'ownweeks': state.settings.ownWeeks=+b.dataset.v||0; save(); render(); return true;
     case 'howusego': howUseGo(b.dataset.v); return true;
     case 'myedit': { const w=myW().find(x=>x.id===b.dataset.v); if(!w) return true; ui.myEdit={id:w.id,name:w.name,warm:w.warm!==false,warmMode:w.warmMode||(w.warm===false?'skip':'auto'),coolMode:w.coolMode||'auto',warmPick:(w.warmPick||[]).slice(),coolPick:(w.coolPick||[]).slice(),items:w.items.map(x=>({...x}))}; myBuilder(); return true; }
     case 'mypick': myReadName(); ui.myPick={q:''}; myPicker(); return true;
@@ -12984,7 +12996,7 @@ document.addEventListener('click', async e=>{
       ui.tab=next;render();window.scrollTo(0,0);break;
     }
     case 'weighback': if(ui.weighFrom==='settings'){settingsBack();break;}ui.tab='today';render();window.scrollTo(0,0);break;
-    case 'mynew': case 'myplanadd': case 'myplanrm': case 'howuse': case 'howusego': case 'myedit': case 'mypick': case 'myadd': case 'myback': case 'myitem': case 'mymove': case 'mywarm': case 'mystep': case 'myremove': case 'mysave': case 'mydelete': case 'myempty': case 'mysaveempty': case 'mynoempty': case 'mypart': case 'mypeq': case 'mymore': case 'myswap': case 'myswapk': case 'myswapfor': case 'myswapgo': case 'myswapback': case 'mymode': case 'mypickrm': case 'myxpick': case 'myxtog': case 'myxgrp': case 'myxdone': case 'mystart': case 'mywarmgo': case 'mywarmskip': case 'mydone': case 'mycoolgo': case 'mycoolskip': case 'myoneset': case 'myaddsyes': myAction(a,b); break;
+    case 'mynew': case 'myplanadd': case 'myplanrm': case 'howuse': case 'ownweeks': case 'howusego': case 'myedit': case 'mypick': case 'myadd': case 'myback': case 'myitem': case 'mymove': case 'mywarm': case 'mystep': case 'myremove': case 'mysave': case 'mydelete': case 'myempty': case 'mysaveempty': case 'mynoempty': case 'mypart': case 'mypeq': case 'mymore': case 'myswap': case 'myswapk': case 'myswapfor': case 'myswapgo': case 'myswapback': case 'mymode': case 'mypickrm': case 'myxpick': case 'myxtog': case 'myxgrp': case 'myxdone': case 'mystart': case 'mywarmgo': case 'mywarmskip': case 'mydone': case 'mycoolgo': case 'mycoolskip': case 'myoneset': case 'myaddsyes': myAction(a,b); break;
     case 'open': { const key=b.dataset.key;
       if(!coachMode && state.draft && state.draft.key===key){ resumePartial(); USAGE.capture('workout_resumed'); ui.tab='workout'; render(); window.scrollTo(0,0); break; }
       ui.preview=key; ui.tab='preview'; render(); window.scrollTo(0,0); break;
