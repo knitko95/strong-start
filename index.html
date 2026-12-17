@@ -6954,7 +6954,7 @@ function syncPausedSetup(){
 }
 function startSetup(prefill){ state.setup={step:'about', a: prefill ? prefillSetup() : {quickSetup:true, units:'lb', color:DEF_COLOR, goals:[], places:[], days:[1,3,5], mins:45, pain:[]}}; }
 function suOpt(action, val, ic, t, d, sel, check){
-  return `<button class="opt ${sel?'sel':''}" data-action="${action}" data-v="${val}" aria-pressed="${!!sel}"><span class="ic">${ic}</span><span style="flex:1"><b>${t}</b>${d?`<span class="d">${d}</span>`:''}</span>${check?`<span class="tkb">${sel?'&#10003;':''}</span>`:''}</button>`;
+  return `<button class="opt ${sel?'sel':''}" data-action="${action}" data-v="${val}" aria-pressed="${!!sel}"${d?'':' style="align-items:center"'}><span class="ic">${ic}</span><span style="flex:1"><b>${t}</b>${d?`<span class="d">${d}</span>`:''}</span>${check?`<span class="tkb">${sel?'&#10003;':''}</span>`:''}</button>`;
 }
 function eqGrid(eqArr, action){
   const on=new Set(eqArr);
