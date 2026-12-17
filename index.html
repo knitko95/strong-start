@@ -4355,6 +4355,7 @@ function gateCoachForm(){
     <button class="btn block" data-action="authcoach" ${AUTH.busy?'disabled':''}>Use coach code</button></div>`; }
 async function gateCoach(){ const v=(($('#au-coach')||{}).value||'').trim(); AUTH.coachErr='';
   if(!/^[A-Za-z0-9]{4,20}$/.test(v)){ AUTH.coachErr='Coach codes are 4–20 letters and numbers.'; render(); return; }
+  if(isMockCode(v)){ AUTH.coachErr=`${MOCK_CODE} only works on the practice page. It can’t approve a real account.`; render(); return; }
   AUTH.busy=true; render();
   try{ const {data,error}=await sb.rpc('find_coach',{p_code:v}); if(error) throw error; const hit=data&&data[0];
     if(!hit){ AUTH.coachErr=`We couldn’t find a coach with the code <b>${esc(v)}</b>.`; }
@@ -5243,6 +5244,22 @@ const ICON_SVG={detail:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hid
   quick:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="display:block"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></svg>',
   own:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="display:block"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>',
   coach:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="display:block"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>'};
+// Test-app-only mock coaching (owner request Dec 17 2026): MockCode always works, practice requests show on the
+// coach's People page in the same browser, and coaches can preview the invited setup. Never live.
+const MOCK_CODE='MockCode', MOCK_KEY='strongstart_mock_requests', MOCK_ON=!IS_PRODUCTION;
+function isMockCode(v){ return MOCK_ON && String(v||'').toLowerCase()===MOCK_CODE.toLowerCase(); }
+function mockReqs(){ try{ return JSON.parse(localStorage.getItem(MOCK_KEY)||'[]')||[]; }catch(e){ return []; } }
+function mockReqsSet(L){ try{ localStorage.setItem(MOCK_KEY,JSON.stringify(L.slice(0,10))); }catch(e){} }
+function mockReqAdd(name,answers){ const L=mockReqs().filter(r=>r.name!==name); L.unshift({id:'mock_'+Date.now().toString(36),user_id:null,name,answers,created_at:new Date().toISOString(),status:'pending',mock:true}); mockReqsSet(L); }
+const MOCK_SAMPLE={age:29,height:'5′ 4″',weight:'140 lb',gender:'Woman',goals:['Build muscle','Get stronger'],path:'quick',experience:'Coming back',comfort:null,places:[{n:'Gym',eq:['Dumbbells','Cables','Leg press','Bench']}],pain:['Knees'],jumps:'No',days:['Mon','Wed','Fri'],mins:45,weeks:null,focus:['Glutes'],moves:[]};
+function mockToolsCard(){ if(!MOCK_ON||!NEW_FLOW) return '';
+  const nm=encodeURIComponent(((state.settings&&state.settings.name)||'').trim().split(' ')[0]||'');
+  return `<section class="card stack" style="gap:10px;border:1.5px dashed var(--line)"><div><span class="eyebrow">Test app only</span><b style="display:block">Try coaching without a second account</b></div>
+    <p class="small muted" style="margin:0">Practice requests aren’t real people. Accepting or declining one just clears it.</p>
+    <button class="btn sm" style="align-self:flex-start" data-action="mockreqadd">Add a sample request</button>
+    <b class="small">See setup the way a new client would</b>
+    <div class="row" style="gap:8px">${['detail','quick','own'].map(m=>`<a class="btn sm" style="text-decoration:none;color:inherit" href="./?practice&mockinvite=${m}${nm?'&coach='+nm:''}" target="_blank" rel="noopener">${START_MODES[m][0].replace(' setup','')}</a>`).join('')}<a class="btn sm" style="text-decoration:none;color:inherit" href="./?practice&mockinvite=none" target="_blank" rel="noopener">No invite</a></div>
+    <p class="tiny muted" style="margin:0">Opens the practice page in a new tab with a fresh setup. To try a coach code there, type <b>${MOCK_CODE}</b>. What you send shows up here as a practice request.</p></section>`; }
 function coachCodeCard(){ const c=ui.coachCode;
   if(c==null) return '';
   return `<section class="card stack" style="gap:10px"><b>Your coach code</b>${c?`<div style="font-family:var(--display);font-size:34px;line-height:1.1;overflow-wrap:anywhere">${esc(c)}</div>
@@ -5286,10 +5303,10 @@ function coachSetupQuestions(){
     <button class="btn primary block" data-action="invitenew2">Back to the invite</button>`); }
 async function loadCoachRequests(){ if(!AUTH.coach||!AUTH.user) return;
   const {data,error}=await sb.from('coach_requests').select('id,user_id,name,answers,created_at,status').eq('coach_id',AUTH.user.id).eq('status','pending').order('created_at',{ascending:false}).limit(50);
-  ui.creq=error?{err:true,list:[]}:{list:data||[]}; if(ui.tab==='people') render(); }
+  ui.creq=error?{err:true,list:MOCK_ON?mockReqs():[]}:{list:(MOCK_ON?mockReqs():[]).concat(data||[])}; if(ui.tab==='people') render(); }
 function coachRequestsCard(){ const R=ui.creq; if(!R||!R.list.length) return '';
   return `<section class="card stack" style="gap:10px"><b>New requests · ${R.list.length}</b>${R.list.map(r=>{ const a=r.answers||{};
-    return `<div class="row" style="flex-wrap:nowrap;gap:12px;border-top:1px solid var(--line);padding-top:10px">${photoAv(r.name||'?',r.user_id,'cm-avatar')}<span style="flex:1;min-width:0"><b>${esc(r.name||'New person')}</b><div class="tiny muted">Added your code · ${shortDate(r.created_at)}${a.path&&HOW_USE[a.path]?' · '+esc(HOW_USE[a.path][0]):''}</div></span><button class="btn sm primary" data-action="creqopen" data-id="${esc(r.id)}">Review</button></div>`; }).join('')}</section>`; }
+    return `<div class="row" style="flex-wrap:nowrap;gap:12px;border-top:1px solid var(--line);padding-top:10px">${photoAv(r.name||'?',r.user_id,'cm-avatar')}<span style="flex:1;min-width:0"><b>${esc(r.name||'New person')}</b><div class="tiny muted">${r.mock?'Practice request · ':'Added your code · '}${shortDate(r.created_at)}${a.path&&HOW_USE[a.path]?' · '+esc(HOW_USE[a.path][0]):''}</div></span><button class="btn sm primary" data-action="creqopen" data-id="${esc(r.id)}">Review</button></div>`; }).join('')}</section>`; }
 function setupAnswersHtml(a,full){ a=a||{}; const r=(k,v)=>v==null||v===''||(Array.isArray(v)&&!v.length)?'':`<div class="row" style="justify-content:space-between;gap:12px;flex-wrap:nowrap;padding:9px 0;border-top:1px solid var(--line)"><span class="small muted" style="flex:none">${k}</span><span class="small" style="text-align:right">${esc(Array.isArray(v)?v.join(', '):String(v))}</span></div>`;
   const sec=(t,rows)=>rows.trim()?`<section class="card" style="padding:10px 16px"><b>${t}</b>${rows}</section>`:'';
   const P=a.places||[];
@@ -5300,10 +5317,11 @@ function setupAnswersHtml(a,full){ a=a||{}; const r=(k,v)=>v==null||v===''||(Arr
     +sec('Their week',r('Days',a.days)+r('Length',a.mins?a.mins+' min':null)+r('Program',a.weeks)+r('Cardio',a.cardio))
     +sec('Extras',r('Focus',a.focus)+r('Body-weight goals',a.moves)); }
 function coachRequestSheet(id){ const r=((ui.creq||{}).list||[]).find(x=>x.id===id); if(!r) return;
-  modal(`<div class="cm-identity">${photoAv(r.name||'?',r.user_id,'cm-avatar')}<div style="display:flex;flex-direction:column"><span class="eyebrow">Coaching request</span><b class="cm-name">${esc(r.name||'New person')}</b></div></div>
+  modal(`<div class="cm-identity">${photoAv(r.name||'?',r.user_id,'cm-avatar')}<div style="display:flex;flex-direction:column"><span class="eyebrow">${r.mock?'Practice request':'Coaching request'}</span><b class="cm-name">${esc(r.name||'New person')}</b></div></div>
     <p class="small muted" style="margin:0">Added your code on ${shortDate(r.created_at)}. Here’s what they told the app.</p>${setupAnswersHtml(r.answers)}
     <div class="row" style="gap:8px"><button class="btn primary" data-action="creqdecide" data-id="${esc(r.id)}" data-v="1">Accept ${esc((r.name||'them').split(' ')[0])}</button><button class="btn" data-action="creqdecide" data-id="${esc(r.id)}" data-v="0">Decline</button></div>`); }
 async function coachRequestDecide(id,accept,b){ b.disabled=true;
+  if(String(id).startsWith('mock_')){ mockReqsSet(mockReqs().filter(r=>r.id!==id)); closeModal(); toast(accept?'Practice request accepted. Nothing was saved.':'Practice request declined'); loadCoachRequests(); return; }
   const {data,error}=await sb.rpc('decide_coach_request',{p_id:id,p_accept:accept});
   if(error){ b.disabled=false; toast('Couldn’t save. Check your connection and try again.'); return; }
   closeModal(); toast(accept?'Accepted. They’re in your people now.':'Request declined'); loadCoachRequests(); loadPeople(); }
@@ -5385,7 +5403,7 @@ function renderPeople(){
   const tabs=selected?`<section class="card stack"><div class="row between"><b>${orgRole(selected)}${selected.is_admin?' · Admin':''}</b>${orgAdmin()?`<button class="btn sm" data-action="orgedit" data-id="${esc(selected.id)}">Edit access</button>`:''}</div><p class="small muted">Reports to ${esc(orgCoachName(selected.reports_to))}. This staff view does not share their personal training.</p></section>`:`<section class="card stack" style="gap:10px"><p class="small muted">${esc(orgScope())}</p><div class="tabs2" role="tablist" aria-label="Organization">${orgTabButton('members','Members')}${ORG.data.self.role==='lead'||orgAdmin()?orgTabButton('coaches','Coaches'):''}${orgAdmin()?orgTabButton('activity','Activity'):''}</div><div class="row"><button class="btn sm" data-action="orginvites">${ORG.invites?'Hide invites':'Invites'}</button>${orgAdmin()?'<button class="btn sm primary" data-action="orgadd">Add coach</button>':''}</div></section>`;
   if(ORG.tab==='coaches'&&!selected)return header+tabs+orgCoachCards();
   if(ORG.tab==='activity'&&orgAdmin())return header+tabs+orgActivity();
-  return header+tabs+`<div class="team-grid"><div class="team-queue stack">${NEW_FLOW?coachRequestsCard():''}${attentionCard(coached,P)}${inboxCards()}${ORG.invites?invitesCard():''}</div>
+  return header+tabs+`<div class="team-grid"><div class="team-queue stack">${NEW_FLOW?coachRequestsCard()+mockToolsCard():''}${attentionCard(coached,P)}${inboxCards()}${ORG.invites?invitesCard():''}</div>
   <div class="team-roster stack">
   ${!P.loading&&!active.length?`<section class="card"><p class="small muted" style="margin:0">No members yet. Open Invites to send someone a link. Coaches are listed separately from members.</p></section>`:''}
   ${coached.map(personCard).join('')}
@@ -7039,7 +7057,7 @@ function setupSnapshot(a){ const units=a.units||'lb', cm=practiceHeightCm(a), U=
     mins:a.path==='own'?null:a.mins, weeks:a.path==='own'?(state.settings.ownWeeks?state.settings.ownWeeks+' weeks':'Not sure yet'):null,
     focus:(state.settings.focus||[]).map(k=>(FOCUS[k]||[k])[0]), moves:Object.keys(state.moves||{}).map(k=>(BW_MOVES[k]||{}).n||k)}; }
 function setupCoachStep(a){
-  const inv=ui.coachInvite;
+  const inv=ui.coachInvite||a.mockInvite;
   if(inv&&inv.coach_name){ const m=inv.start_mode;
     return `<div><div class="eyebrow">Your coach</div><h1>You’re joining ${esc(inv.coach_name.split(' ')[0])}</h1></div><p class="lead">${esc(inv.coach_name.split(' ')[0])} invited you to Strong Start and will see your setup answers, plan and workouts.</p>
       <section class="card row" style="gap:12px;flex-wrap:nowrap;align-items:center">${photoAv(inv.coach_name,null,'cm-avatar')}<span style="flex:1;min-width:0"><b style="font-size:var(--text-lg);display:block">${esc(inv.coach_name)}</b><span class="small muted">Your coach · Joined with their invite</span></span></section>
@@ -7048,7 +7066,7 @@ function setupCoachStep(a){
   if(c&&c.name) return `<div><div class="eyebrow">Your coach</div><h1>Working with a coach?</h1></div><p class="lead">If your coach uses Strong Start, add their coach code so they can see your setup and workouts.</p>
       <label class="field2"><span class="flabel">Coach code</span><input class="in" value="${esc(c.code)}" readonly style="border-color:var(--accent)"></label>
       <section class="card row" style="gap:12px;flex-wrap:nowrap;align-items:center">${photoAv(c.name,c.id||null,'cm-avatar')}<span style="flex:1;min-width:0"><b style="font-size:var(--text-lg);display:block">${esc(c.name)}</b><span class="small muted">Strong Start coach · ${esc(c.code)}</span></span></section>
-      <section class="card stack" style="gap:6px"><b>What happens next</b><ul class="small" style="margin:0;padding-left:18px"><li>${esc(c.name.split(' ')[0])} gets a request to coach you.</li><li>Once they accept, they can see your setup answers, plan and workouts.</li><li>Keep setting up now. Your plan works right away.</li></ul>${SETUP_PRACTICE?'<p class="tiny muted" style="margin:0">Practice page: no request is really sent.</p>':''}</section>
+      <section class="card stack" style="gap:6px"><b>What happens next</b><ul class="small" style="margin:0;padding-left:18px"><li>${esc(c.mock?c.name:c.name.split(' ')[0])} gets a request to coach you.</li><li>Once they accept, they can see your setup answers, plan and workouts.</li><li>Keep setting up now. Your plan works right away.</li></ul>${c.practice?`<p class="tiny muted" style="margin:0">${c.mock?'Test code: n':'Practice page: n'}o real coach gets this. It shows up as a practice request on People when a coach account opens the test app in this browser.</p>`:''}</section>
       <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="sucoachclear">Not your coach? Use a different code</button>`+setupNextBtn(c.sent?'Continue':'Send request and continue');
   return `<div><div class="eyebrow">Your coach</div><h1>Working with a coach?</h1></div><p class="lead">If your coach uses Strong Start, add their coach code so they can see your setup and workouts.</p>
     <label class="field2" for="su-coachcode"><span class="flabel">Coach code</span><input class="in" id="su-coachcode" placeholder="e.g. CoachBrenda" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(a.coachTry||'')}" ${a.coachErr?'style="border-color:var(--warn,#b3261e)" aria-invalid="true"':''}></label>
@@ -7059,6 +7077,7 @@ function setupCoachStep(a){
 function setupNextBtn(label){ return `<button class="cta" data-action="sunext">${label}</button>`; }
 async function setupCoachFind(a,b){ const v=(($('#su-coachcode')||{}).value||'').trim(); a.coachTry=v;
   if(!/^[A-Za-z0-9]{4,20}$/.test(v)){ a.coachErr='Coach codes are 4–20 letters and numbers. Check it with your coach.'; save(); render(); return; }
+  if(isMockCode(v)){ a.coach={code:MOCK_CODE,name:'Mock Coach',practice:true,mock:true}; a.coachErr=''; save(); render(); return; }
   if(SETUP_PRACTICE||!sb){ a.coach={code:v,name:(v.replace(/^coach/i,'')||v).replace(/^./,c=>c.toUpperCase()),practice:true}; a.coachErr=''; save(); render(); return; }
   b.disabled=true; b.textContent='Checking…';
   try{ const {data,error}=await sb.rpc('find_coach',{p_code:v}); if(error) throw error;
@@ -7067,8 +7086,9 @@ async function setupCoachFind(a,b){ const v=(($('#su-coachcode')||{}).value||'')
   catch(e){ a.coachErr='Couldn’t check that code. Check your connection and try again.'; }
   save(); render(); }
 async function setupCoachNext(a){ const c=a.coach;
-  if(ui.coachInvite&&ui.coachInvite.coach_name){ const m=ui.coachInvite.start_mode; if(m&&['detail','quick','own'].includes(m)){ a.path=m; a.quickSetup=m!=='detail'; a.pathFixed=true; } return true; }
-  if(!c||!c.name||c.sent||c.practice){ if(c&&c.practice) c.sent=true; return true; }
+  const inv=ui.coachInvite||a.mockInvite;
+  if(inv&&inv.coach_name){ const m=inv.start_mode; if(m&&['detail','quick','own'].includes(m)){ a.path=m; a.quickSetup=m!=='detail'; a.pathFixed=true; } return true; }
+  if(!c||!c.name||c.sent||c.practice){ if(c&&c.practice&&!c.sent){ c.sent=true; if(MOCK_ON) mockReqAdd((a.name||'').trim()||'Practice client',setupSnapshot(a)); } return true; }
   try{ const {data,error}=await sb.rpc('request_coach',{p_code:c.code,p_answers:setupSnapshot(a),p_name:(a.name||'').trim()||null}); if(error) throw error;
     if(data==='ok'||data==='already'){ c.sent=true; if(AUTH.user) lsSet(PEND_KEY+AUTH.user.id,JSON.stringify({code:c.code,name:c.name})); toast(data==='ok'?`Request sent to ${c.name.split(' ')[0]}`:`${c.name.split(' ')[0]} is already your coach`); return true; }
     a.coachErr=data==='self'?'That’s your own code.':data==='staff'?'Coach accounts can’t add a coach.':'That code isn’t active anymore. Check it with your coach.'; a.coach=null; save(); render(); return false; }
@@ -13137,6 +13157,7 @@ document.addEventListener('click', async e=>{
   if(a==='ccpick'){ const i=$('#ccin'); if(i) i.value=b.dataset.v; return; }
   if(a==='creqopen'){ coachRequestSheet(b.dataset.id); return; }
   if(a==='creqdecide'){ coachRequestDecide(b.dataset.id,b.dataset.v==='1',b); return; }
+  if(a==='mockreqadd'){ mockReqAdd('Sample Client',MOCK_SAMPLE); loadCoachRequests(); toast('Sample request added'); return; }
   if(a==='invcoachq'){ ui.invName=(($('#invname')||{}).value||''); coachSetupQuestions(); return; }
   if(a==='invitenew2'){ inviteSheet2(); return; }
   if(a==='acctmanage'){ acctManage(b.dataset.id); return; }
@@ -13490,6 +13511,10 @@ document.addEventListener('click',e=>{
     storageOk=false;DEVICE.error=e;
     document.getElementById('app').innerHTML='<div class="ob"><h1>Device storage unavailable</h1><p>Your existing saved copy has been kept. Close other app tabs and reload to retry migration.</p></div>';return;
   }
+  if(SETUP_PRACTICE && MOCK_ON){ try{ const q=new URLSearchParams(location.search), mi=q.get('mockinvite');
+    if(mi){ state=defaults(); logs=[]; const nm=(q.get('coach')||'').replace(/[^A-Za-z' -]/g,'').slice(0,30);
+      if(['detail','quick','own'].includes(mi)) state.setup.a.mockInvite={coach_name:nm||'Mock Coach',start_mode:mi};
+      q.delete('mockinvite'); q.delete('coach'); history.replaceState(null,'',location.pathname+'?'+q.toString().replace(/=(?=&|$)/g,'')); } }catch(e){} }
   if(DEMO_MODE){
     if(!SETUP_PRACTICE && (!saved || !saved.state)) seedDemo();
     AUTH.ready=true; ui.qsLater=true;
