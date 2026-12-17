@@ -6270,7 +6270,7 @@ function ringStats(w, keys, wl, o){
   const same=Array.from({length:wk},(_,i)=>+plan?.[i+1]||perWeek).every(n=>n===perWeek);
   const credit=same?`${Math.round(f*perWeek*L)} / ${perWeek*L} workouts`:`${Math.round(f*100)}% of planned work`;
   return [
-    {cls:'r1', label:'This week', v:wl.length, of:perWeek, unit:'workouts'},
+    {cls:'r1', label:'This week', v:perWeek?wl.length:0, of:perWeek, unit:'workouts'},
     ownLenUnset()?{cls:'r3', label:'This program', f:0, v:0, of:0, unit:'weeks', sub:'Pick a program length in Settings'}:{cls:'r3', label:'This program', f, v:elapsed, of:L, unit:'weeks', sub:credit},
   ];
 }
@@ -7087,7 +7087,7 @@ function renderSetup(){
     b=`<h1>How do you want to use Strong Start?</h1>`
       + suOpt('supath','quick','&#9889;','Just get me started',`A few quick questions, then your plan is ready. About ${more('quick')} more steps.`,a.path==='quick')
       + suOpt('supath','detail','&#9998;','Build it around me',`Your history, focus areas, cardio and body-weight goals for a more detailed plan. About ${more('detail')} more steps.`,a.path==='detail')
-      + suOpt('supath','own','&#9776;','I have my own plan','From a coach, a program you follow, or your own. Add your workouts and track your sets, weights and progress. About 5 more steps.',a.path==='own')+next();
+      + suOpt('supath','own','<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" style="display:block"><path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>','I have my own plan','From a coach, a program you follow, or your own. Add your workouts and track your sets, weights and progress. About 5 more steps.',a.path==='own')+next();
   } else if(step==='jumps'){
     const sore=(a.pain||[]).filter(p=>p==='knees'||p==='ankles'), on=setupJumpsOn(a);
     b=`<h1>Do you want jumps in your plan?</h1><p class="lead">${sore.length?`You mentioned your ${sore.join(' and ')}. Jumps can be hard on them, so we’d leave them out unless you’re sure.`:'Explosive moves like box jumps, squat jumps and explosive push-ups. They build power and speed.'}</p>`
