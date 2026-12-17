@@ -8309,7 +8309,7 @@ function myModeSeg(group,E){ const m=E[group+'Mode']||'auto';
 function myModeCard(group,E){ const m=E[group+'Mode']||'auto', picks=E[group+'Pick']||[], L=myLibOf(group);
   return `<section class="card stack" style="gap:8px"><b>${group==='warm'?'Warm-up':'Cool-down'}</b>${myModeSeg(group,E)}
     ${m==='auto'?`<p class="small muted" style="margin:0">${group==='warm'?'Moves matched to your exercises.':'Stretches picked for what you trained.'}</p>`:''}
-    ${m==='own'?`<div>${picks.map((t,i)=>{ const it=L.find(x=>x.t===t)||{t,d:''}; return `<div class="row" style="flex-wrap:nowrap;gap:12px;padding:10px 0;border-top:1px solid var(--line)"><span class="grow"><b>${esc(it.t)}</b><span class="small muted" style="display:block">${esc(it.d)}</span></span><button class="linkbtn plan-textbtn" data-action="mypickrm" data-g="${group}" data-i="${i}">Remove</button></div>`; }).join('')}</div>
+    ${m==='own'?`<div>${picks.map((t,i)=>{ const it=L.find(x=>x.t===t)||{t,d:''}; return `<div class="row" style="flex-wrap:nowrap;gap:12px;padding:10px 0;border-top:1px solid var(--line)"><span class="grow"><b>${esc(it.t)}</b><span class="small muted" style="display:block">${esc(it.d)}</span></span><button class="linkbtn plan-textbtn" data-action="mypickrm" data-g="${group}" data-i="${i}" style="margin-left:auto;flex:none">Remove</button></div>`; }).join('')}</div>
       <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="myxpick" data-g="${group}" data-ctx="build">${group==='warm'?'+ Add a warm-up move':'+ Add a stretch'}</button>`:''}</section>`; }
 function myAddsSheet(l,w){
   ui.myAddsLog=l.id;
