@@ -10,7 +10,7 @@ function harness(){
   const storage=new Map(), elements=new Map(), timers=new Map(), handlers=new Map(); let nextTimer=0;
   const element=()=>({style:{},dataset:{},classList:{add(){},remove(){},toggle(){}},setAttribute(){},innerHTML:'',querySelector(){return null;},focus(){}});
   const context=vm.createContext({console,URL,URLSearchParams,Date,Math,Promise,Map,Set,JSON,crypto,AbortSignal,
-    location:new URL('http://localhost:8731/'),history:{replaceState(){}},
+    LIVE_FLOW_TEST:true,location:new URL('http://localhost:8731/'),history:{replaceState(){}},
     navigator:{onLine:true,userAgent:'Test'},matchMedia:()=>({matches:false,addEventListener(){}}),
     document:{body:{...element(),insertBefore(){}},documentElement:element(),visibilityState:'visible',addEventListener(type,fn){ if(!handlers.has(type)) handlers.set(type,[]); handlers.get(type).push(fn); },createElement:element,
       querySelector(k){if(!elements.has(k))elements.set(k,element());return elements.get(k);},getElementById(k){return this.querySelector('#'+k);}},

@@ -2266,6 +2266,8 @@ const DEV2_DEMO_BUILD = false;
 const SETUP_PRACTICE = (()=>{ try{ return new URLSearchParams(location.search).has('practice') || /\/practice\/(?:index\.html)?$/.test(location.pathname); }catch(e){ return false; } })();
 // Setup practice tries the new colors: eight choices, green until someone picks (owner, Dec 14, 2026).
 const DEF_COLOR = SETUP_PRACTICE ? 'green' : 'blush';
+// New setup, saved workouts and own plans: the practice sandbox and signed-in accounts on the test app (owner decision Dec 17 2026). Never live.
+const NEW_FLOW = SETUP_PRACTICE || (!IS_PRODUCTION && typeof LIVE_FLOW_TEST==='undefined'); // the unit tests check the live flow
 const DEMO_MODE = (DEV2_DEMO_BUILD && !IS_PRODUCTION) || SETUP_PRACTICE;
 const storageKey = key => SETUP_PRACTICE ? (IS_PRODUCTION ? 'practice_' : 'dev_practice_') + key : DEMO_MODE ? 'dev2_demo_' + key : IS_PRODUCTION ? key : 'dev_' + key;
 if (SETUP_PRACTICE) {
@@ -3034,7 +3036,7 @@ function dayTypeSheet(i){ const T=customTypes(), cur=T[i];
 function splitLabel(){ return SPLITS[splitId()].label; }
 function baseKeys(){ return SPLITS[splitId()].keys; }
 // Their own order for this split, if they've rearranged it in Settings
-function ownPlanOn(){ return SETUP_PRACTICE&&!!(state&&state.settings&&state.settings.ownPlan); }
+function ownPlanOn(){ return NEW_FLOW&&!!(state&&state.settings&&state.settings.ownPlan); }
 function ownKeys(){ return (state.ownKeys||[]).filter(k=>{ const w=myOf(k); return w&&!w.gone&&!w.temp; }); }
 function weekKeys(){ if(ownPlanOn()) return ownKeys(); const id=splitId(), base=SPLITS[id].keys, o=((state.settings.order||{})[id]); return (o && o.length===base.length && base.every(k=>o.includes(k))) ? o : base; }
 const AREA = {legs:'lower', push:'push', pull:'pull', upper:'upper', full:'full', core:'core'};
@@ -4227,6 +4229,7 @@ const SITE_URL=location.origin+location.pathname;
 let sb=null; try{ if(!DEMO_MODE&&window.supabase&&window.supabase.createClient) sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}); }catch(e){ sb=null; }
 /* Beta: new accounts need a one-time invite link from a coach (?invite=CODE). The code is kept on the phone until it's used. */
 const INVITE_KEY='strongstart_invite';
+const PEND_KEY='strongstart_coachreq_';
 function inviteCode(){ return lsGet(INVITE_KEY)||''; }
 function parseInvite(v){ v=String(v||'').trim(); const m=v.match(/invite=([A-Za-z0-9]+)/); const c=(m?m[1]:v).toUpperCase().replace(/[^A-Z0-9]/g,''); return c.length>=6&&c.length<=20?c:''; }
 (function(){ try{ const q=new URLSearchParams(location.search), c=parseInvite(q.get('invite')); if(q.has('invite')){ if(c) lsSet(INVITE_KEY,c); q.delete('invite'); const qs=q.toString(); history.replaceState(null,'',location.pathname+(qs?'?'+qs:'')+location.hash); } }catch(e){} })();
@@ -4322,6 +4325,13 @@ async function checkAccess1(u){
   catch(e){ if(known){ AUTH.access='ok'; return true; } AUTH.netErr=true; AUTH.access='blocked'; render(); return false; }
   const code=inviteCode();
   if(code && await redeemInvite(code)) return true;
+  if(NEW_FLOW){ const pend=lsGet(PEND_KEY+u.id);
+    if(pend){ try{ AUTH.pend=JSON.parse(pend); }catch(e){ AUTH.pend=null; }
+      if(AUTH.pend){ try{ const {data}=await sb.from('coach_requests').select('status').eq('user_id',u.id).order('created_at',{ascending:false}).limit(1);
+          const st=data&&data[0]&&data[0].status;
+          if(st==='declined'||st==='cancelled'){ lsSet(PEND_KEY+u.id,null); AUTH.invErr=st==='declined'?`${AUTH.pend.name} didn’t accept the request. Check with your coach, or use an invite link.`:''; AUTH.pend=null; }
+        }catch(e){}
+        if(AUTH.pend){ AUTH.access='pending'; render(); return false; } } } }
   AUTH.access='blocked'; render(); return false;
 }
 async function redeemInvite(code){
@@ -4331,13 +4341,29 @@ async function redeemInvite(code){
     lsSet(INVITE_KEY,null); AUTH.invErr=(INVITE_MSG[data]||INVITE_MSG.invalid)+' Ask your coach for a new one.'; return false;
   }catch(e){ AUTH.invErr='Couldn’t check that invite. Check your connection and try again.'; return false; }
 }
-function gateNeeded(){ return !!(sb && AUTH.user && !coachMode && (AUTH.access==='blocked' || AUTH.access==='disabled' || (AUTH.access!=='ok' && (rememberedAcct()||{}).id!==AUTH.user.id))); }
+function gateNeeded(){ return !!(sb && AUTH.user && !coachMode && AUTH.access!=='pending' && (AUTH.access==='blocked' || AUTH.access==='disabled' || (AUTH.access!=='ok' && (rememberedAcct()||{}).id!==AUTH.user.id))); }
 function inviteCodeForm(){
   return `<div class="card stack" style="gap:8px"><b>Have an invite link or code?</b>
     <label class="field2" for="au-code"><span class="flabel">Paste it here</span><input class="in" id="au-code" autocapitalize="characters" autocomplete="off" spellcheck="false"></label>
     ${AUTH.invErr?`<p class="small" role="alert" style="margin:0;color:var(--warn,#b3261e)">${esc(AUTH.invErr)}</p>`:''}
     <button class="btn primary block" data-action="authcode" ${AUTH.busy?'disabled':''}>${AUTH.busy?'Checking…':'Use invite'}</button></div>`;
 }
+function gateCoachForm(){
+  return `<div class="card stack" style="gap:8px"><b>Working with a Strong Start coach?</b><span class="small muted">Enter their coach code. You can set up now, and your coach approves you.</span>
+    <label class="field2" for="au-coach"><span class="flabel">Coach code</span><input class="in" id="au-coach" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. CoachBrenda"></label>
+    ${AUTH.coachErr?`<p class="small" role="alert" style="margin:0;color:var(--warn,#b3261e)">${AUTH.coachErr}</p>`:''}
+    <button class="btn block" data-action="authcoach" ${AUTH.busy?'disabled':''}>Use coach code</button></div>`; }
+async function gateCoach(){ const v=(($('#au-coach')||{}).value||'').trim(); AUTH.coachErr='';
+  if(!/^[A-Za-z0-9]{4,20}$/.test(v)){ AUTH.coachErr='Coach codes are 4–20 letters and numbers.'; render(); return; }
+  AUTH.busy=true; render();
+  try{ const {data,error}=await sb.rpc('find_coach',{p_code:v}); if(error) throw error; const hit=data&&data[0];
+    if(!hit){ AUTH.coachErr=`We couldn’t find a coach with the code <b>${esc(v)}</b>.`; }
+    else { AUTH.pend={code:v,name:hit.name}; lsSet(PEND_KEY+AUTH.user.id,JSON.stringify(AUTH.pend)); AUTH.access='pending'; pendingLocal(AUTH.user);
+      if(!state.setup) startSetup(); state.setup.a.coach={code:v,name:hit.name,id:hit.coach_id}; persistLocal(); } }
+  catch(e){ AUTH.coachErr='Couldn’t check that code. Check your connection and try again.'; }
+  AUTH.busy=false; render(); window.scrollTo(0,0); }
+function pendingCard(){ if(AUTH.access!=='pending'||!AUTH.pend||state.setup) return '';
+  return `<section class="card stack" style="gap:8px"><span class="eyebrow">Waiting for your coach</span><b>${esc(AUTH.pend.name)} hasn’t accepted yet</b><p class="small" style="margin:0">Your plan and workouts are saved on this phone. They’ll sync to your account once ${esc(AUTH.pend.name.split(' ')[0])} accepts.</p><button class="btn sm" style="align-self:flex-start" data-action="authrecheck">Check again</button></section>`; }
 function renderGate(){
   if(AUTH.access==='disabled') return `<div class="ob"><div><div class="eyebrow">Strong Start</div><h1>This account is paused</h1></div>
     <p class="lead">Your coach has paused this account. Your plan and workouts are still saved. Ask your coach if you’d like to start again.</p>
@@ -4350,7 +4376,7 @@ function renderGate(){
   const net=AUTH.netErr?`<p class="small" role="alert" style="margin:0;color:var(--warn,#b3261e)">Can’t reach the internet. Check your connection.</p><button class="btn block" data-action="authrecheck">Try again</button>`:'';
   return `<div class="ob"><div><div class="eyebrow">Strong Start beta</div><h1>You need an invite</h1></div>
     <p class="lead">Strong Start is invite-only while it’s in beta. Ask your coach for an invite link, then open it on this phone.</p>${net}
-    ${inviteCodeForm()}
+    ${inviteCodeForm()}${NEW_FLOW?gateCoachForm():''}
     <p class="tiny muted" style="margin:0">Signed in as ${esc(AUTH.user.email||'')}.</p>
     <button class="btn danger" data-action="selfdelete">Delete my account</button>
     <div class="spacer"></div><button class="later" data-action="authgateout">Sign out</button>
@@ -4506,14 +4532,21 @@ async function reviewBackup(){
   });
 }
 
+// Waiting for a coach to accept: the person sets up and trains on this phone only; nothing syncs until they're approved.
+function pendingLocal(u){ const prevOwner=(rememberedAcct()||{}).id || lsGet('strongstart_owner');
+  if((prevOwner && prevOwner!==u.id) || (SYNC.owner && SYNC.owner!==u.id)){ state=defaults(); logs=[]; SYNC={owner:u.id,base:null,conflict:null,recovery:null}; }
+  SYNC.owner=u.id; lsSet(ACCT_KEY,JSON.stringify({id:u.id,email:u.email})); lsSet('strongstart_owner',u.id);
+  const a=state.setup&&state.setup.a; if(a&&AUTH.pend&&!a.coach) a.coach={code:AUTH.pend.code,name:AUTH.pend.name};
+  persistLocal(); render(); }
 async function onSignedIn(u){
   if(AUTH.deleting) return;
   if(coachMode?.temporary)exitPagedPerson(true);
   if(CM.owner!==u.id){cmReset(u.id);FBS={side:'app',tag:'',text:'',busy:false};}
   if(ORG.owner!==u.id)orgReset(u.id);
   AUTH.user=u; AUTH.busy=false;
-  if(AUTH.access!=='ok' && !(await checkAccess(u))) return;
+  if(AUTH.access!=='ok' && !(await checkAccess(u))){ if(AUTH.access==='pending'&&AUTH.user&&AUTH.user.id===u.id) pendingLocal(u); return; }
   if(!AUTH.user || AUTH.user.id!==u.id) return;
+  if(NEW_FLOW) lsSet(PEND_KEY+u.id,null);
   const prevOwner=(rememberedAcct()||{}).id || lsGet('strongstart_owner');
   if((prevOwner && prevOwner!==u.id) || (SYNC.owner && SYNC.owner!==u.id)){
     DEVICE.archived=false;
@@ -4536,7 +4569,7 @@ async function onSignedIn(u){
     await pushCloud();
     if(!AUTH.user || AUTH.user.id!==u.id) return;
     if(state.draft && !state.setup && !state.draft.partialSaved && state.draft.pausedAt==null) ui.tab='workout';
-    render(); refreshUnread();
+    render(); refreshUnread(); if(NEW_FLOW&&state.setup) loadCoachInvite();
   }catch(e){ CLOUD.failed=true; setSync(); }
 }
 function queueCloud(){
@@ -4995,6 +5028,7 @@ function authAction(a,b){
     AUTH.invErr='';
     if(AUTH.user){ AUTH.busy=true; render(); redeemInvite(c).then(ok=>{ AUTH.busy=false; if(ok) onSignedIn(AUTH.user); else render(); }); }
     else { lsSet(INVITE_KEY,c); AUTH.mode='signup'; AUTH.err=''; render(); window.scrollTo(0,0); } }
+  else if(a==='authcoach'){ gateCoach(); }
   else if(a==='authrecheck'){ AUTH.access=null; render(); onSignedIn(AUTH.user); }
   else if(a==='authgateout'){ try{ sb.auth.signOut(); }catch(e){} lsSet(ACCT_KEY,null); cmReset(); AUTH.user=null; AUTH.access=null; AUTH.invErr=''; AUTH.netErr=false; AUTH.mode='signin'; render(); window.scrollTo(0,0); }
   else if(a==='authlocal'){ lsSet(LOCAL_ONLY_KEY,'1'); render(); setSync('local'); }
@@ -5175,7 +5209,8 @@ function orgAction(a,b){
 async function loadInvites(){
   if(!AUTH.coach) return;
   const owner=AUTH.user?.id,generation=ORG.generation,request=ORG.peopleRequest;
-  const {data,error}=await sb.from('invites').select('id,code,name,created_at,expires_at,used_at,used_by,cancelled_at').order('created_at',{ascending:false}).limit(50);
+  if(NEW_FLOW){ sb.rpc('my_coach_code').then(r=>{ if(!r.error){ ui.coachCode=r.data||''; if(ui.tab==='people') render(); } },()=>{}); loadCoachRequests(); }
+  const {data,error}=await sb.from('invites').select(NEW_FLOW?'id,code,name,created_at,expires_at,used_at,used_by,cancelled_at,start_mode':'id,code,name,created_at,expires_at,used_at,used_by,cancelled_at').order('created_at',{ascending:false}).limit(50);
   if(!AUTH.coach||!orgCurrent(owner,generation)||request!==ORG.peopleRequest||coachMode)return;
   ui.invites={err:error?'Couldn’t load invites. Check your connection.':'', list:data||[]}; if(ui.tab==='people') render();
 }
@@ -5190,18 +5225,90 @@ function invitesCard(){
   const shown=ui.invAll?I.list:I.list.slice(0,5);
   const rows=shown.map(i=>{ const s=st(i), who=i.used_by&&ppl.find(p=>p.id===i.used_by), days=Math.max(1,Math.ceil((new Date(i.expires_at).getTime()-now)/864e5));
     const line= s==='joined'?`Joined ${shortDate(i.used_at)}${who&&(who.name||who.email)&&(who.name||who.email)!==i.name?` as ${esc(who.name||who.email)}`:''}`
-      : s==='waiting'?`Sent ${shortDate(i.created_at)} · expires in ${days} day${days===1?'':'s'}`
+      : s==='waiting'?`Sent ${shortDate(i.created_at)} · expires in ${days} day${days===1?'':'s'}${NEW_FLOW&&i.start_mode&&START_MODES[i.start_mode]?' · '+START_MODES[i.start_mode][0]:''}`
       : s==='expired'?`Expired ${shortDate(i.expires_at)}` : `Cancelled ${shortDate(i.cancelled_at)}`;
     const right= s==='waiting'?`<div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-action="invshare" data-code="${esc(i.code)}" data-n="${esc(i.name||'')}">Share</button><button class="btn sm ghost" data-action="invcancel" data-id="${esc(i.id)}">Cancel</button></div>`
       : `<span class="chip${s==='joined'?' acc':''}">${s==='joined'?'Joined':s==='expired'?'Expired':'Cancelled'}</span>`;
     return `<div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px;border-top:1px solid var(--line);padding-top:10px"><div style="min-width:0"><b class="small">${esc(i.name||'Invite')}</b><div class="tiny muted">${line}</div></div>${right}</div>`; }).join('');
-  return `<section class="card stack" style="gap:10px">
-    <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>Invites</b><div class="tiny muted">${waiting?`${waiting} waiting to join`:'The beta is invite-only. Each link works once, for 14 days.'}</div></div><button class="btn sm primary" data-action="invitenew">Invite someone</button></div>
+  return (NEW_FLOW?coachCodeCard():'')+`<section class="card stack" style="gap:10px">
+    <div class="row" style="justify-content:space-between;flex-wrap:nowrap;gap:10px"><div><b>${NEW_FLOW?'Invite links':'Invites'}</b><div class="tiny muted">${waiting?`${waiting} waiting to join`:'The beta is invite-only. Each link works once, for 14 days.'}</div></div><button class="btn sm primary" data-action="invitenew">${NEW_FLOW?'Invite':'Invite someone'}</button></div>
     ${I.err?`<p class="small" role="alert" style="margin:0">${esc(I.err)}</p>`:''}${rows}
     ${I.list.length>5?`<button class="btn sm ghost" style="align-self:flex-start" data-action="invall">${ui.invAll?'Show fewer':`Show all ${I.list.length}`}</button>`:''}
   </section>`;
 }
+// Coach codes, invite starts and coaching requests (owner decisions Dec 17 2026, test app only).
+const MEMBER_START={detail:'Detailed setup: about 12 questions so your plan fits you.',quick:'Quick setup: about 5 questions, then your plan is ready.',own:'Your own plan: you add your own workouts.'};
+const START_MODES={detail:['Detailed setup','They answer about 12 questions. Best when you’re just getting to know them.'],quick:['Quick setup','About 5 questions, then their plan is ready.'],own:['Their own plan','They add their own workouts. You can still suggest changes and add workouts.'],coach:['I’ll set it up for them','You answer everything. They just sign in and start.']};
+const ICON_SVG={detail:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="display:block"><path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></svg>',
+  quick:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="display:block"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"/></svg>',
+  own:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="display:block"><path d="M4 6.5h16M4 12h16M4 17.5h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/></svg>',
+  coach:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="display:block"><circle cx="12" cy="8" r="4" stroke="currentColor" stroke-width="2" fill="none"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>'};
+function coachCodeCard(){ const c=ui.coachCode;
+  if(c==null) return '';
+  return `<section class="card stack" style="gap:10px"><b>Your coach code</b>${c?`<div style="font-family:var(--display);font-size:34px;line-height:1.1;overflow-wrap:anywhere">${esc(c)}</div>
+    <p class="small muted" style="margin:0">Anyone who downloads Strong Start can add you with this code. You approve each request before they join you.</p>
+    <div class="row" style="gap:8px">${navigator.share?'<button class="btn sm primary" data-action="ccshare">Share</button>':''}<button class="btn sm${navigator.share?'':' primary'}" data-action="cccopy">Copy</button><button class="btn sm ghost" data-action="ccedit">Change code</button></div>`
+    :`<p class="small muted" style="margin:0">Pick a code people can type to add you as their coach, like CoachBrenda. You approve each request.</p><button class="btn sm primary" style="align-self:flex-start" data-action="ccedit">Pick my code</button>`}</section>`; }
+function coachCodeText(){ return `Add me as your coach in Strong Start with my coach code: ${ui.coachCode}. ${SITE_URL}`; }
+function coachCodeShare(share){ const t=coachCodeText();
+  if(share&&navigator.share){ navigator.share({text:t}).catch(()=>{}); return; }
+  try{ navigator.clipboard.writeText(t).then(()=>toast('Code copied'),()=>toast('Couldn’t copy. Your code is '+ui.coachCode)); }catch(e){ toast('Your code is '+ui.coachCode); } }
+function coachCodeSheet(err,sugg){
+  modal(`<h2>${ui.coachCode?'Change your coach code':'Pick your coach code'}</h2><p class="small muted" style="margin:0">Letters and numbers, 4–20 characters. It has to be yours alone.${ui.coachCode?' Your old code stops working.':''}</p>
+    <label class="field2" for="ccin"><span class="flabel">Coach code</span><input class="in" id="ccin" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(ui.ccTry||ui.coachCode||'')}" ${err?'style="border-color:var(--warn,#b3261e)" aria-invalid="true"':''}></label>
+    ${err?`<p class="small" role="alert" style="margin:0;color:var(--warn,#b3261e)">${err}</p>`:''}
+    ${sugg&&sugg.length?`<div class="chips">${sugg.map(x=>`<button class="painchip" data-action="ccpick" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`:''}
+    <div class="row"><button class="btn primary" data-action="ccsave">Save code</button><button class="btn" data-action="closemodal">Cancel</button></div>`);
+  setTimeout(()=>{ const i=$('#ccin'); if(i) i.focus(); },60); }
+async function coachCodeSave(b){ const v=(($('#ccin')||{}).value||'').trim(); ui.ccTry=v;
+  if(!/^[A-Za-z0-9]{4,20}$/.test(v)){ coachCodeSheet('Use 4–20 letters and numbers, no spaces.'); return; }
+  b.disabled=true; b.textContent='Saving…';
+  const {data,error}=await sb.rpc('set_coach_code',{p_code:v});
+  if(error||!data){ b.disabled=false; b.textContent='Save code'; toast('Couldn’t save. Check your connection and try again.'); return; }
+  if(!data.ok){ coachCodeSheet(data.reason==='taken'?`<b>${esc(v)}</b> is already taken.${(data.suggestions||[]).length?' Try one of these:':' Try another.'}`:'Use 4–20 letters and numbers, no spaces.', (data.suggestions||[]).map(x=>v+x.slice(v.length))); return; }
+  ui.coachCode=data.code; ui.ccTry=''; closeModal(); render(); toast('Coach code saved'); }
+function inviteSheet2(){ const m=ui.invMode||'detail';
+  modal(`<h2>Invite someone</h2><p class="small muted" style="margin:0">You’ll get a link to send. It works once and lasts 14 days.</p>
+    <label class="field2" for="invname"><span class="flabel">Their name <span class="tiny muted">(optional, helps you keep track)</span></span><input class="in" id="invname" maxlength="80" autocomplete="off" value="${esc(ui.invName||'')}"></label>
+    <b style="margin-top:4px">How should they start?</b>
+    ${Object.entries(START_MODES).map(([k,[t,d]])=>suOpt('invmode',k,ICON_SVG[k],t,d,m===k)).join('')}
+    ${m==='coach'?'<button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="invcoachq">See the questions to ask them</button>':''}
+    <div class="row"><button class="btn primary" data-action="invitecreate">Create invite link</button><button class="btn" data-action="closemodal">Cancel</button></div>`); }
+function coachSetupQuestions(){
+  const Q=[['About them',[['Name',0],['Age (18 or older)',0],['Height',0],['Weight',0],['Gender',1],['Profile photo',1]]],
+    ['Goals',[['Up to two goals: build muscle, get stronger, lose weight, health, sport',0]]],
+    ['Experience',[['Have they had a routine before? When did they last train?',0],['How many years have they trained?',0],['How comfortable are they with machines, dumbbells and barbells?',0]]],
+    ['Where they train',[['Places they work out: gym, home, hotel',0],['Equipment at each place',0],['Training style they like',1]]],
+    ['Their body',[['Anything that hurts or limits them: knees, back, shoulders…',0],['Are jumps okay?',1],['Body-weight goals, like pull-ups or push-ups',1],['Muscles they want extra work on',1]]],
+    ['Their week',[['Which days they can train, or how many days a week',0],['How long per workout: 30, 45, 60 or 75 minutes',0],['Cardio after lifting, and what kind',1]]]];
+  modal(`<div><div class="eyebrow">I’ll set it up for them</div><h2>Questions to ask first</h2></div><p class="small muted" style="margin:0">You’ll answer setup for them, so get these from them before you start. Optional ones can be skipped.</p>
+    ${Q.map(([t,L])=>`<section class="card" style="padding:4px 16px"><b style="display:block;padding:10px 0 4px">${t}</b>${L.map(([q,o])=>`<div class="row" style="flex-wrap:nowrap;gap:10px;padding:9px 0;border-top:1px solid var(--line)"><span class="small" style="flex:1">${q}</span>${o?'<span class="chip">Optional</span>':''}</div>`).join('')}</section>`).join('')}
+    <button class="btn primary block" data-action="invitenew2">Back to the invite</button>`); }
+async function loadCoachRequests(){ if(!AUTH.coach||!AUTH.user) return;
+  const {data,error}=await sb.from('coach_requests').select('id,user_id,name,answers,created_at,status').eq('coach_id',AUTH.user.id).eq('status','pending').order('created_at',{ascending:false}).limit(50);
+  ui.creq=error?{err:true,list:[]}:{list:data||[]}; if(ui.tab==='people') render(); }
+function coachRequestsCard(){ const R=ui.creq; if(!R||!R.list.length) return '';
+  return `<section class="card stack" style="gap:10px"><b>New requests · ${R.list.length}</b>${R.list.map(r=>{ const a=r.answers||{};
+    return `<div class="row" style="flex-wrap:nowrap;gap:12px;border-top:1px solid var(--line);padding-top:10px">${photoAv(r.name||'?',r.user_id,'cm-avatar')}<span style="flex:1;min-width:0"><b>${esc(r.name||'New person')}</b><div class="tiny muted">Added your code · ${shortDate(r.created_at)}${a.path&&HOW_USE[a.path]?' · '+esc(HOW_USE[a.path][0]):''}</div></span><button class="btn sm primary" data-action="creqopen" data-id="${esc(r.id)}">Review</button></div>`; }).join('')}</section>`; }
+function setupAnswersHtml(a,full){ a=a||{}; const r=(k,v)=>v==null||v===''||(Array.isArray(v)&&!v.length)?'':`<div class="row" style="justify-content:space-between;gap:12px;flex-wrap:nowrap;padding:9px 0;border-top:1px solid var(--line)"><span class="small muted" style="flex:none">${k}</span><span class="small" style="text-align:right">${esc(Array.isArray(v)?v.join(', '):String(v))}</span></div>`;
+  const sec=(t,rows)=>rows.trim()?`<section class="card" style="padding:10px 16px"><b>${t}</b>${rows}</section>`:'';
+  const P=a.places||[];
+  return sec('About',r('Age',a.age)+r('Height',a.height)+r('Weight',a.weight)+r('Gender',a.gender))
+    +sec('Goals and setup',r('Goals',a.goals)+r('Setup',a.path&&HOW_USE[a.path]?HOW_USE[a.path][0]:a.path)+r('Experience',a.experience)+r('Comfort',a.comfort))
+    +sec('Where they train',P.map(p=>r(p.n,p.eq)).join(''))
+    +sec('Pain and limits',r('Hurts',a.pain&&a.pain.length?a.pain:'Nothing')+r('Jumps',a.jumps))
+    +sec('Their week',r('Days',a.days)+r('Length',a.mins?a.mins+' min':null)+r('Program',a.weeks)+r('Cardio',a.cardio))
+    +sec('Extras',r('Focus',a.focus)+r('Body-weight goals',a.moves)); }
+function coachRequestSheet(id){ const r=((ui.creq||{}).list||[]).find(x=>x.id===id); if(!r) return;
+  modal(`<div class="cm-identity">${photoAv(r.name||'?',r.user_id,'cm-avatar')}<div style="display:flex;flex-direction:column"><span class="eyebrow">Coaching request</span><b class="cm-name">${esc(r.name||'New person')}</b></div></div>
+    <p class="small muted" style="margin:0">Added your code on ${shortDate(r.created_at)}. Here’s what they told the app.</p>${setupAnswersHtml(r.answers)}
+    <div class="row" style="gap:8px"><button class="btn primary" data-action="creqdecide" data-id="${esc(r.id)}" data-v="1">Accept ${esc((r.name||'them').split(' ')[0])}</button><button class="btn" data-action="creqdecide" data-id="${esc(r.id)}" data-v="0">Decline</button></div>`); }
+async function coachRequestDecide(id,accept,b){ b.disabled=true;
+  const {data,error}=await sb.rpc('decide_coach_request',{p_id:id,p_accept:accept});
+  if(error){ b.disabled=false; toast('Couldn’t save. Check your connection and try again.'); return; }
+  closeModal(); toast(accept?'Accepted. They’re in your people now.':'Request declined'); loadCoachRequests(); loadPeople(); }
 function inviteSheet(){
+  if(NEW_FLOW) return inviteSheet2();
   modal(`<h2>Invite someone</h2>
     <p class="small muted" style="margin:0">You’ll get a link to send by text, email or DM. It works once and lasts 14 days.</p>
     <label class="field2" for="invname"><span class="flabel">Their name <span class="tiny muted">(optional, helps you keep track)</span></span><input class="in" id="invname" maxlength="80" autocomplete="off"></label>
@@ -5209,8 +5316,9 @@ function inviteSheet(){
   setTimeout(()=>{ const i=$('#invname'); if(i) i.focus(); },60);
 }
 async function inviteCreate(b){
-  const nm=(($('#invname')||{}).value||'').trim(); b.disabled=true; b.textContent='Creating…';
-  const {data,error}=await sb.rpc('create_invite',{p_name:nm||null});
+  const nm=(($('#invname')||{}).value||'').trim(); ui.invName=''; b.disabled=true; b.textContent='Creating…';
+  const mode=NEW_FLOW?(ui.invMode||'detail'):null;
+  const {data,error}=await sb.rpc('create_invite',NEW_FLOW?{p_name:nm||null,p_mode:mode}:{p_name:nm||null});
   if(error||!data||!data[0]){ b.disabled=false; b.textContent='Create invite link'; toast('Couldn’t create the invite. Check your connection and try again.'); return; }
   const c=data[0].code, sh=!!navigator.share;
   modal(`<h2>Invite ready${nm?` for ${esc(nm)}`:''}</h2>
@@ -5277,7 +5385,7 @@ function renderPeople(){
   const tabs=selected?`<section class="card stack"><div class="row between"><b>${orgRole(selected)}${selected.is_admin?' · Admin':''}</b>${orgAdmin()?`<button class="btn sm" data-action="orgedit" data-id="${esc(selected.id)}">Edit access</button>`:''}</div><p class="small muted">Reports to ${esc(orgCoachName(selected.reports_to))}. This staff view does not share their personal training.</p></section>`:`<section class="card stack" style="gap:10px"><p class="small muted">${esc(orgScope())}</p><div class="tabs2" role="tablist" aria-label="Organization">${orgTabButton('members','Members')}${ORG.data.self.role==='lead'||orgAdmin()?orgTabButton('coaches','Coaches'):''}${orgAdmin()?orgTabButton('activity','Activity'):''}</div><div class="row"><button class="btn sm" data-action="orginvites">${ORG.invites?'Hide invites':'Invites'}</button>${orgAdmin()?'<button class="btn sm primary" data-action="orgadd">Add coach</button>':''}</div></section>`;
   if(ORG.tab==='coaches'&&!selected)return header+tabs+orgCoachCards();
   if(ORG.tab==='activity'&&orgAdmin())return header+tabs+orgActivity();
-  return header+tabs+`<div class="team-grid"><div class="team-queue stack">${attentionCard(coached,P)}${inboxCards()}${ORG.invites?invitesCard():''}</div>
+  return header+tabs+`<div class="team-grid"><div class="team-queue stack">${NEW_FLOW?coachRequestsCard():''}${attentionCard(coached,P)}${inboxCards()}${ORG.invites?invitesCard():''}</div>
   <div class="team-roster stack">
   ${!P.loading&&!active.length?`<section class="card"><p class="small muted" style="margin:0">No members yet. Open Invites to send someone a link. Coaches are listed separately from members.</p></section>`:''}
   ${coached.map(personCard).join('')}
@@ -5326,7 +5434,11 @@ async function acctDelete(id,b){
   if(error){ b.disabled=false; b.textContent='Delete forever'; toast('Couldn’t delete. Check your connection and try again.'); return; }
   closeModal(); toast(`${acctName(p)}’s account was deleted`); loadPeople();
 }
+async function loadPersonAnswers(id){ ui.personAns={uid:id}; if(!NEW_FLOW||!sb) return;
+  try{ const {data}=await sb.from('coach_requests').select('answers,created_at').eq('user_id',id).eq('status','accepted').order('created_at',{ascending:false}).limit(1);
+    if(data&&data[0]&&ui.personAns.uid===id){ ui.personAns={uid:id,a:data[0].answers,at:data[0].created_at}; if(coachMode&&coachMode.uid===id) render(); } }catch(e){} }
 async function openPerson(id,name){
+  loadPersonAnswers(id);
   if(PAGE.active)return openPagedPerson(id,name);
   const owner=AUTH.user?.id,generation=ORG.generation;
   toast('Opening…');
@@ -6189,7 +6301,7 @@ function renderApp(){
   if(document.getElementById('gclock')&&['run','gap'].includes(state.draft?.guide?.mode)){if(!gInt)gInt=setInterval(gTick,250);}else{clearInterval(gInt);gInt=null;}
 }
 function coachBanner(){ const adm=ui.coachless&&ui.coachless[coachMode.uid]; return `<section class="card coachbar" role="status"><div><b>${adm?'Admin view · ':''}Viewing ${esc(coachMode.name)}’s app</b><div class="tiny">${adm?`${esc(coachMode.name)} is coaching themselves. `:''}<span data-coach-plan-status>${esc(coachPlanStatus(coachMode))}</span></div></div>
-  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn sm primary" data-action="coachexit">Back to my app</button><button class="btn sm" data-action="ciopen">Check-in</button></div></section>`; }
+  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn sm primary" data-action="coachexit">Back to my app</button><button class="btn sm" data-action="ciopen">Check-in</button>${NEW_FLOW&&ui.personAns&&ui.personAns.uid===coachMode.uid&&ui.personAns.a?'<button class="btn sm" data-action="personans">Setup answers</button>':''}</div></section>`; }
 // Coach edit mode (owner design Nov 19): one Edit plan button, a pinned bar with Undo/Redo and Done, Done sends.
 // Undo, redo and discard restore exactly the same editor fields, including absent ones.
 // These copies stay in the preview. Never send a full member state as an update.
@@ -6419,11 +6531,11 @@ function renderCoachPlan(){
   keys.forEach((k,j)=>{
     const t=tplOf(k), ss=sessions[k], id='plan-'+k, open=!!ui.open?.[id], renamed=!myOf(k)&&t.name!==tplDefaultName(k);
     h+=`<div class="coach-wrow${!edit&&k===next?' coach-next':''}"${edit?` data-drag="w" data-k="${k}"`:''}><div class="coach-whead" data-action="sectoggle" data-v="${id}">${edit?gripBtn('w','Move '+t.name):''}<span class="plan-number" aria-hidden="true">${j+1}</span>
-      <div class="coach-wlabel"><div class="coach-wtitle"><button class="sec-t coach-wname" data-action="sectoggle" data-v="${id}" aria-expanded="${open}">${esc(t.name)}</button>${edit?'':(k===next?'<span class="chip acc">Up next</span>':'')}${SETUP_PRACTICE&&self&&mySwaps()[k]?'<span class="chip good">Your workout</span>':renamed?'<span class="coach-renamed">Renamed</span>':''}</div>
-        <span class="tiny muted">${esc(SETUP_PRACTICE&&self&&mySwaps()[k]?`${sessionSlots(k).length} exercises`:t.focus)} · ${lenText(k)}</span></div>
+      <div class="coach-wlabel"><div class="coach-wtitle"><button class="sec-t coach-wname" data-action="sectoggle" data-v="${id}" aria-expanded="${open}">${esc(t.name)}</button>${edit?'':(k===next?'<span class="chip acc">Up next</span>':'')}${NEW_FLOW&&self&&mySwaps()[k]?'<span class="chip good">Your workout</span>':renamed?'<span class="coach-renamed">Renamed</span>':''}</div>
+        <span class="tiny muted">${esc(NEW_FLOW&&self&&mySwaps()[k]?`${sessionSlots(k).length} exercises`:t.focus)} · ${lenText(k)}</span></div>
       <button class="coach-chev" data-action="sectoggle" data-v="${id}" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} ${esc(t.name)} exercises"><span class="prof-chev" aria-hidden="true"></span></button></div>
       ${edit&&!myOf(k)?`<button class="linkbtn plan-textbtn coach-ren" data-action="coachrename" data-k="${k}" aria-label="Rename ${esc(t.name)}">Rename</button>`:''}
-      ${!edit&&SETUP_PRACTICE&&self&&mySwaps()[k]?`<div class="tiny muted" style="margin:-4px 0 6px 40px">Replaces ${esc(tplDefaultName(k))} ${mySwaps()[k].until!=null?'this week':'every week'} · <button class="linkbtn plan-textbtn" style="display:inline;min-height:0;padding:0" data-action="myswapback" data-k="${k}">Switch back</button></div>`:''}
+      ${!edit&&NEW_FLOW&&self&&mySwaps()[k]?`<div class="tiny muted" style="margin:-4px 0 6px 40px">Replaces ${esc(tplDefaultName(k))} ${mySwaps()[k].until!=null?'this week':'every week'} · <button class="linkbtn plan-textbtn" style="display:inline;min-height:0;padding:0" data-action="myswapback" data-k="${k}">Switch back</button></div>`:''}
       ${open?`<div class="stack sec-body">${edit&&myOf(k)?`<div class="row" style="gap:16px"><button class="linkbtn plan-textbtn" data-action="myedit" data-v="${myOf(k).id}">Edit workout</button><button class="linkbtn plan-textbtn" data-action="myplanrm" data-k="${k}">Remove from plan</button></div>`:''}${renderPlanExercises(ss,!!myOf(k),{edit:edit&&!myOf(k),key:k})}</div>`:''}</div>`;
   });
   if(self&&ownPlanOn()) h+=`${keys.length?'':'<p class="small muted" style="margin:8px 0 0">No workouts in your plan yet.</p>'}<button class="linkbtn plan-textbtn" style="align-self:flex-start;margin-top:8px" data-action="mynew" data-plan="1">+ Add a workout to your plan</button>`;
@@ -6912,12 +7024,63 @@ function withMoves(list,a){
   const levels=(a.mvPick||[]).filter(k=>BW_MOVES[k]).map(k=>'mv_'+k);
   return [...list.slice(0,i+1),...(inline?[]:['moves']),...levels,...list.slice(i+1)];
 }
+// Your coach step (owner decisions Dec 17 2026, test app and practice only): invited people see their coach;
+// everyone else can add a coach code. The coach gets a request with these setup answers and approves it.
+function coachStepOn(){ return NEW_FLOW && !AUTH.coach && !(state.setup&&state.setup.edit) && (SETUP_PRACTICE||!!AUTH.user); }
+function setupSnapshot(a){ const units=a.units||'lb', cm=practiceHeightCm(a), U=n=>n;
+  const h=(a.hUnits||(units==='kg'?'cm':'ft'))==='ft'?(a.hFt?`${a.hFt}′ ${a.hIn||0}″`:null):(a.hCm?a.hCm+' cm':null);
+  const qe=(QUICK_EXP.find(x=>x[0]===(a.qexp||a.level))||[])[2];
+  const P=state.places&&state.places.length?state.places:(a.places||[]).map(p=>({k:p.k,n:(PLACE_TYPES[p.k]||{}).n||p.k,eq:p.eq||[]}));
+  return {age:a.age||null, height:h, weight:a.bw?`${a.bw} ${units}`:null, gender:({m:'Man',f:'Woman',x:'Prefer not to say'})[a.gender]||null,
+    goals:(a.goals||[]).map(g=>(GOALS[g]||{}).n||g), path:a.path||null, experience:qe||(a.level&&LEVELS[a.level]?LEVELS[a.level].n:null),
+    comfort:a.comfort||null, places:P.map(p=>({n:p.n||(PLACE_TYPES[p.k]||{}).n||p.k, eq:(p.eq||[]).map(k=>EQ_NAME[k]||k).slice(0,30)})),
+    pain:a.painNone?[]:(a.pain||[]).map(k=>(PAIN[k]||{}).n||k), jumps:a.jumps==null?null:(a.jumps?'Yes':'No'),
+    days:a.flex?`${a.nDays||3} days a week, any days`:(a.days||[]).slice().sort((x,y)=>((x+6)%7)-((y+6)%7)).map(d=>DAYN[d]),
+    mins:a.path==='own'?null:a.mins, weeks:a.path==='own'?(state.settings.ownWeeks?state.settings.ownWeeks+' weeks':'Not sure yet'):null,
+    focus:(state.settings.focus||[]).map(k=>(FOCUS[k]||[k])[0]), moves:Object.keys(state.moves||{}).map(k=>(BW_MOVES[k]||{}).n||k)}; }
+function setupCoachStep(a){
+  const inv=ui.coachInvite;
+  if(inv&&inv.coach_name){ const m=inv.start_mode;
+    return `<div><div class="eyebrow">Your coach</div><h1>You’re joining ${esc(inv.coach_name.split(' ')[0])}</h1></div><p class="lead">${esc(inv.coach_name.split(' ')[0])} invited you to Strong Start and will see your setup answers, plan and workouts.</p>
+      <section class="card row" style="gap:12px;flex-wrap:nowrap;align-items:center">${photoAv(inv.coach_name,null,'cm-avatar')}<span style="flex:1;min-width:0"><b style="font-size:var(--text-lg);display:block">${esc(inv.coach_name)}</b><span class="small muted">Your coach · Joined with their invite</span></span></section>
+      ${m&&MEMBER_START[m]?`<section class="card stack" style="gap:6px"><b>${esc(inv.coach_name.split(' ')[0])} picked your setup</b><p class="small" style="margin:0">${MEMBER_START[m]}</p></section>`:''}`+setupNextBtn('Continue'); }
+  const c=a.coach;
+  if(c&&c.name) return `<div><div class="eyebrow">Your coach</div><h1>Working with a coach?</h1></div><p class="lead">If your coach uses Strong Start, add their coach code so they can see your setup and workouts.</p>
+      <label class="field2"><span class="flabel">Coach code</span><input class="in" value="${esc(c.code)}" readonly style="border-color:var(--accent)"></label>
+      <section class="card row" style="gap:12px;flex-wrap:nowrap;align-items:center">${photoAv(c.name,c.id||null,'cm-avatar')}<span style="flex:1;min-width:0"><b style="font-size:var(--text-lg);display:block">${esc(c.name)}</b><span class="small muted">Strong Start coach · ${esc(c.code)}</span></span></section>
+      <section class="card stack" style="gap:6px"><b>What happens next</b><ul class="small" style="margin:0;padding-left:18px"><li>${esc(c.name.split(' ')[0])} gets a request to coach you.</li><li>Once they accept, they can see your setup answers, plan and workouts.</li><li>Keep setting up now. Your plan works right away.</li></ul>${SETUP_PRACTICE?'<p class="tiny muted" style="margin:0">Practice page: no request is really sent.</p>':''}</section>
+      <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="sucoachclear">Not your coach? Use a different code</button>`+setupNextBtn(c.sent?'Continue':'Send request and continue');
+  return `<div><div class="eyebrow">Your coach</div><h1>Working with a coach?</h1></div><p class="lead">If your coach uses Strong Start, add their coach code so they can see your setup and workouts.</p>
+    <label class="field2" for="su-coachcode"><span class="flabel">Coach code</span><input class="in" id="su-coachcode" placeholder="e.g. CoachBrenda" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(a.coachTry||'')}" ${a.coachErr?'style="border-color:var(--warn,#b3261e)" aria-invalid="true"':''}></label>
+    ${a.coachErr?`<p class="small" role="alert" style="margin:0;color:var(--warn,#b3261e)">${a.coachErr}</p>`:''}
+    <button class="btn block" data-action="sucoachfind">${a.coachErr?'Try again':'Add my coach'}</button>
+    <div class="note2">No coach? That’s fine. You can add one anytime in Settings.</div>
+    <button class="cta" data-action="sucoachnone">I don’t have a coach</button>`; }
+function setupNextBtn(label){ return `<button class="cta" data-action="sunext">${label}</button>`; }
+async function setupCoachFind(a,b){ const v=(($('#su-coachcode')||{}).value||'').trim(); a.coachTry=v;
+  if(!/^[A-Za-z0-9]{4,20}$/.test(v)){ a.coachErr='Coach codes are 4–20 letters and numbers. Check it with your coach.'; save(); render(); return; }
+  if(SETUP_PRACTICE||!sb){ a.coach={code:v,name:(v.replace(/^coach/i,'')||v).replace(/^./,c=>c.toUpperCase()),practice:true}; a.coachErr=''; save(); render(); return; }
+  b.disabled=true; b.textContent='Checking…';
+  try{ const {data,error}=await sb.rpc('find_coach',{p_code:v}); if(error) throw error;
+    const hit=data&&data[0]; if(!hit){ a.coachErr=`We couldn’t find a coach with the code <b>${esc(v)}</b>. Check the spelling with your coach.`; a.coach=null; }
+    else { a.coach={code:v,name:hit.name,id:hit.coach_id}; a.coachErr=''; } }
+  catch(e){ a.coachErr='Couldn’t check that code. Check your connection and try again.'; }
+  save(); render(); }
+async function setupCoachNext(a){ const c=a.coach;
+  if(ui.coachInvite&&ui.coachInvite.coach_name){ const m=ui.coachInvite.start_mode; if(m&&['detail','quick','own'].includes(m)){ a.path=m; a.quickSetup=m!=='detail'; a.pathFixed=true; } return true; }
+  if(!c||!c.name||c.sent||c.practice){ if(c&&c.practice) c.sent=true; return true; }
+  try{ const {data,error}=await sb.rpc('request_coach',{p_code:c.code,p_answers:setupSnapshot(a),p_name:(a.name||'').trim()||null}); if(error) throw error;
+    if(data==='ok'||data==='already'){ c.sent=true; if(AUTH.user) lsSet(PEND_KEY+AUTH.user.id,JSON.stringify({code:c.code,name:c.name})); toast(data==='ok'?`Request sent to ${c.name.split(' ')[0]}`:`${c.name.split(' ')[0]} is already your coach`); return true; }
+    a.coachErr=data==='self'?'That’s your own code.':data==='staff'?'Coach accounts can’t add a coach.':'That code isn’t active anymore. Check it with your coach.'; a.coach=null; save(); render(); return false; }
+  catch(e){ toast('Couldn’t send the request. Check your connection and try again.'); return false; } }
+async function loadCoachInvite(){ if(!NEW_FLOW||!AUTH.user||!sb||AUTH.access!=='ok') return;
+  try{ const {data}=await sb.rpc('my_invite'); ui.coachInvite=(data&&data[0])||null; if(state.setup) render(); }catch(e){} }
 function setupSteps(a){
   // Setup practice (Dec 14, 2026): everyone answers about you, goals and how they want to use the app; that answer picks the rest.
-  if(SETUP_PRACTICE && !(state.setup&&state.setup.edit)){
+  if(NEW_FLOW && !(state.setup&&state.setup.edit)){
     // Build it around me (owner-approved order, Dec 15): experience → starting point → where → body → week.
     const rest=a.path==='own' ? ['qplace','qexp','pain','schedule','ownlen','owndone'] : a.path!=='detail' ? ['qplace','qexp','pain','schedule','week1'] : DETAIL_ORDER.filter(k => k==='jumps' ? setupJumpFits(a) : k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true);
-    const list=withMoves(['about','goal','path',...rest.filter(k=>k!=='about'&&k!=='goal')],a), j=list.indexOf('jumps');
+    const list=withMoves(['about','goal',...(coachStepOn()?['coach']:[]),...(a.pathFixed?[]:['path']),...rest.filter(k=>k!=='about'&&k!=='goal')],a), j=list.indexOf('jumps');
     if(j>=0){ list.splice(j,1); list.splice(list.indexOf('pain')+1,0,'jumps'); }
     return list; }
   if(a.quickSetup && !(state.setup&&state.setup.edit)) return withMoves(QUICK_SETUP_ORDER,a); return withMoves(SETUP_ORDER.filter(k => k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true),a); }
@@ -6967,7 +7130,7 @@ function setupValid(step,a){
   if(step==='qplace') return a.places.length>0;
   if(step==='focus'||step==='splitorder'||step==='jumps') return true;
   if(step==='qexp') return !!a.level;
-  if(step==='owndone'||step==='ownlen') return true;
+  if(step==='owndone'||step==='ownlen'||step==='coach') return true;
   if(step==='experience') return !!(a.level && a.comfort);
   if(step==='equip' && a.quickSetup) return a.places.length>0 && a.places.every(p=>p.confirmed);
   if(step==='goal') return a.goals.length>0;
@@ -7010,14 +7173,14 @@ function applySetup(a){
   changeUnits(unit); a.bw=bodyWeight;
   Object.assign(s,{name:(a.name||'').trim().slice(0,30), age:+a.age||null, bw:+a.bw||null, units:a.units||'lb', gender:a.gender||'', color:a.color||DEF_COLOR,
     goals:a.goals.slice(0,2), comfort:a.comfort||'machines', pain:(a.pain||[]).slice(), days:a.days.length>=2?a.days.slice():[1,3,5], mins:a.mins||45, flex:!!a.flex, nDays:a.nDays||3, level:a.level||computeLevel(a)});
-  if(SETUP_PRACTICE && a.path && a.path!=='detail'){
+  if(NEW_FLOW && a.path && a.path!=='detail'){
     const g=quickCardioGoal(a.goals), after=g?QUICK_CARDIO[g]:0;
     s.cardio=Object.assign(s.cardio||{style:'walk',jog:'none',adj:0,checks:0},{after}); a.cstyle=a.cstyle||'walk'; a.cjog=a.cjog||'none';
     const p=a.places[0];
     s.picked={qexp:a.qexp, level:a.level, comfort:a.comfort, cardio:after, goal:g, place:p&&p.k, eq:p?(p.eq.slice().sort().join()===PLACE_TYPES[p.k].eq.split(' ').sort().join()?p.eq.slice().sort().join():null):null};
-  } else if(SETUP_PRACTICE) delete s.picked;
-  if(SETUP_PRACTICE && a.path==='detail'){ if(setupJumpFits(a)) s.jumps=setupJumpsOn(a); else delete s.jumps; }
-  if(SETUP_PRACTICE && practiceHeightCm(a)){ s.height=practiceHeightCm(a); s.hUnits=a.hUnits||(a.units==='kg'?'cm':'ft'); }
+  } else if(NEW_FLOW) delete s.picked;
+  if(NEW_FLOW && a.path==='detail'){ if(setupJumpFits(a)) s.jumps=setupJumpsOn(a); else delete s.jumps; }
+  if(NEW_FLOW && practiceHeightCm(a)){ s.height=practiceHeightCm(a); s.hUnits=a.hUnits||(a.units==='kg'?'cm':'ft'); }
   state.places=a.places.map(p=>({k:p.k, n:PLACE_TYPES[p.k].n, eq:p.eq.slice()}));
   if(!state.places.length) state.places=[{k:'gym', n:'Gym', eq:PLACE_TYPES.gym.eq.split(' ')}];
   state.curPlace=state.places[0].k;
@@ -7067,14 +7230,14 @@ function renderSetup(){
     a.mvPick=(a.mvPick||[]).filter(k=>BW_MOVES[k]&&mvEquipOk(k,eq)&&!mvAllBlocked(k,a.pain||[]));
   }
   const steps=setupSteps(a), i=Math.max(0,steps.indexOf(su.step)), step=steps[i], total=steps.length;
-  const shared=SETUP_PRACTICE && !su.edit && !a.path && i<3;
+  const shared=NEW_FLOW && !su.edit && !a.path && i<3;
   const head = `<div class="ob-top"><button class="ob-back" data-action="suback" ${i===0&&!su.edit?'style="visibility:hidden"':''}>‹ Back</button><span class="ob-step">${su.edit?'Changing your plan':`Step ${i+1} of ${shared?3:total}`}</span></div><div class="ob-bar"><i style="width:${Math.round((i+1)/(shared?3:total)*100)}%"></i></div>`;
   const ok=setupValid(step,a);
   const fin = su.edit && editEnds(step);
   const next=(label='Next')=>`<div class="spacer"></div><button class="cta" data-action="sunext" ${ok?'':'disabled'}>${fin?'Save changes':label}</button>${su.edit?`<button class="later" data-action="sueditcancel">Cancel</button>`:`<button class="later" data-action="sulater">Save and finish later</button>`}`;
   let b='';
   if(step==='about'){
-    if(SETUP_PRACTICE && !su.edit) b=practiceAbout(a,su.err||{})+next(); else
+    if(NEW_FLOW && !su.edit) b=practiceAbout(a,su.err||{})+next(); else
     b=`<div><div class="eyebrow">Welcome to Strong Start</div><h1>First, a little about you</h1></div><p class="lead">${a.quickSetup?`Start with ${QUICK_SETUP_ORDER.length} steps. Add a body-weight goal for one extra question per move.`:'Used to suggest starting weights. You can change any of this later in Settings.'}</p>
       ${photoRow(a.name)}<label class="field2" for="su-name"><span class="flabel">First name</span><input class="in" id="su-name" value="${esc(a.name||'')}" autocomplete="given-name"></label>
       ${a.quickSetup?'<details id="su-details" class="card" '+(a.aboutExpanded?'open':'')+'><summary>Add age, body weight, or gender (optional)</summary><div class="stack" style="margin-top:12px">':''}
@@ -7107,7 +7270,7 @@ function renderSetup(){
       + Object.entries(PLACE_TYPES).map(([k,p])=>suOpt('suqplace',k,'',p.n,p.d,cur===k)).join('')
       + (cur?`<button class="later" data-action="sueqlist" style="margin-top:4px">Check the equipment list</button>`:'')+next();
   } else if(step==='qexp'){
-    b=`<h1>How much have you worked out before?</h1><p class="lead">${SETUP_PRACTICE&&a.path==='own'?'One tap. We use this to suggest starting weights for new exercises.':'One tap. The app picks the right level and exercises.'}</p>`
+    b=`<h1>How much have you worked out before?</h1><p class="lead">${NEW_FLOW&&a.path==='own'?'One tap. We use this to suggest starting weights for new exercises.':'One tap. The app picks the right level and exercises.'}</p>`
       + QUICK_EXP.map(([k,ic,t,d])=>suOpt('suqexp',k,ic,t,d,a.qexp===k)).join('')+next();
   } else if(step==='goal'){
     b=`<h1>What are you working toward?</h1><p class="lead">Pick up to two. Your plan, and the note explaining it, are built around this.</p>`
@@ -7179,7 +7342,7 @@ function renderSetup(){
       + cardioQs({style:a.cstyle,jog:a.cjog},'sucstyle','sucjog') + next();
   } else if(step==='schedule'){
     const n=a.flex ? (a.nDays||3) : Math.max(2,Math.min(5,a.days.length)), keys=SPLITS[SPLIT_DEFAULT[Math.max(2,Math.min(5,n))]].keys, ds=a.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7));
-    const ownP=SETUP_PRACTICE&&a.path==='own';
+    const ownP=NEW_FLOW&&a.path==='own';
     b=`<h1>When can you train?</h1><p class="lead">${ownP?(a.flex?'Pick how many days a week. We use this for your weekly goal and reminders.':'Tap your days. We use them to show what’s next and when your rest days are.'):a.flex?'Pick how many days a week. Do the workouts in order, whenever you can.':'Tap your days. We’ll space workouts so muscles get rest in between.'}</p>
       <div class="seg wide" role="group" aria-label="Schedule type"><button data-action="suflex" data-v="0" aria-pressed="${!a.flex}">I know my days</button><button data-action="suflex" data-v="1" aria-pressed="${!!a.flex}">My days change</button></div>
       ${a.flex?`<div class="mins">${[2,3,4,5].map(m=>`<button class="min ${n===m?'on':''}" data-action="sundays" data-v="${m}" aria-pressed="${n===m}"><b>${m}</b><span>days</span></button>`).join('')}</div>
@@ -7203,6 +7366,8 @@ function renderSetup(){
           <div>${levelRows(L,a).map(([t,d])=>`<div class="wk"><b>${t}</b><span>${esc(d)}</span></div>`).join('')}</div></div>
         <div style="text-align:center"><button class="link" data-action="supick">Not right? Choose a different level</button></div>`+next('Looks good, next');
     }
+  } else if(step==='coach'){
+    b=setupCoachStep(a);
   } else if(step==='ownlen'){
     const cur=+state.settings.ownWeeks||0;
     b=`<div><div class="eyebrow">Your program</div><h1>How long is your program?</h1></div>
@@ -7262,7 +7427,7 @@ function quickEqSheet(edit){
 }
 // The small grey "picked" line under a Settings row, only while the setting still matches what setup picked.
 function pickedNote(id){
-  const s=state.settings, P=s.picked; if(!SETUP_PRACTICE||!P) return '';
+  const s=state.settings, P=s.picked; if(!NEW_FLOW||!P) return '';
   if(id==='level' && P.level===s.level && P.comfort===s.comfort){ const q=QUICK_EXP.find(x=>x[0]===P.qexp); return `Picked from “${q?q[2]:LEVELS[P.level].n}” · comfort: ${({learning:'still learning',machines:'machines and dumbbells',barbell:'barbell lifts too'})[P.comfort]}`; }
   if(id==='places' && P.place && state.places[0] && state.places[0].k===P.place && state.places[0].eq.slice().sort().join()===P.eq) return `Usual ${PLACE_TYPES[P.place].n.toLowerCase()} equipment, filled in for you`;
   if(id==='cardio' && P.cardio!==undefined && ((s.cardio&&s.cardio.after)||0)===P.cardio) return P.goal ? `Picked from your goal: ${GOALS[P.goal].n}` : 'No cardio after lifting, picked from your goals';
@@ -7292,10 +7457,11 @@ function setupAction(act, b){
   switch(act){
     case 'sunext': {
       if(!setupValid(su.step,a)) return;
-      if(SETUP_PRACTICE && !su.edit && su.step==='about'){ const err=practiceAboutErrors(a); su.err=err; if(Object.keys(err).length){ render(); return; } }
+      if(NEW_FLOW && !su.edit && su.step==='about'){ const err=practiceAboutErrors(a); su.err=err; if(Object.keys(err).length){ render(); return; } }
+      if(NEW_FLOW && !su.edit && su.step==='coach' && !b?._coachOk){ if(b) b.disabled=true; setupCoachNext(a).then(ok=>{ if(b) b.disabled=false; if(ok&&state.setup&&state.setup.step==='coach') setupAction('sunext',{_coachOk:true}); }); return; }
       if(su.edit){ if(editEnds(su.step)){ applySetup(a); buildPlanFromSetup(); if(su.fromSettings) return editDone(); su.edit=null; su.snap=null; go('week1'); toast('Plan updated'); return; }
         if(su.step==='comfort'){ a.level=null; go('result'); return; } }
-      const pDetail=SETUP_PRACTICE && a.path==='detail' && !su.edit;
+      const pDetail=NEW_FLOW && a.path==='detail' && !su.edit;
       if((su.step==='result' && !pDetail) || (a.quickSetup && !su.edit && su.step==='schedule') || (pDetail && su.step==='schedule')){ applySetup(a); buildPlanFromSetup(); if(pDetail && focusAreas().length){ applyFocusPref(); balancePlan(); state.block.orig={...state.block.plan}; } }
       const nx=setupSteps(a)[setupSteps(a).indexOf(su.step)+1]; if(nx) go(nx); return; }
     case 'suback': if(su.pick){ su.pick=false; render(); return; } if(su.edit && su.step===su.edit){ setupAction('sueditcancel'); return; } if(i>0) go(steps[i-1]); return;
@@ -7312,6 +7478,9 @@ function setupAction(act, b){
       s.focus=f; s.focusBy='me'; break; }
     case 'supath': a.path=b.dataset.v; a.quickSetup=a.path!=='detail'; break;
     case 'suqplace': { const k=b.dataset.v; a.places=[{k, eq:PLACE_TYPES[k].eq.split(' '), confirmed:true}]; break; }
+    case 'sucoachfind': setupCoachFind(a,b); return;
+    case 'sucoachnone': a.coach=null; a.coachNone=true; if(AUTH.access==='pending'&&AUTH.user){ lsSet(PEND_KEY+AUTH.user.id,null); AUTH.pend=null; AUTH.access='blocked'; save(); render(); return; } setupAction('sunext',{_coachOk:true}); return;
+    case 'sucoachclear': a.coach=null; a.coachErr=''; break;
     case 'suownlen': state.settings.ownWeeks=+b.dataset.v||0; break;
     case 'suqexp': a.qexp=b.dataset.v; a.level=a.qexp; a.comfort=QUICK_COMFORT[a.qexp]; break;
     case 'sueqlist': quickEqSheet(false); return;
@@ -7368,10 +7537,11 @@ function setupAction(act, b){
     case 'sufinish': {
       state.tips=state.tips||{}; if(a.quickSetup){ state.tips.firstWorkout=true; state.settings.movesAsked=true; if(state.block?.bal) delete state.block.bal.fresh; }
       USAGE.capture('setup_completed');
-      if(SETUP_PRACTICE){ state.settings.ownPlan=a.path==='own'; state.settings.setupPath=a.path||'quick'; if(a.path==='own'){ state.ownKeys=state.ownKeys||[]; state.tips.firstWorkout=false; } }
+      if(NEW_FLOW&&a.coach&&a.coach.sent&&AUTH.user&&sb){ sb.rpc('request_coach',{p_code:a.coach.code,p_answers:setupSnapshot(a),p_name:(a.name||'').trim()||null}).then(()=>{},()=>{}); }
+      if(NEW_FLOW){ state.settings.ownPlan=a.path==='own'; state.settings.setupPath=a.path||'quick'; if(a.path==='own'){ state.ownKeys=state.ownKeys||[]; state.tips.firstWorkout=false; } }
       state.setup=null; state.onboarded=true; save(); ui.tab='today'; render(); window.scrollTo(0,0);
       toast(state.settings.name?`You’re all set, ${state.settings.name}!`:'You’re all set!');
-      if(SETUP_PRACTICE&&a.path==='own'&&b&&b.dataset.v==='create'){ ui.myToPlan=true; ui.myEdit={id:null,name:'',warm:true,items:[]}; myBuilder(); } return; }
+      if(NEW_FLOW&&a.path==='own'&&b&&b.dataset.v==='create'){ ui.myToPlan=true; ui.myEdit={id:null,name:'',warm:true,items:[]}; myBuilder(); } return; }
   }
   save(); const y=window.scrollY; render(); window.scrollTo(0,y);
 }
@@ -7958,7 +8128,7 @@ function renderFocus(){
         <div class="fpair ffeel">${[['easy','Too easy'],['good','Just right'],['hard','Too heavy']].map(([k,l])=>`<button class="btn ${fl===k?'primary':''}" data-action="ffeel" data-pk="${gs1.pk}" data-f="${k}" aria-pressed="${fl===k}">${l}</button>`).join('')}</div></div>`; }).join('');
     const coolGear=ns?'':[...new Set((X.cool||[]).filter(x=>!x.prepSkipped).flatMap(x=>{ const ro=rollOf(x); if(ro) return [ro.tool==='ball'?'a massage ball':'a foam roller']; const m=PREP_LIB.find(p=>p.t===x.t); return m?[...m.gear].filter(g=>['foam','mball','stick','bd','db','kb','mb'].includes(g)).map(g=>(PREP_EQ.find(([k])=>k===g)||LIB_EQ.find(([k])=>k===g)||[,g])[1].toLowerCase()):[]; }))];
     const left=T?Math.max(0,Math.ceil((T.end-Date.now())/1000)):0, tot=Math.max(1,T?T.total:1), RR=110, CC=2*Math.PI*RR;
-    const myOpen=!ns&&SETUP_PRACTICE&&myOf(d.key)&&!d.myDone;
+    const myOpen=!ns&&NEW_FLOW&&myOf(d.key)&&!d.myDone;
     return `<div class="focus rest-focus">${fTop(d,slots)}
       <div class="ahead"><h1>Rest</h1><div class="exercise-muscles">${ns?'Before your next exercise':myOpen?'Then pick what’s next':'Before your cool-down'}</div></div>
       <section class="card acard"><div class="ach"><b>Time left</b></div>
@@ -8124,7 +8294,7 @@ function myModesOf(E){ return {warmMode:E.warmMode||'auto',coolMode:E.coolMode||
 function myNewId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,5); }
 function myRow(w,act){ return `<button class="day" data-action="${act||'open'}" data-key="my_${w.id}" data-v="${w.id}"><span class="grow"><span class="t">${esc(w.name)}</span><br><span class="small muted">${myFocus(w)}${myMins(w)?` · ~${myMins(w)} min`:''}</span></span><span class="small muted" aria-hidden="true">›</span></button>`; }
 function myTodayBlock(){
-  if(!SETUP_PRACTICE||coachMode) return ''; const L=myW().filter(w=>!w.temp&&!w.gone);
+  if(!NEW_FLOW||coachMode) return ''; const L=myW().filter(w=>!w.temp&&!w.gone);
   return `<div class="stack" style="gap:8px;margin-top:14px">${L.length?`<h3 style="margin:0">Saved workouts</h3>${L.map(w=>myRow(w)).join('')}`:''}
     <button class="day" data-action="mynew"><span class="grow"><span class="t">+ Create a workout</span></span><span class="small muted" aria-hidden="true">›</span></button></div>`;
 }
@@ -8136,7 +8306,7 @@ function mySwaps(){ return state.planSwap&&typeof state.planSwap==='object'?stat
 function mySwapOf(id){ const S=mySwaps(); return Object.keys(S).filter(k=>S[k].my===id&&weekKeys().includes(k)); }
 function myCanPlan(){ return !coachMode&&!!state.block&&(!hasCoach()||!!state.settings.planOpen); }
 function myPlanCard(){
-  if(!SETUP_PRACTICE||coachMode) return ''; const inPlan=new Set(ownPlanOn()?ownKeys():[]), L=myW().filter(w=>!w.temp&&!w.gone&&!inPlan.has('my_'+w.id)), open=!!(ui.open&&ui.open.mywk);
+  if(!NEW_FLOW||coachMode) return ''; const inPlan=new Set(ownPlanOn()?ownKeys():[]), L=myW().filter(w=>!w.temp&&!w.gone&&!inPlan.has('my_'+w.id)), open=!!(ui.open&&ui.open.mywk);
   const it=w=>{ const sw=mySwapOf(w.id); return `<div class="row" style="flex-wrap:nowrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)"><button data-action="open" data-key="my_${w.id}" aria-label="Preview ${esc(w.name)}" style="all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0"><b style="font-size:var(--text-lg);display:block">${esc(w.name)}</b><span class="small muted">${sw.length?`In your plan for ${esc(sw.map(k=>tplDefaultName(k)).join(', '))} · `:''}${myFocus(w)}${myMins(w)?` · ~${myMins(w)} min`:''}</span></button><button class="btn sm" data-action="open" data-key="my_${w.id}">Start</button><button class="btn sm ghost" data-action="mymore" data-v="${w.id}" aria-label="More for ${esc(w.name)}" style="min-width:40px;padding:0 8px">&#8226;&#8226;&#8226;</button></div>`; };
   const G={}; L.forEach(w=>{ const r=myRegion(w); (G[r]=G[r]||[]).push(w); });
   const create='<button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="mynew">+ Create a workout</button>';
@@ -8196,7 +8366,7 @@ function mySwapApply(id,k,week){ const w=myW().find(x=>x.id===id); if(!w||!w.ite
   state.names=state.names||{}; state.names[k]=w.name;
   state.planSwap=mySwaps(); state.planSwap[k]={my:id,prev,until:week?weekNum():null};
   save(); return before; }
-function mySwapExpire(){ if(!SETUP_PRACTICE||!state||!state.block) return; const S=mySwaps(); let ch=false;
+function mySwapExpire(){ if(!NEW_FLOW||!state||!state.block) return; const S=mySwaps(); let ch=false;
   Object.keys(S).forEach(k=>{ if(S[k].until!=null&&weekNum()>S[k].until){ mySwapRestore(k); ch=true; } }); if(ch) save(); }
 function myHeadsUp(before,k){ const after=myBalSnap(), F=balFloors(), dropped=BAL_KS.filter(g=>!balUnder(before.W,F,g)&&balUnder(after.W,F,g)); if(!dropped.length) return false;
   const gone=[...before.ids].filter(id=>!after.ids.has(id)), came=[...after.ids].filter(id=>!before.ids.has(id));
@@ -8667,7 +8837,7 @@ function fAction(a,b){
     case 'fexmore': fExMoreSheet(b.dataset.pk); return true;
     case 'fexend': { const groups=fShapeGroups(d), g=groups.find(x=>x.some(e=>e[0]===b.dataset.pk)); if(g){ d.shape=[...groups.filter(x=>x!==g).flat(),...g]; save(); } flistSheet(); toast('Moved to the end'); return true; }
     case 'fexremove': { const n=fRemoveExercise(b.dataset.pk); render(); flistSheet(); toast(n?`Removed ${n}${ui.fScope==='week'&&fCanPlan()?' from your plan':' for today'}`:'Already started, so it stays'); return true; }
-    case 'fadd': if(SETUP_PRACTICE&&myOf(d&&d.key)){ ui.myPick={q:'',live:true,newPks:[]}; myPicker(); return true; } fAddSheet(); return true;
+    case 'fadd': if(NEW_FLOW&&myOf(d&&d.key)){ ui.myPick={q:'',live:true,newPks:[]}; myPicker(); return true; } fAddSheet(); return true;
     case 'fss': ssIdeasSheet('workout',d.key); return true;
     case 'fpgtoggle': ui.flOpen=ui.flOpen||{}; ui.flOpen[b.dataset.g]=!ui.flOpen[b.dataset.g]; flistSheet(); return true;
     case 'fpmore': fPrepMoreSheet(b.dataset.g,b.dataset.k); return true;
@@ -10820,7 +10990,7 @@ function renderToday(){
     <div class="row"><button class="btn sm" data-action="rdopen">Choose activities</button><button class="btn sm ghost" data-action="rdnone">Just rest</button></div></section>`;
   reminders+=hsCard();
   // Notices sit right under the progress rings so nobody misses them (owner decision Dec 14 2026).
-  const notices=coachUpdateCard()+cmCoachCard(true)+gapNotice()+(reminders?`<section class="stack today-reminders" aria-label="Reminders">${reminders}</section>`:'');
+  const notices=(NEW_FLOW?pendingCard():'')+coachUpdateCard()+cmCoachCard(true)+gapNotice()+(reminders?`<section class="stack today-reminders" aria-label="Reminders">${reminders}</section>`:'');
   h=h.slice(0,ringEnd)+notices+h.slice(ringEnd);
   return h;
 }
@@ -10894,7 +11064,7 @@ const SETTINGS_GROUPS={
   account:['Account & data','Sign-in, sync, backups and privacy','shield']
 };
 const SETTINGS_PAGES={
-  ...(SETUP_PRACTICE?{howuse:['How you use Strong Start','training','Have us build your plan, or bring your own.','sliders']}:{}),
+  ...(NEW_FLOW?{howuse:['How you use Strong Start','training','Have us build your plan, or bring your own.','sliders']}:{}),
   profile:['Your profile',null,'Personal details and weigh-in preferences','user'],
   goals:['Goals','training','Choose what you want from your training.','target'],
   focus:['Focus areas','training','Muscles that get a little extra.','target'],
@@ -12958,7 +13128,17 @@ document.addEventListener('click', async e=>{
   if(a==='settingsmessages'){ if(!AUTH.coach)return;ui.cmFilter='needs';settingsGo({tab:'inbox'});cmRefresh();return; }
   if(a==='settingsinvites'){ if(!AUTH.coach)return;ORG.invites=true;ORG.tab='members';ORG.coach=null;settingsGo({tab:'people'});loadPeople();document.querySelector('[data-action="invitenew"]')?.scrollIntoView({block:'center'});return; }
   if(a==='peoplereload'){ loadPeople(); return; }
-  if(a==='invitenew'){ inviteSheet(); return; }
+  if(a==='invitenew'){ ui.invMode='detail'; inviteSheet(); return; }
+  if(a==='personans'){ const P=ui.personAns||{}; if(P.a) modal(`<div><div class="eyebrow">Setup answers</div><h2>${esc(coachMode?coachMode.name:'')}</h2></div><p class="small muted" style="margin:0">What they told the app when they added your code${P.at?' on '+shortDate(P.at):''}. Their current settings may have changed since.</p>${setupAnswersHtml(P.a)}`); return; }
+  if(a==='invmode'){ ui.invName=(($('#invname')||{}).value||''); ui.invMode=b.dataset.v; inviteSheet2(); return; }
+  if(a==='ccshare'||a==='cccopy'){ coachCodeShare(a==='ccshare'); return; }
+  if(a==='ccedit'){ coachCodeSheet(); return; }
+  if(a==='ccsave'){ coachCodeSave(b); return; }
+  if(a==='ccpick'){ const i=$('#ccin'); if(i) i.value=b.dataset.v; return; }
+  if(a==='creqopen'){ coachRequestSheet(b.dataset.id); return; }
+  if(a==='creqdecide'){ coachRequestDecide(b.dataset.id,b.dataset.v==='1',b); return; }
+  if(a==='invcoachq'){ ui.invName=(($('#invname')||{}).value||''); coachSetupQuestions(); return; }
+  if(a==='invitenew2'){ inviteSheet2(); return; }
   if(a==='acctmanage'){ acctManage(b.dataset.id); return; }
   if(a==='acctdisable'){ acctSetDisabled(b.dataset.id,true); return; }
   if(a==='acctenable'){ acctSetDisabled(b.dataset.id,false); return; }
