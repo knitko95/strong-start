@@ -5632,6 +5632,7 @@ function fbRender(){
     <div class="tiny muted">${app?sentWith:`Sent with: ${sentWith}`}</div>
     <div class="row"><button class="btn primary" data-action="msgsend" ${S.busy?'disabled':''}>${S.busy?'Sending…':app?'Send':'Send to my coach'}</button><button class="btn" data-action="msgcancel">Cancel</button></div>`);
 }
+document.addEventListener('input',e=>{ if(e.target&&e.target.id==='myxq'&&!e.target.closest('#modal')&&ui.myX){ ui.myX.q=e.target.value; const r=$('#myxres'); if(r){ ui.myX.page=true; r.innerHTML=myXPickerBody(ui.myX.group,'run'); ui.myX.page=false; } } });
 document.addEventListener('input',e=>{ if(e.target&&e.target.id==='fbtext') FBS.text=e.target.value;
   if(e.target&&e.target.id==='self-delete-confirm'){ const d=$('#self-delete-button'); if(d) d.disabled=AUTH.deleting||e.target.value.trim()!=='DELETE'; }
   if(e.target&&e.target.id==='delconfirm'){ const d=$('#delbtn'); if(d) d.disabled=e.target.value.trim().toLowerCase()!==ui.delKey; } });
@@ -6915,7 +6916,7 @@ function setupSteps(a){
   // Setup practice (Dec 14, 2026): everyone answers about you, goals and how they want to use the app; that answer picks the rest.
   if(SETUP_PRACTICE && !(state.setup&&state.setup.edit)){
     // Build it around me (owner-approved order, Dec 15): experience → starting point → where → body → week.
-    const rest=a.path==='own' ? ['qplace','qexp','schedule','ownlen','owndone'] : a.path!=='detail' ? ['qplace','qexp','pain','schedule','week1'] : DETAIL_ORDER.filter(k => k==='jumps' ? setupJumpFits(a) : k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true);
+    const rest=a.path==='own' ? ['qplace','qexp','pain','schedule','ownlen','owndone'] : a.path!=='detail' ? ['qplace','qexp','pain','schedule','week1'] : DETAIL_ORDER.filter(k => k==='jumps' ? setupJumpFits(a) : k==='style' ? needStyle(a.places) : k==='last' ? a.routine==='yes' : k==='years' ? (a.routine==='yes' && (a.last==='still'||a.last==='month')) : true);
     const list=withMoves(['about','goal','path',...rest.filter(k=>k!=='about'&&k!=='goal')],a), j=list.indexOf('jumps');
     if(j>=0){ list.splice(j,1); list.splice(list.indexOf('pain')+1,0,'jumps'); }
     return list; }
@@ -7086,7 +7087,7 @@ function renderSetup(){
     b=`<h1>How do you want to use Strong Start?</h1>`
       + suOpt('supath','quick','&#9889;','Just get me started',`A few quick questions, then your plan is ready. About ${more('quick')} more steps.`,a.path==='quick')
       + suOpt('supath','detail','&#9998;','Build it around me',`Your history, focus areas, cardio and body-weight goals for a more detailed plan. About ${more('detail')} more steps.`,a.path==='detail')
-      + suOpt('supath','own','&#9776;','I have my own plan','From a coach, a program you follow, or your own. Add your workouts and track your sets, weights and progress. About 3 more steps.',a.path==='own')+next();
+      + suOpt('supath','own','&#9776;','I have my own plan','From a coach, a program you follow, or your own. Add your workouts and track your sets, weights and progress. About 5 more steps.',a.path==='own')+next();
   } else if(step==='jumps'){
     const sore=(a.pain||[]).filter(p=>p==='knees'||p==='ankles'), on=setupJumpsOn(a);
     b=`<h1>Do you want jumps in your plan?</h1><p class="lead">${sore.length?`You mentioned your ${sore.join(' and ')}. Jumps can be hard on them, so we’d leave them out unless you’re sure.`:'Explosive moves like box jumps, squat jumps and explosive push-ups. They build power and speed.'}</p>`
@@ -7106,7 +7107,7 @@ function renderSetup(){
       + Object.entries(PLACE_TYPES).map(([k,p])=>suOpt('suqplace',k,'',p.n,p.d,cur===k)).join('')
       + (cur?`<button class="later" data-action="sueqlist" style="margin-top:4px">Check the equipment list</button>`:'')+next();
   } else if(step==='qexp'){
-    b=`<h1>How much have you worked out before?</h1><p class="lead">One tap. The app picks the right level and exercises.</p>`
+    b=`<h1>How much have you worked out before?</h1><p class="lead">${SETUP_PRACTICE&&a.path==='own'?'One tap. We use this to suggest starting weights for new exercises.':'One tap. The app picks the right level and exercises.'}</p>`
       + QUICK_EXP.map(([k,ic,t,d])=>suOpt('suqexp',k,ic,t,d,a.qexp===k)).join('')+next();
   } else if(step==='goal'){
     b=`<h1>What are you working toward?</h1><p class="lead">Pick up to two. Your plan, and the note explaining it, are built around this.</p>`
@@ -7178,14 +7179,15 @@ function renderSetup(){
       + cardioQs({style:a.cstyle,jog:a.cjog},'sucstyle','sucjog') + next();
   } else if(step==='schedule'){
     const n=a.flex ? (a.nDays||3) : Math.max(2,Math.min(5,a.days.length)), keys=SPLITS[SPLIT_DEFAULT[Math.max(2,Math.min(5,n))]].keys, ds=a.days.slice().sort((x,y)=>((x+6)%7)-((y+6)%7));
-    b=`<h1>When can you train?</h1><p class="lead">${a.flex?'Pick how many days a week. Do the workouts in order, whenever you can.':'Tap your days. We’ll space workouts so muscles get rest in between.'}</p>
+    const ownP=SETUP_PRACTICE&&a.path==='own';
+    b=`<h1>When can you train?</h1><p class="lead">${ownP?(a.flex?'Pick how many days a week. We use this for your weekly goal and reminders.':'Tap your days. We use them to show what’s next and when your rest days are.'):a.flex?'Pick how many days a week. Do the workouts in order, whenever you can.':'Tap your days. We’ll space workouts so muscles get rest in between.'}</p>
       <div class="seg wide" role="group" aria-label="Schedule type"><button data-action="suflex" data-v="0" aria-pressed="${!a.flex}">I know my days</button><button data-action="suflex" data-v="1" aria-pressed="${!!a.flex}">My days change</button></div>
       ${a.flex?`<div class="mins">${[2,3,4,5].map(m=>`<button class="min ${n===m?'on':''}" data-action="sundays" data-v="${m}" aria-pressed="${n===m}"><b>${m}</b><span>days</span></button>`).join('')}</div>
-        <div class="note2"><b>${n} workouts a week:</b> ${keys.map(k=>tplOf(k).name).join(', then ')}. Try to leave a rest day between them when you can.</div>`
+        ${ownP?'':`<div class="note2"><b>${n} workouts a week:</b> ${keys.map(k=>tplOf(k).name).join(', then ')}. Try to leave a rest day between them when you can.</div>`}`
       :`<div class="days">${[1,2,3,4,5,6,0].map(d=>`<button class="day7 ${a.days.includes(d)?'on':''}" data-action="suday" data-v="${d}" aria-pressed="${a.days.includes(d)}">${DAYN[d][0]}<small>${DAYN[d]}</small></button>`).join('')}</div>
-        <div class="note2">${a.days.length<2?'Pick at least 2 days.':`<b>${ds.length} days:</b> ${keys.map((k,j)=>`${tplOf(k).name} on ${DAYN[ds[j%ds.length]]}`).join(', ')}.`}</div>`}
-      <h3 style="margin-top:8px">How long per workout?</h3><p class="lead" style="margin-top:-8px">Including warm-up and cool-down. You can change this any day.</p>
-      <div class="mins">${[30,45,60,75].map(m=>`<button class="min ${a.mins===m?'on':''}" data-action="sumins" data-v="${m}" aria-pressed="${a.mins===m}"><b>${m}</b><span>${MINS[m]} exercises</span></button>`).join('')}</div>`+next();
+        ${ownP?(a.days.length<2?'<div class="note2">Pick at least 2 days.</div>':''):`<div class="note2">${a.days.length<2?'Pick at least 2 days.':`<b>${ds.length} days:</b> ${keys.map((k,j)=>`${tplOf(k).name} on ${DAYN[ds[j%ds.length]]}`).join(', ')}.`}</div>`}`}
+      ${ownP?'':`<h3 style="margin-top:8px">How long per workout?</h3><p class="lead" style="margin-top:-8px">Including warm-up and cool-down. You can change this any day.</p>
+      <div class="mins">${[30,45,60,75].map(m=>`<button class="min ${a.mins===m?'on':''}" data-action="sumins" data-v="${m}" aria-pressed="${a.mins===m}"><b>${m}</b><span>${MINS[m]} exercises</span></button>`).join('')}</div>`}`+next();
   } else if(step==='result'){
     const sugg=computeLevel(a), L=a.level||sugg;
     if(su.pick){
@@ -8123,7 +8125,7 @@ function myNewId(){ return Date.now().toString(36)+Math.random().toString(36).sl
 function myRow(w,act){ return `<button class="day" data-action="${act||'open'}" data-key="my_${w.id}" data-v="${w.id}"><span class="grow"><span class="t">${esc(w.name)}</span><br><span class="small muted">${myFocus(w)}${myMins(w)?` · ~${myMins(w)} min`:''}</span></span><span class="small muted" aria-hidden="true">›</span></button>`; }
 function myTodayBlock(){
   if(!SETUP_PRACTICE||coachMode) return ''; const L=myW().filter(w=>!w.temp&&!w.gone);
-  return `<div class="stack" style="gap:8px;margin-top:14px">${L.length?`<h3 style="margin:0">My workouts</h3>${L.map(w=>myRow(w)).join('')}`:''}
+  return `<div class="stack" style="gap:8px;margin-top:14px">${L.length?`<h3 style="margin:0">Saved workouts</h3>${L.map(w=>myRow(w)).join('')}`:''}
     <button class="day" data-action="mynew"><span class="grow"><span class="t">+ Create a workout</span></span><span class="small muted" aria-hidden="true">›</span></button></div>`;
 }
 // My workouts on Plan (owner decision Dec 16): a fold-open card sorted by body part; ••• offers Start, Edit, Put it in your plan.
@@ -8138,9 +8140,9 @@ function myPlanCard(){
   const it=w=>{ const sw=mySwapOf(w.id); return `<div class="row" style="flex-wrap:nowrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)"><button data-action="open" data-key="my_${w.id}" aria-label="Preview ${esc(w.name)}" style="all:unset;box-sizing:border-box;cursor:pointer;flex:1;min-width:0"><b style="font-size:var(--text-lg);display:block">${esc(w.name)}</b><span class="small muted">${sw.length?`In your plan for ${esc(sw.map(k=>tplDefaultName(k)).join(', '))} · `:''}${myFocus(w)}${myMins(w)?` · ~${myMins(w)} min`:''}</span></button><button class="btn sm" data-action="open" data-key="my_${w.id}">Start</button><button class="btn sm ghost" data-action="mymore" data-v="${w.id}" aria-label="More for ${esc(w.name)}" style="min-width:40px;padding:0 8px">&#8226;&#8226;&#8226;</button></div>`; };
   const G={}; L.forEach(w=>{ const r=myRegion(w); (G[r]=G[r]||[]).push(w); });
   const create='<button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="mynew">+ Create a workout</button>';
-  if(!L.length) return `<section class="card stack my-workouts"><h3 style="margin:0">My workouts</h3>${create}</section>`;
+  if(!L.length) return `<section class="card stack my-workouts"><h3 style="margin:0">Saved workouts</h3>${create}</section>`;
   return `<section class="card plan-sec my-workouts" style="padding:0;overflow:hidden">
-    <button class="sec-head" data-action="sectoggle" data-v="mywk" aria-expanded="${open}"><span style="flex:1;min-width:0;text-align:left"><b class="sec-t">My workouts</b><br><span class="tiny muted">${L.length} saved</span></span><span class="prof-chev" aria-hidden="true"></span></button>
+    <button class="sec-head" data-action="sectoggle" data-v="mywk" aria-expanded="${open}"><span style="flex:1;min-width:0;text-align:left"><b class="sec-t">Saved workouts</b><br><span class="tiny muted">${L.length} saved</span></span><span class="prof-chev" aria-hidden="true"></span></button>
     <div class="stack sec-body">${open?['Upper body','Lower body','Full body','Core','Other'].filter(k=>G[k]).map(k=>`<div><div class="eyebrow" style="margin:6px 0 2px">${k} · ${G[k].length}</div>${G[k].map(it).join('')}</div>`).join(''):''}${create}</div></section>`;
 }
 // How you use Strong Start (practice, owner decision Dec 17 2026): switch between the three setup paths anytime; history, records and saved workouts stay.
@@ -8156,7 +8158,7 @@ function howUseSheet(k){ if(!HOW_USE[k]||k===howUseNow()) return; const mine=own
   modal(`<div><div class="eyebrow">Switch</div><h2>${toOwn?'Use your own plan?':'Let us build your plan?'}</h2></div>
     <p class="small" style="margin:0">${toOwn?'You’ll add your own workouts. Your current plan stays saved, so you can switch back anytime.':k==='detail'?'We’ll ask about your history, focus areas, cardio and body-weight goals, then build a plan for you.':'We’ll ask a few quick questions and build a plan for you.'}</p>
     <section class="card stack" style="gap:6px"><b>What happens</b><ul class="small" style="margin:0;padding-left:18px">
-      ${toOwn?(ownKeys().length?`<li>Your own workouts come back: ${esc(ownKeys().map(x=>tplOf(x).name).join(', '))}.</li>`:'<li>Your workouts list starts empty. Add workouts from Plan or Today.</li>')+'<li>Your saved workouts stay in <b>My workouts</b>. Add any of them to your plan.</li>':mine.length?`<li>${esc(mine.join(', '))} move${mine.length>1?'':'s'} to <b>My workouts</b>. Start ${mine.length>1?'them':'it'} any day.</li>`:''}
+      ${toOwn?(ownKeys().length?`<li>Your own workouts come back: ${esc(ownKeys().map(x=>tplOf(x).name).join(', '))}.</li>`:'<li>Your workouts list starts empty. Add workouts from Plan or Today.</li>')+'<li>Your saved workouts stay in <b>Saved workouts</b>. Add any of them to your plan.</li>':mine.length?`<li>${esc(mine.join(', '))} move${mine.length>1?'':'s'} to <b>Saved workouts</b>. Start ${mine.length>1?'them':'it'} any day.</li>`:''}
       <li>Your history, records and weights stay.</li><li>You can switch back anytime in Settings.</li></ul></section>
     <button class="btn primary block" data-action="howusego" data-v="${k}">${toOwn?'Use my own plan':'Build my plan'}</button><button class="btn ghost block" data-action="closemodal">Cancel</button>`); }
 function howUseGo(k){ closeModal();
@@ -8164,7 +8166,7 @@ function howUseGo(k){ closeModal();
   state.settings.ownPlan=false; state.settings.setupPath=k; const a=prefillSetup(); a.path=k; a.quickSetup=k!=='detail';
   state.setup={step:k==='detail'?'routine':'qplace', a}; save(); render(); window.scrollTo(0,0); }
 function myMoreSheet(id){ const w=myW().find(x=>x.id===id); if(!w) return; const sw=mySwapOf(id);
-  modal(`<div><div class="eyebrow">My workouts</div><h2>${esc(w.name)}</h2></div><div class="stack" style="gap:8px">
+  modal(`<div><div class="eyebrow">Saved workouts</div><h2>${esc(w.name)}</h2></div><div class="stack" style="gap:8px">
     <button class="btn primary block" data-action="open" data-key="my_${w.id}">Start</button>
     <button class="btn block" data-action="myedit" data-v="${w.id}">Edit</button>
     ${ownPlanOn()?(w.items.length?`<button class="btn block" data-action="myplanadd" data-v="${w.id}">Add to your plan</button>`:''):myCanPlan()&&w.items.length?`<button class="btn block" data-action="myswap" data-v="${w.id}">Put it in your plan</button>`:''}
@@ -8215,7 +8217,7 @@ function myBuilder(){
     <button class="btn block" data-action="mypick">+ Add exercise</button>
     ${myModeCard('warm',E)}${myModeCard('cool',E)}
     <button class="btn primary block" data-action="mystart">Start now</button>
-    <button class="btn ghost block" data-action="mysave" ${E.items.length?'':'disabled'}>Save to My workouts</button>
+    <button class="btn ghost block" data-action="mysave" ${E.items.length?'':'disabled'}>Save workout</button>
     ${E.id?'<button class="linkbtn plan-textbtn" style="align-self:center;color:var(--warn)" data-action="mydelete">Delete this workout</button>':''}
     <button class="linkbtn plan-textbtn" style="align-self:center" data-action="closemodal">Cancel</button>`);
 }
@@ -8290,12 +8292,17 @@ function myExtras(d,warm,cool){ const w=myOf(d.key); if(!w) return;
 }
 const MY_WARM_START=['Easy bike','Easy treadmill walk','Arm circles','Bodyweight squats to a bench','Cat-cow','Leg swings, front to back'];
 function myCheckRow(it,on,act,attrs){ return `<button class="day" data-action="${act}" ${attrs} aria-pressed="${on}"><span class="grow"><span class="t">${esc(it.t)}</span><br><span class="small muted">${esc(it.d)}</span></span><span class="tkb" aria-hidden="true" style="width:28px;height:28px;border-radius:50%;border:2px solid var(--accent);${on?'background:var(--accent);color:var(--on-accent);':''}display:flex;align-items:center;justify-content:center;font-weight:800;flex:none">${on?'&#10003;':''}</span></button>`; }
+// Warm-up and cool-down pickers during a custom workout (owner decision Dec 17): same look as Add exercises, buttons stacked.
+function myXPage(group){ if(!ui.myX||ui.myX.group!==group||ui.myX.ctx!=='run') ui.myX={group,ctx:'run',q:'',open:new Set()}; ui.myX.page=true; const body=myXPickerBody(group,'run'); ui.myX.page=false; return body; }
+function myXFoot(group,sel,go,skip,skipLabel){ const n=sel.length, mins=group==='warm'?sel.reduce((a,t)=>a+myXMins(t,group),0):0;
+  const meta=n?`${n} ${group==='warm'?(n>1?'moves':'move'):(n>1?'stretches':'stretch')}${mins?` · ~${mins} min`:''}`:(group==='warm'?'Pick a move, or skip the warm-up':'Pick a stretch, or skip the cool-down');
+  return `<div class="ffoot"><div class="afoot"><button class="btn primary fbig" style="width:100%" data-action="${go}" ${n?'':'disabled'}>${group==='warm'?'Start warm-up':'Start cool-down'}</button></div><div class="anext">${meta}</div><button class="linkbtn plan-textbtn" style="align-self:center;margin-top:4px" data-action="${skip}">${skipLabel}</button></div>`; }
 function myWarmScreen(d,w){
-  const sel=d.myWarmSel||(d.myWarmSel=[]), L=myWarmLib(), show=[...new Set([...MY_WARM_START,...sel])].map(t=>L.find(x=>x.t===t)).filter(Boolean);
+  const sel=d.myWarmSel||(d.myWarmSel=[]);
   return `<div class="focus">${fTop(d,dSlots(),'Warm-up')}<div class="ahead"><h1>Warm up first?</h1><div class="small muted">Pick the moves you want, or skip it.</div></div>
-    <div class="stack" style="gap:8px">${show.map(it=>myCheckRow(it,sel.includes(it.t),'myxtog',`data-g="warm" data-ctx="run" data-t="${esc(it.t)}"`)).join('')}</div>
-    <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="myxpick" data-g="warm" data-ctx="run">See all warm-up moves</button>
-    ${aFoot(`<button class="btn primary fbig" data-action="mywarmgo" ${sel.length?'':'disabled'}>Start warm-up${sel.length?` · ${sel.length} move${sel.length>1?'s':''}`:''}</button>`,'',`<button class="btn ghost" data-action="mywarmskip">Skip, add my first exercise</button>`)}</div>`;
+    <input class="search" id="myxq" type="search" placeholder="Search warm-up moves" aria-label="Search warm-up moves" value="${esc((ui.myX&&ui.myX.group==='warm'&&ui.myX.ctx==='run'&&ui.myX.q)||'')}">
+    <div id="myxres" class="stack" style="gap:10px">${myXPage('warm')}</div>
+    ${myXFoot('warm',sel,'mywarmgo','mywarmskip','Skip, add my first exercise')}</div>`;
 }
 function myNextScreen(d,slots){
   const done=slots.filter(s=>doneN(d,s.pk)), sets=done.reduce((n,s)=>n+doneN(d,s.pk),0), last=done[done.length-1];
@@ -8309,11 +8316,11 @@ function myNextScreen(d,slots){
 }
 function myCoolScreen(d,w,X){
   if(!d.myCoolSel) d.myCoolSel=(X.cool||[]).filter(x=>x.stretch).map(x=>x.t);
-  const sel=d.myCoolSel, L=myStretchLib(), show=[...new Set([...(X.cool||[]).filter(x=>x.stretch).map(x=>x.t),...sel])].map(t=>L.find(x=>x.t===t)).filter(Boolean);
+  const sel=d.myCoolSel;
   return `<div class="focus">${fTop(d,dSlots(),'Cool-down')}<div class="ahead"><h1>Cool down</h1><div class="small muted">Stretches for what you trained today. Pick the ones you want.</div></div>
-    <div class="stack" style="gap:8px">${show.map(it=>myCheckRow(it,sel.includes(it.t),'myxtog',`data-g="cool" data-ctx="run" data-t="${esc(it.t)}"`)).join('')}</div>
-    <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="myxpick" data-g="cool" data-ctx="run">+ Add a stretch</button>
-    ${aFoot(`<button class="btn primary fbig" data-action="mycoolgo" ${sel.length?'':'disabled'}>Start cool-down${sel.length?` · ${sel.length} stretch${sel.length>1?'es':''}`:''}</button>`,'',`<button class="btn ghost" data-action="mycoolskip">Skip and finish</button>`)}</div>`;
+    <input class="search" id="myxq" type="search" placeholder="Search stretches" aria-label="Search stretches" value="${esc((ui.myX&&ui.myX.group==='cool'&&ui.myX.ctx==='run'&&ui.myX.q)||'')}">
+    <div id="myxres" class="stack" style="gap:10px">${myXPage('cool')}</div>
+    ${myXFoot('cool',sel,'mycoolgo','mycoolskip','Skip and finish')}</div>`;
 }
 function myXSel(group,ctx){ if(ctx==='run'){ const d=state.draft; if(!d) return []; const k=group==='warm'?'myWarmSel':'myCoolSel'; return d[k]||(d[k]=[]); }
   const E=ui.myEdit; if(!E) return []; const k=group==='warm'?'warmPick':'coolPick'; return E[k]||(E[k]=[]); }
@@ -8338,11 +8345,11 @@ function myXPicker(group,ctx){
   const qi=$('#myxq'); if(qi){ qi.addEventListener('input',()=>{ P.q=qi.value; const r=$('#myxres'); if(!r) return; const tmp=document.createElement('div'); ui.myXOnlyBody=true; tmp.innerHTML=myXPickerBody(group,ctx); ui.myXOnlyBody=false; r.innerHTML=tmp.innerHTML; }); }
 }
 function myXPickerBody(group,ctx){ const P=ui.myX, sel=myXSel(group,ctx), L=myLibOf(group), groups=[...new Set(L.map(x=>x.g))], at=`data-g="${group}" data-ctx="${ctx}"`;
-  const row=it=>{ const on=sel.includes(it.t); return `<div class="row" style="flex-wrap:nowrap;gap:10px;padding:11px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b style="display:block;font-size:var(--text-md)">${esc(it.t)}</b><span class="small muted">${esc(it.d)}</span></span>${on?`<button class="linkbtn" data-action="myxtog" ${at} data-t="${esc(it.t)}" data-in="sheet" aria-label="Remove ${esc(it.t)}" style="color:var(--accent);font-weight:800;white-space:nowrap;min-height:40px;text-decoration:none">&#10003; Added</button>`:`<button class="btn sm" data-action="myxtog" ${at} data-t="${esc(it.t)}" data-in="sheet" aria-label="Add ${esc(it.t)}">+ Add</button>`}</div>`; };
-  const q=(P.q||'').trim().toLowerCase(), sug=myXSuggest(group,ctx);
+  const row=it=>{ const on=sel.includes(it.t); return `<div class="row" style="flex-wrap:nowrap;gap:10px;padding:11px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b style="display:block;font-size:var(--text-md)">${esc(it.t)}</b><span class="small muted">${esc(it.d)}</span></span>${on?`<button class="linkbtn" data-action="myxtog" ${at} data-t="${esc(it.t)}" ${P.page?'':'data-in="sheet"'} aria-label="Remove ${esc(it.t)}" style="color:var(--accent);font-weight:800;white-space:nowrap;min-height:40px;text-decoration:none">&#10003; Added</button>`:`<button class="btn sm" data-action="myxtog" ${at} data-t="${esc(it.t)}" ${P.page?'':'data-in="sheet"'} aria-label="Add ${esc(it.t)}">+ Add</button>`}</div>`; };
+  const q=(P.q||'').trim().toLowerCase(), sug0=myXSuggest(group,ctx), sug=[...sel.map(t=>L.find(x=>x.t===t)).filter(Boolean),...sug0].filter((x,i,a)=>a.findIndex(y=>y.t===x.t)===i);
   return q?(()=>{ const R=L.filter(x=>(x.t+' '+x.d).toLowerCase().includes(q)); return R.length?`<section class="card" style="padding:4px 16px">${R.map(row).join('')}</section>`:'<p class="small muted">No matches.</p>'; })()
     :`${sug.length?`<div><div class="eyebrow" style="margin:2px 0 6px">Suggested for this workout</div><section class="card" style="padding:4px 16px">${sug.map(row).join('')}</section></div>`:''}
-      ${groups.map(g=>{ const G=L.filter(x=>x.g===g), op=P.open.has(g); return `<section class="card" style="padding:4px 16px"><button class="my-grp" data-action="myxgrp" ${at} data-v="${esc(g)}" aria-expanded="${op}"><b>${esc(g)}</b><span class="small muted">${G.length}</span><span class="my-grp-car" aria-hidden="true">${op?'&#9650;':'&#9660;'}</span></button>${op?G.map(row).join(''):''}</section>`; }).join('')}`;
+      ${groups.map(g=>{ const G=L.filter(x=>x.g===g), op=P.open.has(g); return `<section class="card" style="padding:4px 16px"><button class="my-grp" data-action="myxgrp" ${P.page?'data-page="1"':''} ${at} data-v="${esc(g)}" aria-expanded="${op}"><b>${esc(g)}</b><span class="small muted">${G.length}</span><span class="my-grp-car" aria-hidden="true">${op?'&#9650;':'&#9660;'}</span></button>${op?G.map(row).join(''):''}</section>`; }).join('')}`;
 }
 function myModeSeg(group,E){ const m=E[group+'Mode']||'auto';
   return `<div class="seg wide">${[['auto','Matched'],['own','Pick my own'],['skip','Skip']].map(([k,l])=>`<button data-action="mymode" data-g="${group}" data-v="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>`; }
@@ -8361,7 +8368,7 @@ function myAction(act,b){
   switch(act){
     case 'mynew': ui.myToPlan=!!(b&&b.dataset.plan); ui.myEdit={id:null,name:'',warm:true,items:[]}; myBuilder(); return true;
     case 'myplanadd': if(!ownPlanOn()) return true; state.ownKeys=(state.ownKeys||[]).filter(k=>k!=='my_'+b.dataset.v).concat('my_'+b.dataset.v); save(); closeModal(); render(); toast('Added to your plan'); return true;
-    case 'myplanrm': if(!ownPlanOn()) return true; state.ownKeys=(state.ownKeys||[]).filter(k=>k!==b.dataset.k); save(); closeModal(); render(); toast('Moved to My workouts'); return true;
+    case 'myplanrm': if(!ownPlanOn()) return true; state.ownKeys=(state.ownKeys||[]).filter(k=>k!==b.dataset.k); save(); closeModal(); render(); toast('Moved to Saved workouts'); return true;
     case 'howuse': howUseSheet(b.dataset.v); return true;
     case 'ownweeks': state.settings.ownWeeks=+b.dataset.v||0; save(); render(); return true;
     case 'howusego': howUseGo(b.dataset.v); return true;
@@ -8413,7 +8420,7 @@ function myAction(act,b){
     case 'myxpick': if(b.dataset.ctx==='build') myReadName(); ui.myX=null; myXPicker(b.dataset.g,b.dataset.ctx); return true;
     case 'myxtog': { const sel=myXSel(b.dataset.g,b.dataset.ctx), t=b.dataset.t, i=sel.indexOf(t); if(i>=0) sel.splice(i,1); else sel.push(t);
       if(b.dataset.in==='sheet'){ ui.myXKeep=true; myXPicker(b.dataset.g,b.dataset.ctx); } else { save(); render(); } return true; }
-    case 'myxgrp': { const P=ui.myX; if(P){ const g=b.dataset.v; P.open.has(g)?P.open.delete(g):P.open.add(g); ui.myXKeep=true; myXPicker(b.dataset.g,b.dataset.ctx); } return true; }
+    case 'myxgrp': { const P=ui.myX; if(P){ const g=b.dataset.v; P.open.has(g)?P.open.delete(g):P.open.add(g); if(b.dataset.page){ render(); return true; } ui.myXKeep=true; myXPicker(b.dataset.g,b.dataset.ctx); } return true; }
     case 'myxdone': ui.myX=null; if(b.dataset.ctx==='build') myBuilder(); else { closeModal(); save(); render(); } return true;
     case 'mystart': { if(b&&b.dataset.quick) ui.myEdit={id:null,name:'',warm:true,items:[]}; const E=ui.myEdit; myReadName(); if(!E) return true; state.myw=myW().slice();
       const w={id:'e'+myNewId(), name:E.name||'New workout', temp:true, warm:E.warmMode!=='skip', ...myModesOf(E), items:E.items.map(x=>({ex:x.ex,sets:x.sets,lo:x.lo,hi:x.hi}))};
@@ -8421,10 +8428,10 @@ function myAction(act,b){
       state.myw.push(w); ui.myEdit=null; closeModal(); const go=()=>{ const key='my_'+w.id; startWorkout(key); state.draft.step={ph:'warm'}; state.draft.warmStart=Date.now(); myStartStep(key); ui.tab='workout'; save(); render(); window.scrollTo(0,0); };
       if(state.draft){ confirmBox('Switch workouts?',`You have ${esc(tplOf(state.draft.key).name)} in progress. Starting this one discards it.`,'Discard and start',()=>{ state.draft=null; fClearTimer(); go(); }); return true; }
       go(); return true; }
-    case 'mywarmgo': { const d=state.draft, w=d&&myOf(d.key); if(!w) return true; w.warmMode='own'; w.warmPick=(d.myWarmSel||[]).slice(); d.step={ph:'warm'}; d.warmStart=Date.now(); d.guide=null; save(); render(); window.scrollTo(0,0); return true; }
+    case 'mywarmgo': { const d=state.draft, w=d&&myOf(d.key); if(!w) return true; w.warmMode='own'; w.warmPick=(d.myWarmSel||[]).slice(); delete d._x; ui.myX=null; d.step={ph:'warm'}; d.warmStart=Date.now(); d.guide=null; save(); render(); window.scrollTo(0,0); return true; }
     case 'mywarmskip': { const d=state.draft, w=d&&myOf(d.key); if(!w) return true; w.warmMode='skip'; d.step={ph:'cool'}; save(); render(); window.scrollTo(0,0); return true; }
     case 'mydone': { const d=state.draft; if(!d) return true; d.myDone=true; d.guide=null; save(); render(); window.scrollTo(0,0); return true; }
-    case 'mycoolgo': { const d=state.draft, w=d&&myOf(d.key); if(!w) return true; w.coolMode='own'; w.coolPick=(d.myCoolSel||[]).slice(); d.myCoolSet=true; d.guide=null; save(); render(); window.scrollTo(0,0); return true; }
+    case 'mycoolgo': { const d=state.draft, w=d&&myOf(d.key); if(!w) return true; w.coolMode='own'; w.coolPick=(d.myCoolSel||[]).slice(); delete d._x; ui.myX=null; d.myCoolSet=true; d.guide=null; save(); render(); window.scrollTo(0,0); return true; }
     case 'mycoolskip': { const d=state.draft, w=d&&myOf(d.key); if(!w) return true; w.coolMode='skip'; d.myCoolSet=true; save(); finishWorkout(); return true; }
     case 'myoneset': { const d=state.draft, pk=b.dataset.pk, arr=d&&d.sets[pk]; if(!arr) return true; const last=arr[arr.length-1]||{w:''}; arr.push({w:last.w,r:'',done:false}); updateDraftSetCount(pk); d.step={ph:'ex',pk}; save(); render(); window.scrollTo(0,0); return true; }
     case 'myaddsyes': { const l=logs.find(x=>x.id===ui.myAddsLog), w=myW().find(x=>x.id===b.dataset.v); if(!l||!w) return true; const have=new Set(w.items.map(x=>x.ex));
