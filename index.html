@@ -8106,7 +8106,7 @@ function myTodayBlock(){
     <button class="day" data-action="mynew"><span class="grow"><span class="t">+ Create a workout</span></span><span class="small muted" aria-hidden="true">›</span></button></div>`;
 }
 // My workouts on Plan (owner decision Dec 16): a fold-open card sorted by body part; ••• offers Start, Edit, Put it in your plan.
-const MY_UP=['chest','back','shoulders','biceps','triceps','forearms','lats','traps'], MY_LO=['quads','hamstrings','glutes','calves','inner','adductors','abductors'], MY_CO=['core','abs','obliques'];
+const MY_UP=['chest','back','shoulders','biceps','triceps','forearms','lats','traps','upper_back','front_delts','side_delts','rear_delts'], MY_LO=['quads','hamstrings','glutes','calves','inner','adductors','abductors'], MY_CO=['core','abs','obliques'];
 function myRegion(w){ let u=0,l=0,c=0; w.items.forEach(it=>{ const p=(EXM[it.ex]&&EXM[it.ex].p)||[]; if(p.some(x=>MY_UP.includes(x))) u++; if(p.some(x=>MY_LO.includes(x))) l++; if(p.some(x=>MY_CO.includes(x))) c++; });
   const n=w.items.length; if(!n) return 'Other'; if(u/n>=.35&&l/n>=.35) return 'Full body'; const m=Math.max(u,l,c); return !m?'Other':m===c&&c>u&&c>l?'Core':m===u?'Upper body':'Lower body'; }
 function mySwaps(){ return state.planSwap&&typeof state.planSwap==='object'?state.planSwap:{}; }
@@ -8276,11 +8276,32 @@ function myCoolScreen(d,w,X){
 }
 function myXSel(group,ctx){ if(ctx==='run'){ const d=state.draft; if(!d) return []; const k=group==='warm'?'myWarmSel':'myCoolSel'; return d[k]||(d[k]=[]); }
   const E=ui.myEdit; if(!E) return []; const k=group==='warm'?'warmPick':'coolPick'; return E[k]||(E[k]=[]); }
+// Pick your own warm-up or stretches (owner decision Dec 17): same look as Add exercises — search, Suggested for this workout, groups closed until tapped.
+function myXIds(ctx){ if(ctx==='run'){ try{ return state.draft?dSlots().map(x=>x.id):[]; }catch(e){ return []; } } return ((ui.myEdit&&ui.myEdit.items)||[]).map(x=>x.ex); }
+function myXSuggest(group,ctx){ const L=myLibOf(group), ids=myXIds(ctx), P=new Set(ids.flatMap(id=>(EXM[id]&&EXM[id].p)||[]));
+  if(group==='cool'){ const out=[]; STRETCH_BY_MUSCLE.forEach(([m,t])=>{ if(P.has(m)&&!out.includes(t)) out.push(t); }); return (out.length?out:L.slice(0,4).map(x=>x.t)).slice(0,5).map(t=>L.find(x=>x.t===t)).filter(Boolean); }
+  const r=ids.length?myRegion({items:ids.map(ex=>({ex}))}):'Full body', of=g=>L.filter(x=>x.g===g);
+  const pick=r==='Upper body'?of('Upper body').slice(0,3):r==='Lower body'?of('Lower body').slice(0,3):[...of('Lower body').slice(0,2),...of('Upper body').slice(0,1)];
+  return [...of('Cardio').slice(0,1),...pick]; }
+function myXMins(t,group){ const it=myLibOf(group).find(x=>x.t===t), m=it&&/(\d+)\s*min/.exec(it.d); return m?+m[1]:1; }
 function myXPicker(group,ctx){
-  const sel=myXSel(group,ctx), L=myLibOf(group), groups=[...new Set(L.map(x=>x.g))];
-  modal(`<div><div class="eyebrow">${group==='warm'?'Warm-up':'Cool-down'}</div><h2>${group==='warm'?'Add warm-up moves':'Add stretches'}</h2></div>
-    ${groups.map(g=>`<h3 style="margin:10px 0 0">${esc(g)}</h3><div class="stack" style="gap:6px">${L.filter(x=>x.g===g).map(it=>myCheckRow(it,sel.includes(it.t),'myxtog',`data-g="${group}" data-ctx="${ctx}" data-t="${esc(it.t)}" data-in="sheet"`)).join('')}</div>`).join('')}
-    <button class="btn primary block" data-action="myxdone" data-ctx="${ctx}">Done${sel.length?` · ${sel.length} picked`:''}</button>`);
+  const P=ui.myX&&ui.myX.group===group&&ui.myX.ctx===ctx?ui.myX:(ui.myX={group,ctx,q:'',open:new Set()});
+  const sel=myXSel(group,ctx), L=myLibOf(group), groups=[...new Set(L.map(x=>x.g))], at=`data-g="${group}" data-ctx="${ctx}"`;
+  const body=myXPickerBody(group,ctx), n=sel.length, mins=group==='warm'?sel.reduce((a,t)=>a+myXMins(t,group),0):0;
+  const sh0=$('#modal .sheet'), keep=sh0&&ui.myXKeep?sh0.scrollTop:0; ui.myXKeep=false;
+  modal(`<div><div class="eyebrow">${group==='warm'?'Warm-up':'Cool-down'}</div><h2>${group==='warm'?'Pick your warm-up':'Pick your stretches'}</h2></div>
+    <input class="search" id="myxq" type="search" placeholder="${group==='warm'?'Search warm-up moves':'Search stretches'}" aria-label="Search" value="${esc(P.q||'')}">
+    <div id="myxres" class="stack" style="gap:10px">${body}</div>
+    <button class="btn primary block" data-action="myxdone" data-ctx="${ctx}" style="position:sticky;bottom:0">${n?`Done · ${n} picked${mins?` · ~${mins} min`:''}`:'Done'}</button>`);
+  const sh=$('#modal .sheet'); if(sh&&keep) sh.scrollTop=keep;
+  const qi=$('#myxq'); if(qi){ qi.addEventListener('input',()=>{ P.q=qi.value; const r=$('#myxres'); if(!r) return; const tmp=document.createElement('div'); ui.myXOnlyBody=true; tmp.innerHTML=myXPickerBody(group,ctx); ui.myXOnlyBody=false; r.innerHTML=tmp.innerHTML; }); }
+}
+function myXPickerBody(group,ctx){ const P=ui.myX, sel=myXSel(group,ctx), L=myLibOf(group), groups=[...new Set(L.map(x=>x.g))], at=`data-g="${group}" data-ctx="${ctx}"`;
+  const row=it=>{ const on=sel.includes(it.t); return `<div class="row" style="flex-wrap:nowrap;gap:10px;padding:11px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b style="display:block;font-size:var(--text-md)">${esc(it.t)}</b><span class="small muted">${esc(it.d)}</span></span>${on?`<button class="linkbtn" data-action="myxtog" ${at} data-t="${esc(it.t)}" data-in="sheet" aria-label="Remove ${esc(it.t)}" style="color:var(--accent);font-weight:800;white-space:nowrap;min-height:40px;text-decoration:none">&#10003; Added</button>`:`<button class="btn sm" data-action="myxtog" ${at} data-t="${esc(it.t)}" data-in="sheet" aria-label="Add ${esc(it.t)}">+ Add</button>`}</div>`; };
+  const q=(P.q||'').trim().toLowerCase(), sug=myXSuggest(group,ctx);
+  return q?(()=>{ const R=L.filter(x=>(x.t+' '+x.d).toLowerCase().includes(q)); return R.length?`<section class="card" style="padding:4px 16px">${R.map(row).join('')}</section>`:'<p class="small muted">No matches.</p>'; })()
+    :`${sug.length?`<div><div class="eyebrow" style="margin:2px 0 6px">Suggested for this workout</div><section class="card" style="padding:4px 16px">${sug.map(row).join('')}</section></div>`:''}
+      ${groups.map(g=>{ const G=L.filter(x=>x.g===g), op=P.open.has(g); return `<section class="card" style="padding:4px 16px"><button class="my-grp" data-action="myxgrp" ${at} data-v="${esc(g)}" aria-expanded="${op}"><b>${esc(g)}</b><span class="small muted">${G.length}</span><span class="my-grp-car" aria-hidden="true">${op?'&#9650;':'&#9660;'}</span></button>${op?G.map(row).join(''):''}</section>`; }).join('')}`;
 }
 function myModeSeg(group,E){ const m=E[group+'Mode']||'auto';
   return `<div class="seg wide">${[['auto','Matched'],['own','Pick my own'],['skip','Skip']].map(([k,l])=>`<button data-action="mymode" data-g="${group}" data-v="${k}" aria-pressed="${m===k}">${l}</button>`).join('')}</div>`; }
@@ -8341,10 +8362,11 @@ function myAction(act,b){
     case 'mynoempty': ui.myEmptyLog=null; ui.myAddsLog=null; closeModal(); render(); return true;
     case 'mymode': myReadName(); if(E){ E[b.dataset.g+'Mode']=b.dataset.v; if(b.dataset.v==='own'&&!(E[b.dataset.g+'Pick']||[]).length){ myXPicker(b.dataset.g,'build'); return true; } } myBuilder(); return true;
     case 'mypickrm': if(E){ (E[b.dataset.g+'Pick']||[]).splice(+b.dataset.i,1); } myBuilder(); return true;
-    case 'myxpick': if(b.dataset.ctx==='build') myReadName(); myXPicker(b.dataset.g,b.dataset.ctx); return true;
+    case 'myxpick': if(b.dataset.ctx==='build') myReadName(); ui.myX=null; myXPicker(b.dataset.g,b.dataset.ctx); return true;
     case 'myxtog': { const sel=myXSel(b.dataset.g,b.dataset.ctx), t=b.dataset.t, i=sel.indexOf(t); if(i>=0) sel.splice(i,1); else sel.push(t);
-      if(b.dataset.in==='sheet'){ const sh=$('#modal .sheet'), y=sh?sh.scrollTop:0; myXPicker(b.dataset.g,b.dataset.ctx); const s2=$('#modal .sheet'); if(s2) s2.scrollTop=y; } else { save(); render(); } return true; }
-    case 'myxdone': if(b.dataset.ctx==='build') myBuilder(); else { closeModal(); save(); render(); } return true;
+      if(b.dataset.in==='sheet'){ ui.myXKeep=true; myXPicker(b.dataset.g,b.dataset.ctx); } else { save(); render(); } return true; }
+    case 'myxgrp': { const P=ui.myX; if(P){ const g=b.dataset.v; P.open.has(g)?P.open.delete(g):P.open.add(g); ui.myXKeep=true; myXPicker(b.dataset.g,b.dataset.ctx); } return true; }
+    case 'myxdone': ui.myX=null; if(b.dataset.ctx==='build') myBuilder(); else { closeModal(); save(); render(); } return true;
     case 'mystart': { myReadName(); if(!E) return true; state.myw=myW().slice();
       const w={id:'e'+myNewId(), name:E.name||'New workout', temp:true, warm:E.warmMode!=='skip', ...myModesOf(E), items:E.items.map(x=>({ex:x.ex,sets:x.sets,lo:x.lo,hi:x.hi}))};
       if(!w.items.length&&w.warmMode==='auto') delete w.warmMode;
@@ -12915,7 +12937,7 @@ document.addEventListener('click', async e=>{
       ui.tab=next;render();window.scrollTo(0,0);break;
     }
     case 'weighback': if(ui.weighFrom==='settings'){settingsBack();break;}ui.tab='today';render();window.scrollTo(0,0);break;
-    case 'mynew': case 'myedit': case 'mypick': case 'myadd': case 'myback': case 'myitem': case 'mymove': case 'mywarm': case 'mystep': case 'myremove': case 'mysave': case 'mydelete': case 'myempty': case 'mysaveempty': case 'mynoempty': case 'mypart': case 'mypeq': case 'mymore': case 'myswap': case 'myswapk': case 'myswapfor': case 'myswapgo': case 'myswapback': case 'mymode': case 'mypickrm': case 'myxpick': case 'myxtog': case 'myxdone': case 'mystart': case 'mywarmgo': case 'mywarmskip': case 'mydone': case 'mycoolgo': case 'mycoolskip': case 'myoneset': case 'myaddsyes': myAction(a,b); break;
+    case 'mynew': case 'myedit': case 'mypick': case 'myadd': case 'myback': case 'myitem': case 'mymove': case 'mywarm': case 'mystep': case 'myremove': case 'mysave': case 'mydelete': case 'myempty': case 'mysaveempty': case 'mynoempty': case 'mypart': case 'mypeq': case 'mymore': case 'myswap': case 'myswapk': case 'myswapfor': case 'myswapgo': case 'myswapback': case 'mymode': case 'mypickrm': case 'myxpick': case 'myxtog': case 'myxgrp': case 'myxdone': case 'mystart': case 'mywarmgo': case 'mywarmskip': case 'mydone': case 'mycoolgo': case 'mycoolskip': case 'myoneset': case 'myaddsyes': myAction(a,b); break;
     case 'open': { const key=b.dataset.key;
       if(!coachMode && state.draft && state.draft.key===key){ resumePartial(); USAGE.capture('workout_resumed'); ui.tab='workout'; render(); window.scrollTo(0,0); break; }
       ui.preview=key; ui.tab='preview'; render(); window.scrollTo(0,0); break;
