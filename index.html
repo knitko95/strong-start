@@ -8116,10 +8116,11 @@ function myPlanCard(){
   if(!SETUP_PRACTICE||coachMode) return ''; const L=myW().filter(w=>!w.temp&&!w.gone), open=!!(ui.open&&ui.open.mywk);
   const it=w=>{ const sw=mySwapOf(w.id); return `<div class="row" style="flex-wrap:nowrap;gap:10px;padding:12px 0;border-top:1px solid var(--line)"><span style="flex:1;min-width:0"><b style="font-size:var(--text-lg);display:block">${esc(w.name)}</b><span class="small muted">${sw.length?`In your plan for ${esc(sw.map(k=>tplDefaultName(k)).join(', '))} · `:''}${myFocus(w)}${myMins(w)?` · ~${myMins(w)} min`:''}</span></span><button class="btn sm" data-action="open" data-key="my_${w.id}">Start</button><button class="btn sm ghost" data-action="mymore" data-v="${w.id}" aria-label="More for ${esc(w.name)}" style="min-width:40px;padding:0 8px">&#8226;&#8226;&#8226;</button></div>`; };
   const G={}; L.forEach(w=>{ const r=myRegion(w); (G[r]=G[r]||[]).push(w); });
-  const head=L.length?`<div class="coach-whead" data-action="sectoggle" data-v="mywk" style="padding:4px 0"><div class="coach-wlabel" style="flex:1"><h3 style="margin:0">My workouts</h3><span class="tiny muted">${L.length} saved</span></div><button class="coach-chev" data-action="sectoggle" data-v="mywk" aria-expanded="${open}" aria-label="${open?'Hide':'Show'} my workouts"><span class="prof-chev" aria-hidden="true"></span></button></div>`:'<h3 style="margin:0">My workouts</h3>';
-  return `<section class="card stack my-workouts">${head}
-    ${open?['Upper body','Lower body','Full body','Core','Other'].filter(k=>G[k]).map(k=>`<div><div class="eyebrow" style="margin:6px 0 2px">${k} · ${G[k].length}</div>${G[k].map(it).join('')}</div>`).join(''):''}
-    <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="mynew">+ Create a workout</button></section>`;
+  const create='<button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="mynew">+ Create a workout</button>';
+  if(!L.length) return `<section class="card stack my-workouts"><h3 style="margin:0">My workouts</h3>${create}</section>`;
+  return `<section class="card plan-sec my-workouts" style="padding:0;overflow:hidden">
+    <button class="sec-head" data-action="sectoggle" data-v="mywk" aria-expanded="${open}"><span style="flex:1;min-width:0;text-align:left"><b class="sec-t">My workouts</b><br><span class="tiny muted">${L.length} saved</span></span><span class="prof-chev" aria-hidden="true"></span></button>
+    <div class="stack sec-body">${open?['Upper body','Lower body','Full body','Core','Other'].filter(k=>G[k]).map(k=>`<div><div class="eyebrow" style="margin:6px 0 2px">${k} · ${G[k].length}</div>${G[k].map(it).join('')}</div>`).join(''):''}${create}</div></section>`;
 }
 function myMoreSheet(id){ const w=myW().find(x=>x.id===id); if(!w) return; const sw=mySwapOf(id);
   modal(`<div><div class="eyebrow">My workouts</div><h2>${esc(w.name)}</h2></div><div class="stack" style="gap:8px">
