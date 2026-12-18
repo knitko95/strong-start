@@ -886,6 +886,25 @@ nav.tabs .ticon{position:relative;display:inline-flex}
   textarea,#invlink{font-size:16px!important}
 }
 /* Coach messages share the existing profile, button and color tokens. */
+.cbub{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;width:58px;height:58px;border-radius:50%;border:3px solid var(--surface);background:var(--accent);color:var(--on-accent,#fff);display:grid;place-items:center;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer}
+.cbub-l{font:800 24px/1 var(--body)}.cbub.open{background:var(--ink,#1d2a22)}.cbub-x{font:700 30px/1 var(--body);color:#fff}
+.cbub-n{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#c0392b;color:#fff;font:800 12px/18px var(--body);text-align:center;border:2px solid var(--surface)}
+body.has-cbub #app{padding-bottom:calc(200px + var(--safe-bottom))}
+.cdim{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:58}
+.cdash{position:fixed;left:12px;right:12px;bottom:calc(152px + env(safe-area-inset-bottom));max-height:calc(100dvh - 230px);overflow:auto;overscroll-behavior:contain;z-index:59;background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:0 14px 36px rgba(0,0,0,.28);padding:16px;display:flex;flex-direction:column;gap:12px;max-width:560px;margin:0 auto}
+.cdash.coachside{bottom:calc(90px + env(safe-area-inset-bottom));max-height:calc(100dvh - 170px)}
+.cd-new{background:var(--sunk);border-radius:14px;padding:12px;gap:8px}
+.cd-sec{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.cd-acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cd-act{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px;min-height:80px;justify-content:flex-start;border-radius:14px;white-space:normal}.cd-act-ic{color:var(--accent);margin-bottom:4px}
+.cd-note{display:flex;flex-direction:column;gap:4px;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 0 0;color:inherit;font:inherit;width:100%;cursor:pointer}
+.cd-sec>.row+.cd-note{border-top:0;padding-top:0}
+.cd-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cd-fold{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:none;padding:0;font:inherit;color:inherit;min-height:44px;cursor:pointer}.cd-chev{color:var(--accent)}
+.cd-avs{display:flex}.cd-avs .cm-avatar{width:36px;height:36px;border:2px solid var(--surface)}.cd-avs .cm-avatar+.cm-avatar{margin-left:-10px}
+.cd-msgrow{display:flex;gap:12px;align-items:center;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:10px 0 0;color:inherit;font:inherit;width:100%;cursor:pointer}.cd-msgrow .cm-avatar{width:40px;height:40px}
+.cd-ellip{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cdash .painchip.on,.cd-recap .painchip.on{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}
 .cm-avatar{flex:none;width:48px;height:48px}.cm-name{font-family:var(--body);font-size:var(--text-xl);font-weight:700;font-style:normal;line-height:1.4;letter-spacing:0}.cm-card{position:relative;gap:12px;padding:14px 16px}.cm-identity{display:flex;align-items:center;gap:12px;padding-right:28px}.cm-today .cm-name{display:block}.cm-card .chip{letter-spacing:normal;text-transform:none}.cm-preview{font-size:var(--text-md);line-height:1.4;margin:10px 0 12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.cm-dismiss{position:absolute;right:4px;top:4px;border:0;background:none;color:var(--muted);font-size:var(--title-md);min-width:44px;min-height:44px}.cm-card .grow{min-width:0;flex:1}.cm-card>.btn{flex:none}.cm-person{width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:var(--surface);padding:14px 16px;display:flex;align-items:center;gap:12px}.cm-person:last-child{border-bottom:0}.cm-person .grow{min-width:0;flex:1}.cm-person .tiny{white-space:nowrap}.cm-snippet{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;margin-top:4px;font-size:var(--text-sm)}.cm-status{margin-top:6px}.coach-messaging-open{overflow:hidden}.coach-messaging-open>nav.tabs{display:none!important}.cm-scroll-lock{overflow:hidden;overscroll-behavior:none}.coach-thread-scrim{position:fixed;inset:0;height:auto;overflow:hidden}.sheet.coach-thread-sheet{position:absolute;top:var(--cm-sheet-top,64px);bottom:auto;height:var(--cm-sheet-height,calc(100dvh - 64px));max-height:var(--cm-sheet-height,calc(100dvh - 64px));background:var(--bg);padding:0;gap:0;overflow:hidden}.cm-keyboard-open .cm-composer{padding-bottom:10px}.cm-head{padding:12px 16px;border-bottom:1px solid var(--line);background:var(--surface);flex:none}.cm-head .grow{flex:1;min-width:0}.cm-head .btn{flex:none}.cm-conversation{flex:1;min-height:0;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}.cm-date{text-align:center;font-size:var(--text-xs);color:var(--muted)}.cm-bubble{max-width:88%;padding:12px 14px;border:1px solid var(--line);background:var(--surface);border-radius:16px 16px 16px 4px;font-size:var(--text-base);line-height:1.4;flex:none}.cm-bubble.mine{align-self:flex-end;background:var(--accent-soft);border:0;border-radius:16px 16px 4px 16px}.cm-bubble p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere}.cm-bubble .tiny{display:block;margin-top:6px}.cm-marker{align-self:center;text-align:center;font-size:var(--text-xs);color:var(--muted);padding:4px 12px;border-radius:999px;background:var(--sunk)}.cm-quick{margin-bottom:8px}.cm-hide{display:block;margin-top:6px;color:var(--accent)}.cm-bubble .cm-edit{display:inline;margin:0;padding:0;min-height:0;font-weight:600}.cm-bubble.plan-note{border-left:3px solid var(--accent)}.cm-composer{padding:10px 16px max(14px,var(--safe-bottom));background:var(--surface);border-top:1px solid var(--line);flex:none}.cm-tools{display:flex;align-items:center;min-height:28px;margin-bottom:6px}.cm-tag-toggle{font:inherit;font-size:var(--text-sm);color:var(--muted);border:0;background:none;padding:4px 0}.cm-tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.cm-tags .btn{min-height:44px;font-size:var(--text-md)}.cm-tags [aria-pressed=true]{background:var(--accent-soft);color:var(--accent)}.cm-compose-row{display:flex;align-items:flex-end;gap:8px}.cm-compose-row textarea{min-height:44px;height:44px;max-height:120px;resize:none;overflow-y:auto;font-family:var(--body);font-size:var(--text-lg);line-height:22px;padding:10px 14px;border-radius:22px}.cm-compose-row .btn{flex:none;min-height:44px}.cm-done{display:flex;justify-content:center;margin-top:8px}.cm-done .btn{font-size:var(--text-md);min-height:44px}.cm-workout-ref{margin-top:6px}.cm-history-tools{flex:none}
 
 .cm-messages{display:flex;flex-direction:column;gap:12px;flex:none}.cm-new-host{display:flex;justify-content:center;padding:8px 16px;background:var(--surface);flex:none}.cm-new-host:empty{display:none}.cm-receipt{text-align:right}
@@ -6312,7 +6331,7 @@ function renderApp(){
   document.body.classList.toggle('in-focus', !inSetup && ((ui.tab==='workout' && !!state.draft) || ui.tab==='preview'));
   if(inSetup){ $('#tabs').innerHTML=''; $('#app').innerHTML=renderSetup(); renderTimer(); return; }
   if(!state.block && state.setup){ $('#tabs').innerHTML=''; $('#app').innerHTML=renderToday(); renderTimer(); return; }
-  const nUnread=fbUnreadTotal();
+  const nUnread=fbUnreadTotal()-(cdOn()&&CM.summary&&CM.summary.coach?CM.summary.coach.unread||0:0)+coachRequestCount();
   settingsShortcut.hidden=false;
   settingsShortcut.setAttribute('aria-label',nUnread?`Profile & settings, ${nUnread} unread`:'Profile & settings');
   if(['settings','equip','people','inbox'].includes(ui.tab)||(ui.tab==='weigh'&&ui.weighFrom==='settings'))settingsShortcut.setAttribute('aria-current','page');else settingsShortcut.removeAttribute('aria-current');
@@ -6325,7 +6344,7 @@ function renderApp(){
   if(document.getElementById('gclock')&&['run','gap'].includes(state.draft?.guide?.mode)){if(!gInt)gInt=setInterval(gTick,250);}else{clearInterval(gInt);gInt=null;}
 }
 function coachBanner(){ const adm=ui.coachless&&ui.coachless[coachMode.uid]; return `<section class="card coachbar" role="status"><div><b>${adm?'Admin view · ':''}Viewing ${esc(coachMode.name)}’s app</b><div class="tiny">${adm?`${esc(coachMode.name)} is coaching themselves. `:''}<span data-coach-plan-status>${esc(coachPlanStatus(coachMode))}</span></div></div>
-  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn sm primary" data-action="coachexit">Back to my app</button><button class="btn sm" data-action="ciopen">Check-in</button>${NEW_FLOW&&ui.personAns&&ui.personAns.uid===coachMode.uid&&ui.personAns.a?'<button class="btn sm" data-action="personans">Setup answers</button>':''}</div></section>`; }
+  <div class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn sm primary" data-action="coachexit">Back to my app</button><button class="btn sm" data-action="ciopen">Check-in</button>${NEW_FLOW?'<button class="btn sm" data-action="cdcoachnotes">Notes</button>':''}${NEW_FLOW&&ui.personAns&&ui.personAns.uid===coachMode.uid&&ui.personAns.a?'<button class="btn sm" data-action="personans">Setup answers</button>':''}</div></section>`; }
 // Coach edit mode (owner design Nov 19): one Edit plan button, a pinned bar with Undo/Redo and Done, Done sends.
 // Undo, redo and discard restore exactly the same editor fields, including absent ones.
 // These copies stay in the preview. Never send a full member state as an update.
@@ -7573,6 +7592,10 @@ function setupAction(act, b){
     case 'sufinish': {
       state.tips=state.tips||{}; if(a.quickSetup){ state.tips.firstWorkout=true; state.settings.movesAsked=true; if(state.block?.bal) delete state.block.bal.fresh; }
       USAGE.capture('setup_completed');
+      if(SETUP_PRACTICE&&!IS_PRODUCTION&&a.coach&&a.coach.sent){ const first=(a.coach.name||'Coach').split(' ')[0], now=new Date().toISOString();
+        state.pcoach={name:a.coach.name||'Coach',unread:1,preview:`Welcome! I’m looking over your answers now. Tap my bubble anytime.`,
+          notes:[{id:'p0',title:'Welcome',body:`Notes here are shared between you and ${first}. Either of you can add or edit one. Pin the important ones.`,pinned:true,created_by:'coach',created_at:now,updated_by:'coach',updated_at:now}]}; }
+      else if(SETUP_PRACTICE) delete state.pcoach;
       if(NEW_FLOW&&a.coach&&a.coach.sent&&AUTH.user&&sb){ sb.rpc('request_coach',{p_code:a.coach.code,p_answers:setupSnapshot(a),p_name:(a.name||'').trim()||null}).then(()=>{},()=>{}); }
       if(NEW_FLOW){ state.settings.ownPlan=a.path==='own'; state.settings.setupPath=a.path||'quick'; if(a.path==='own'){ state.ownKeys=state.ownKeys||[]; state.tips.firstWorkout=false; } }
       state.setup=null; state.onboarded=true; save(); ui.tab='today'; render(); window.scrollTo(0,0);
@@ -7939,7 +7962,7 @@ function workoutMenuPage(title,context,body,backPk='',returnAction='',backAction
 }
 function fMoreSheet(pk,returnAction=''){
   const d=state.draft; if(!d) return; const st=d.step||{};
-  const icons={flast:'M12 8v4l3 2M3 12a9 9 0 1 0 3-6M3 3v6h6',xswap:'M4 7h14m-3-3 3 3-3 3M20 17H6m3-3-3 3 3 3',adjust:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6',fskipex:'m5 5 11 7-11 7V5Zm14 0v14',gmute:'M4 9h4l4-4v14l-4-4H4V9Zm12-2a7 7 0 0 1 0 10m2-13a11 11 0 0 1 0 16',fpause:'M8 5v14m8-14v14',fexit:'M5 5h14v14H5z',funpair:'M4 6h6v12H4zM14 6h6v12h-6z',msgopen:'M4 4h16v13H9l-5 4V4Z'};
+  const icons={caskex:'M4 5h16v11H9l-5 4z',flast:'M12 8v4l3 2M3 12a9 9 0 1 0 3-6M3 3v6h6',xswap:'M4 7h14m-3-3 3 3-3 3M20 17H6m3-3-3 3 3 3',adjust:'M4 7h5m4 0h7M4 17h9m4 0h3M9 4v6m4 4v6',fskipex:'m5 5 11 7-11 7V5Zm14 0v14',gmute:'M4 9h4l4-4v14l-4-4H4V9Zm12-2a7 7 0 0 1 0 10m2-13a11 11 0 0 1 0 16',fpause:'M8 5v14m8-14v14',fexit:'M5 5h14v14H5z',funpair:'M4 6h6v12H4zM14 6h6v12h-6z',msgopen:'M4 4h16v13H9l-5 4V4Z'};
   const icon=act=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${icons[act]||'M5 12h14m-6-6 6 6-6 6'}"/></svg>`;
   const opt=(act,title,sub,extra='')=>`<button class="opt2 menu-row ${act==='fexit'?'menu-end':''}" data-action="fmoredo" data-do="${act}" ${act===returnAction?'data-modal-initial':''} ${extra}>${icon(act)}<b>${title}</b>${['flast','adjust','xswap'].includes(act)?'<span class="menu-value" aria-hidden="true">›</span>':''}<span class="workout-sr">${sub}</span></button>`;
   const sound=`<button type="button" class="opt2 menu-row menu-sound-switch" data-action="gmute" role="switch" aria-checked="${state.settings.sound!==false}">${icon('gmute')}<b>Timer sound</b><span class="ps-track" aria-hidden="true"><i></i></span></button>`;
@@ -7966,6 +7989,7 @@ function fMoreSheet(pk,returnAction=''){
       h+=opt('adjust',ex.mode==='T'?'Adjust sets, time & rest':'Adjust sets, reps & rest','Edit the targets for this exercise.',`data-pk="${esc(pk)}"`);
       if(s.cfg.ssLen>1) h+=opt('funpair','Remove superset','Do these moves one at a time for this workout.',`data-pk="${esc(pk)}"`);
       h+=opt('fskipex','Skip this exercise','It won’t count against your progress.',`data-pk="${esc(pk)}"`);
+      if(NEW_FLOW&&(cdPractice()||(AUTH.user&&!AUTH.coach&&CM.summary&&CM.summary.coach&&!CM.summary.coach.removed_at))) h+=opt('caskex',`Ask ${esc(cdCoach().title)} about this`,'Your coach sees which exercise you mean.',`data-pk="${esc(pk)}"`);
     }
 
   }
@@ -11026,7 +11050,7 @@ function renderToday(){
     <div class="row"><button class="btn sm" data-action="rdopen">Choose activities</button><button class="btn sm ghost" data-action="rdnone">Just rest</button></div></section>`;
   reminders+=hsCard();
   // Notices sit right under the progress rings so nobody misses them (owner decision Dec 14 2026).
-  const notices=(NEW_FLOW?pendingCard():'')+coachUpdateCard()+cmCoachCard(true)+gapNotice()+(reminders?`<section class="stack today-reminders" aria-label="Reminders">${reminders}</section>`:'');
+  const notices=(NEW_FLOW?pendingCard()+coachTodayCards():'')+coachUpdateCard()+cmCoachCard(true)+gapNotice()+(reminders?`<section class="stack today-reminders" aria-label="Reminders">${reminders}</section>`:'');
   h=h.slice(0,ringEnd)+notices+h.slice(ringEnd);
   return h;
 }
@@ -12142,6 +12166,7 @@ function finishWorkout(){
       <div class="tiny muted">Active time includes rest between sets and leaves out paused time.</div>
       ${l.status==='partial'?'<div class="small muted">Resume the remaining sets from Today. This does not count as a completed workout.</div>':''}
       <div class="anote small"><span role="status" data-workout-save-status>${esc(saveStatus()[2])}</span>${AUTH.user&&!AUTH.coach&&!coachMode?'<span>Your coach can see this workout after it syncs.</span>':''}</div></section>
+    ${cdRecapCard(l)}
     ${recordRecap(l,review)}
     ${bwRecap(bwNotes)}
     ${aFoot('<button type="button" class="btn primary fbig" data-action="closemodal">Done</button>')}
@@ -12154,6 +12179,7 @@ function finishWorkout(){
 // database permissions remain the authorization boundary.
 function coachActionAllowed(a,b){
   if(['coachnotereview','coachnotekeep','coachnoteuse','coachnotedrop'].includes(a))return true;
+  if(NEW_FLOW&&a.startsWith('cd')&&!a.startsWith('cdr')) return true;
   if(a==='tab') return b.dataset.tab==='settings'||TABS.some(([k])=>k===b.dataset.tab);
   if(a==='sectoggle') return (b.dataset.v||'').startsWith('plan-');
   if(['ltopen','ltkind','ltlen','ltwhy','ltgo','ltend','rdopen','rdnone','rdkind','rdday','rdsave','rdtoggle','rdikind','rdiday'].includes(a)) return true;
@@ -12189,6 +12215,7 @@ function render(){
   if(!coachMode&&state&&state.block&&state.block.bal&&state.block.bal.fresh&&!state.setup) setTimeout(()=>{ if(!$('#modal .sheet')) balReadyCheck(); },700);
   if(coachMode&&$('#modal .coach-sched')) coachSchedSheet();
   photoAskCheck();
+  try{ cdSync(); }catch(e){}
   window.StrongStartPoseDemos?.hydratePreviews(document.querySelector('#app'),APP_ENV);
   USAGE.screen();
   if(USAGE_CONFIG.enabled && usageContext().eligible &&
@@ -12204,6 +12231,248 @@ document.addEventListener('toggle',e=>{
   ui.todayPrepOpen=ui.todayPrepOpen||{};ui.todayPrepOpen[el.dataset.prepKey]=el.open;
 },true);
 
+
+/* ---------------- Coaching dashboard (owner decisions Dec 18 2026, test app only via NEW_FLOW) ----------------
+   Members with a coach get a round bubble with the coach's first letter on every screen except workouts.
+   Tapping it opens the dashboard over the app: New from Coach X (clears once opened), Check-in, Ask Coach X,
+   and Coaching notes shared with the coach (shared_notes RPC; pinned notes show, the rest fold away).
+   Coaches see the same notes from a member's app (coach bar › Notes). */
+const CD={notes:null,member:null,err:'',busy:false,loading:false};
+const CD_HURT_WHERE=['Neck','Shoulder','Elbow','Wrist','Upper back','Lower back','Hip','Knee','Ankle','Other'];
+const CD_HURT_HOW=['A little','Hurts to train','Hurts all the time'];
+const CD_IC={msg:'M4 5h16v11H9l-5 4z',hurt:'M12 21s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.5-7 10-7 10z',cal:'M4 6h16v14H4zM4 10h16M8 3v5M16 3v5',plus:'M12 5v14M5 12h14',pin:'M9 3h6l-1 6 4 4H6l4-4zM12 13v8'};
+const cdIcon=(k,s=22)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" aria-hidden="true" style="display:block;flex:none"><path d="${CD_IC[k]}" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>`;
+// Practice page: after adding a coach code in setup, the dashboard works with a pretend coach and local notes.
+function cdPractice(){ return SETUP_PRACTICE&&!IS_PRODUCTION&&state.pcoach&&state.pcoach.name?state.pcoach:null; }
+function cdSum(){ const P=cdPractice(); return P?{id:null,name:P.name,unread:P.unread||0,preview:P.preview||''}:(CM.summary&&CM.summary.coach); }
+function cdOn(){ if(NEW_FLOW&&cdPractice()) return !(state.setup&&!state.setup.paused); const c=CM.summary&&CM.summary.coach; return NEW_FLOW && !!AUTH.user && !AUTH.coach && !coachMode && AUTH.access==='ok' && !!c && !c.removed_at && !(state.setup&&!state.setup.paused); }
+function cdCoach(){ const c=cdSum()||{}; const name=c.name||'Your coach', first=name.split(' ')[0]; return {name,first,id:c.id,title:/^your coach$/i.test(name)?'Your coach':'Coach '+first}; }
+function cdMe(){ return cdPractice()?'me':AUTH.user&&AUTH.user.id; }
+function cdMine(n){ return n&&n.updated_by===cdMe(); }
+function cdNewNotes(){ if(!Array.isArray(CD.notes)||CD.member!==cdMe()) return []; const seen=(state.tips&&state.tips.noteSeen)||{};
+  return CD.notes.filter(n=>!cdMine(n)&&seen[n.id]!==n.updated_at); }
+function cdNewCount(){ const c=cdSum(); return (c&&c.unread||0)+(state.coach&&state.coach.open?1:0)+cdNewNotes().length; }
+async function cdLoadNotes(member){ if(cdPractice()&&!member){ CD.notes=JSON.parse(JSON.stringify(cdPractice().notes||[])); CD.member='me'; CD.err=''; cdSync(); return; }
+  if(!sb||!AUTH.user) return; const mid=member||AUTH.user.id; CD.loading=true;
+  try{ const {data,error}=await sb.rpc('shared_notes',{p_action:'list',p_member:member||null}); if(error) throw error; CD.notes=data||[]; CD.member=mid; CD.err=''; }
+  catch(e){ if(CD.member!==mid) CD.notes=null; CD.err='Couldn’t load notes. Check your connection and try again.'; }
+  CD.loading=false; cdSync(); }
+// Weekly check-in is due on Sunday; it counts as sent when one went out since Monday.
+function cdWeekStart(){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return d; }
+function cdCheckinSent(){ const t=state.tips&&state.tips.checkinAt; return t&&new Date(t)>=cdWeekStart(); }
+function cdSync(){
+  const on=cdOn()&&!['workout','preview'].includes(ui.tab);
+  let bub=document.getElementById('cbub');
+  if(!on&&!(ui.cd&&ui.cd.coach)){ bub?.remove(); cdPanelRemove(); if(!cdOn()) ui.cd=null; return; }
+  if(on&&CD.notes==null&&!CD.loading&&!CD.err&&!(ui.cd&&ui.cd.coach)) cdLoadNotes();
+  bub=document.getElementById('cbub');
+  if(on){ const C=cdCoach(), n=ui.cd?0:cdNewCount();
+    if(!bub){ document.body.insertAdjacentHTML('beforeend','<button id="cbub" class="cbub" data-action="cdtoggle"></button>'); bub=document.getElementById('cbub'); }
+    bub.classList.toggle('open',!!ui.cd);
+    bub.setAttribute('aria-label',ui.cd?'Close coaching':`${C.title}${n?`, ${n} new`:''}`);
+    bub.innerHTML=ui.cd?'<span class="cbub-x" aria-hidden="true">×</span>':`<span class="cbub-l" aria-hidden="true">${esc((C.first[0]||'C').toUpperCase())}</span>${n?`<span class="cbub-n" aria-hidden="true">${n>9?'9+':n}</span>`:''}`;
+    document.body.classList.add('has-cbub');
+  } else { bub?.remove(); document.body.classList.remove('has-cbub'); }
+  if(ui.cd) cdPanelDraw(); else cdPanelRemove();
+}
+function cdPanelRemove(){ document.getElementById('cdash')?.remove(); document.getElementById('cdim')?.remove(); }
+function cdOpen(view='home',extra={}){ ui.cd={view,...extra}; if(!ui.cd.coach&&(CD.notes==null||CD.member!==cdMe())) cdLoadNotes(); cdSync(); const p=document.getElementById('cdash'); if(p) p.scrollTop=0; }
+function cdClose(){ ui.cd=null; cdSync(); }
+function cdPanelDraw(){
+  let p=document.getElementById('cdash');
+  if(!p){ document.body.insertAdjacentHTML('beforeend','<div id="cdim" class="cdim" data-action="cdclose"></div><section id="cdash" class="cdash" role="dialog" aria-modal="true" aria-label="Coaching"></section>'); p=document.getElementById('cdash'); }
+  p.classList.toggle('coachside',!!ui.cd.coach);
+  const keep=p.scrollTop, focus=document.activeElement&&p.contains(document.activeElement)?document.activeElement.id:'';
+  p.innerHTML=cdView();
+  if(ui.cd.keepScroll){ p.scrollTop=keep; ui.cd.keepScroll=false; }
+  if(focus){ const el=document.getElementById(focus); if(el) el.focus(); }
+}
+function cdSec(t,inner,extra=''){ return `<section class="cd-sec"><div class="row between" style="gap:8px;flex-wrap:nowrap"><b>${t}</b>${extra}</div>${inner}</section>`; }
+function cdView(){ const v=ui.cd.view;
+  if(v==='notes') return cdNotesList(); if(v==='note') return cdNoteRead(); if(v==='edit') return cdNoteEdit();
+  if(v==='hurt') return cdHurt(); if(v==='checkin') return cdCheckin();
+  const C=cdCoach(), c=cdSum(), upd=state.coach&&state.coach.open, nn=cdNewNotes(), count=cdNewCount();
+  const row=(txt,btn,first)=>`<div class="row cd-item" style="gap:10px;flex-wrap:nowrap;align-items:center${first?'':';border-top:1px solid var(--line);padding-top:8px'}"><span class="small" style="flex:1;min-width:0">${txt}</span>${btn}</div>`;
+  const items=[];
+  if(c.unread) items.push(row(`<b>Message:</b> “${esc(String(c.preview||'').slice(0,120))}”`,'<button class="btn sm primary" data-action="cdreply">Reply</button>',!items.length));
+  if(upd) items.push(row(`<b>Your plan changed.</b> See what ${esc(C.first)} updated.`,'<button class="btn sm" data-action="cdplan">See it</button>',!items.length));
+  nn.slice(0,5).forEach(n=>items.push(row(`<b>${n.created_at===n.updated_at?'New note':'Note updated'}:</b> ${esc(n.title)}`,`<button class="btn sm" data-action="cdnote" data-id="${esc(n.id)}">Read</button>`,!items.length)));
+  const top=count?`<section class="cd-new stack"><div class="row between"><b>New from ${esc(C.title)}</b><span class="chip acc">${count}</span></div>${items.join('')}</section>`
+    :`<section class="cd-new row" style="gap:10px;flex-wrap:nowrap;align-items:center"><span class="small muted" style="flex:1">You’re all caught up.</span><button class="btn sm" data-action="cdmsg">Messages</button></section>`;
+  const sent=cdCheckinSent();
+  const checkin=cdSec('Check-in',`<div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center"><span class="small" style="flex:1">${sent?`Sent this week. Next one is due <b>Sunday</b>.`:`Due <b>Sunday</b>. Weight, sleep, energy and how training felt.`}</span><button class="btn sm${sent?' ghost':''}" data-action="cdcheckin">${sent?'Send another':'Start'}</button></div>`);
+  const act=(k,a,t,s)=>`<button class="btn cd-act" data-action="${a}"><span class="cd-act-ic">${cdIcon(k)}</span><b class="small">${t}</b><span class="tiny muted">${s}</span></button>`;
+  const ask=cdSec(`Ask ${esc(C.title)}`,`<div class="cd-acts">${act('msg','cdmsg','Message','Ask anything')}${act('hurt','cdhurt','Something hurts',`${esc(C.first)} can adjust it`)}${act('cal','cddays','Change my days','Move or skip a day')}${act('plus','cdwork','Ask for a workout','For a day or a goal')}</div>`);
+  return `<div class="row" style="gap:12px;flex-wrap:nowrap;align-items:center">${cmAvatar(C.name,C.id)}<b style="flex:1;font-size:var(--text-lg)">${esc(C.title)}</b></div>${top}${checkin}${ask}${cdNotesFold()}`;
+}
+function cdWho(n){ if(!n) return ''; const me=n.created_by===cdMe(); return me?'You':(ui.cd&&ui.cd.coach?(coachMode&&coachMode.name||n.by_name||'Client'):(n.by_name?'Coach '+n.by_name.split(' ')[0]:cdCoach().title)); }
+function cdNoteRow(n,full=false){ return `<button class="cd-note" data-action="cdnote" data-id="${esc(n.id)}"><span class="row" style="gap:6px;flex-wrap:nowrap;align-items:center">${n.pinned?`<span style="color:var(--accent)">${cdIcon('pin',16)}</span>`:''}<b class="small" style="flex:1;min-width:0">${esc(n.title)}</b><span class="tiny muted">${esc(shortDate(n.updated_at))}</span></span>${n.body?`<span class="small cd-clamp">${esc(n.body)}</span>`:''}<span><span class="chip">${esc(cdWho(n))}</span></span></button>`; }
+function cdNotesFold(){
+  if(CD.notes==null) return cdSec('Coaching notes',`<p class="small muted" style="margin:0">${CD.err?esc(CD.err):'Loading notes…'}</p>`,CD.err?'<button class="btn sm" data-action="cdnotesreload">Retry</button>':'');
+  const all=CD.notes, pinned=all.filter(n=>n.pinned), rest=all.length-pinned.length, open=ui.cd.notesOpen;
+  const add='<button class="linkbtn plan-textbtn small" data-action="cdnoteadd">+ Add a note</button>';
+  if(!all.length) return cdSec('Coaching notes',`<p class="small muted" style="margin:0">No notes yet. Notes are shared between you and ${esc(cdCoach().title)}, separate from messages.</p><div>${add}</div>`);
+  if(!pinned.length&&!open) return `<section class="cd-sec"><button class="cd-fold" data-action="cdnotesfold" aria-expanded="false"><b>Coaching notes</b><span class="row" style="gap:8px;align-items:center"><span class="tiny muted">${all.length} note${all.length===1?'':'s'}</span><span class="cd-chev" aria-hidden="true">▾</span></span></button></section>`;
+  const shown=open?all:pinned;
+  return cdSec('Coaching notes',shown.map(n=>cdNoteRow(n)).join('')+`<div class="row between" style="border-top:1px solid var(--line);padding-top:10px">${rest&&!open?`<button class="linkbtn plan-textbtn small" data-action="cdnotesfold" aria-expanded="false">Show ${rest} more note${rest===1?'':'s'} ▾</button>`:open?`<button class="linkbtn plan-textbtn small" data-action="cdnotesall">See all notes</button>`:'<span></span>'}${add}</div>`,`<span class="tiny muted">${all.length} note${all.length===1?'':'s'}</span>`);
+}
+function cdBack(label='‹ Coaching',act='cdhome'){ return ui.cd.coach&&act==='cdhome'?'<button class="btn sm" data-action="cdclose">Close</button>':`<button class="btn sm" data-action="${act}">${label}</button>`; }
+function cdNotesList(){ const f=ui.cd.filter||'all', all=CD.notes||[], me=cdMe();
+  const list=f==='pinned'?all.filter(n=>n.pinned):f==='them'?all.filter(n=>n.created_by!==me):f==='me'?all.filter(n=>n.created_by===me):all;
+  const other=ui.cd.coach?`From ${esc((coachMode&&coachMode.name||'client').split(' ')[0])}`:`From ${esc(cdCoach().first)}`;
+  const chip=(k,l)=>`<button class="painchip ${f===k?'on':''}" aria-pressed="${f===k}" data-action="cdnotesfilter" data-v="${k}">${l}</button>`;
+  return `<div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center">${cdBack()}<b style="flex:1">Coaching notes</b><button class="btn sm primary" data-action="cdnoteadd">+ Note</button></div>
+    <p class="tiny muted" style="margin:0">Shared between ${ui.cd.coach?`you and ${esc(coachMode&&coachMode.name||'your client')}`:`you and ${esc(cdCoach().title)}`}. Either of you can add or edit a note. Pinned notes stay on top.</p>
+    ${CD.err?`<p class="small" role="alert" style="margin:0">${esc(CD.err)}</p>`:''}
+    <div class="chips">${chip('all','All')}${chip('pinned','Pinned')}${chip('them',other)}${chip('me','From me')}</div>
+    ${CD.notes==null?'<p class="small muted">Loading notes…</p>':list.length?list.map(n=>cdNoteRow(n)).join(''):'<p class="small muted" style="margin:0">No notes here yet.</p>'}`; }
+function cdNoteRead(){ const n=(CD.notes||[]).find(x=>x.id===ui.cd.id); if(!n) return cdNotesList();
+  const edited=n.updated_at!==n.created_at?`Edited by ${n.updated_by===cdMe()?'you':esc(n.edited_name||'them')} · ${esc(shortDate(n.updated_at))}`:'';
+  return `<div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center">${cdBack('‹ Notes','cdnotesall')}<span style="flex:1"></span><button class="btn sm" data-action="cdnotepin" data-id="${esc(n.id)}">${n.pinned?'Unpin':'Pin'}</button><button class="btn sm" data-action="cdnoteedit" data-id="${esc(n.id)}">Edit</button></div>
+    <div class="row" style="gap:6px;align-items:center">${n.pinned?`<span style="color:var(--accent)">${cdIcon('pin',16)}</span>`:''}<span class="tiny muted">${n.pinned?'Pinned · ':''}${esc(cdWho(n))} · ${esc(shortDate(n.created_at))}</span></div>
+    <h2 style="margin:0">${esc(n.title)}</h2><p style="margin:0;white-space:pre-wrap">${esc(n.body)}</p>
+    ${ui.cd.coach?'':`<div><button class="btn sm" data-action="cdnoteask" data-id="${esc(n.id)}">Ask about this</button></div>`}${edited?`<p class="tiny muted" style="margin:0">${edited}</p>`:''}`; }
+function cdNoteEdit(){ const n=ui.cd.id?(CD.notes||[]).find(x=>x.id===ui.cd.id):null, d=ui.cd.draft||(ui.cd.draft={title:n?n.title:'',body:n?n.body:'',pinned:n?n.pinned:false});
+  const other=ui.cd.coach?esc(coachMode&&coachMode.name||'Your client'):esc(cdCoach().title);
+  return `<div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center"><button class="btn sm" data-action="${n?'cdnote':'cdnotesall'}" ${n?`data-id="${esc(n.id)}"`:''}>Cancel</button><b style="flex:1;text-align:center">${n?'Edit note':'New note'}</b><button class="btn sm primary" data-action="cdnotesave" ${CD.busy?'disabled':''}>${CD.busy?'Saving…':'Save'}</button></div>
+    <label class="field2" for="cd-nt"><span class="flabel">Title</span><input class="in" id="cd-nt" maxlength="120" value="${esc(d.title)}" placeholder="e.g. Left shoulder"></label>
+    <label class="field2" for="cd-nb"><span class="flabel">Note</span><textarea class="in" id="cd-nb" rows="6" maxlength="5000" style="font:inherit">${esc(d.body)}</textarea></label>
+    <label class="row" style="gap:10px;align-items:center;flex-wrap:nowrap"><input type="checkbox" id="cd-np" ${d.pinned?'checked':''}><span class="small">Pin to the top</span></label>
+    ${ui.cd.err?`<p class="small" role="alert" style="margin:0;color:var(--warn,#b3261e)">${esc(ui.cd.err)}</p>`:''}
+    <p class="tiny muted" style="margin:0">${other} can see and edit this note. Saving doesn’t send a message.</p>
+    ${n?`<button class="linkbtn" style="align-self:flex-start;color:var(--warn,#b3261e)" data-action="cdnotedel" data-id="${esc(n.id)}">Delete note</button>`:''}`; }
+function cdChips(key,list,sel){ return `<div class="chips">${list.map(x=>`<button class="painchip ${sel===x?'on':''}" aria-pressed="${sel===x}" data-action="cdpick" data-k="${key}" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`; }
+function cdRecentExercises(){ const l=logs.find(x=>x.status!=='partial'&&Array.isArray(x.entries)&&x.entries.length)||logs[0]; return l&&Array.isArray(l.entries)?[...new Set(l.entries.map(e=>e.name).filter(Boolean))].slice(0,4):[]; }
+function cdHurt(){ const f=ui.cd.f||(ui.cd.f={}), C=cdCoach(), ex=cdRecentExercises();
+  return `<div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center">${cdBack()}<b style="flex:1">Something hurts</b></div>
+    <p class="small muted" style="margin:0">${esc(C.title)} gets this with your message. If it’s sharp or getting worse, stop and check with a doctor.</p>
+    <b class="small">Where?</b>${cdChips('where',CD_HURT_WHERE,f.where)}
+    <b class="small">How bad?</b>${cdChips('how',CD_HURT_HOW,f.how)}
+    ${ex.length?`<b class="small">During which exercise? <span class="tiny muted">(optional)</span></b>${cdChips('ex',ex,f.ex)}`:''}
+    <textarea class="in" id="cd-hn" rows="2" maxlength="1500" style="font:inherit" placeholder="Anything else? (optional)">${esc(f.note||'')}</textarea>
+    ${ui.cd.err?`<p class="small" role="alert" style="margin:0;color:var(--warn,#b3261e)">${esc(ui.cd.err)}</p>`:''}
+    <button class="btn primary block" data-action="cdhurtsend" ${CD.busy||!f.where||!f.how?'disabled':''}>${CD.busy?'Sending…':`Send to ${esc(C.title)}`}</button>`; }
+function cdCheckin(){ const f=ui.cd.f||(ui.cd.f={}), C=cdCoach(), u=state.settings.units||'lb';
+  return `<div class="row" style="gap:10px;flex-wrap:nowrap;align-items:center">${cdBack()}<b style="flex:1">Weekly check-in</b></div>
+    <p class="small muted" style="margin:0">Goes to ${esc(C.title)} as a message. Skip anything you’d rather not share.</p>
+    <label class="field2" for="cd-cw"><span class="flabel">Weight this week <span class="tiny muted">(${u}, optional)</span></span><input class="in" id="cd-cw" inputmode="decimal" maxlength="6" value="${esc(f.weight||'')}"></label>
+    <b class="small">Sleep</b>${cdChips('sleep',['Poor','Okay','Good'],f.sleep)}
+    <b class="small">Energy</b>${cdChips('energy',['Low','Okay','High'],f.energy)}
+    <b class="small">Training felt</b>${cdChips('train',['Too easy','Just right','Too hard'],f.train)}
+    <textarea class="in" id="cd-cn" rows="2" maxlength="1500" style="font:inherit" placeholder="Anything else this week? (optional)">${esc(f.note||'')}</textarea>
+    ${ui.cd.err?`<p class="small" role="alert" style="margin:0;color:var(--warn,#b3261e)">${esc(ui.cd.err)}</p>`:''}
+    <button class="btn primary block" data-action="cdcheckinsend" ${CD.busy?'disabled':''}>${CD.busy?'Sending…':`Send to ${esc(C.title)}`}</button>`; }
+async function cdSendMessage(message,tag=null,workout=null){
+  if(cdPractice()){ toast('Practice page: nothing is sent to a real coach'); return; }
+  await cmRpc('send',AUTH.user.id,{message,tag,client_id:crypto.randomUUID(),workout}); cmRefresh(); }
+function cdKeep(){ if(!ui.cd) return; const f=ui.cd.f; const g=id=>{ const el=document.getElementById(id); return el?el.value:null; };
+  const hn=g('cd-hn'), cn=g('cd-cn'), cw=g('cd-cw'); if(f){ if(hn!=null) f.note=hn; if(cn!=null) f.note=cn; if(cw!=null) f.weight=cw; }
+  const d=ui.cd.draft; if(d){ const t=g('cd-nt'), bd=g('cd-nb'), p=document.getElementById('cd-np'); if(t!=null) d.title=t; if(bd!=null) d.body=bd; if(p) d.pinned=p.checked; } }
+function cdChat(){ if(cdPractice()){ const P=cdPractice(); P.unread=0; save(); cdClose(); toast('Practice page: messages need a signed-in account'); return; } cdClose(); cmOpen(); }
+function cdPrefill(text,tag='question'){ if(cdPractice()) return; const mid=AUTH.user.id, cur=CM.drafts[mid];
+  if(!cur||!cur.text){ CM.drafts[mid]={text,tag,tagsOpen:false,clientId:null,workout:cur&&cur.workout||null}; } }
+async function cdAction(a,b){
+  if(!a.startsWith('cd')&&a!=='caskex') return false;
+  if(a==='cdtoggle'){ ui.cd?cdClose():cdOpen(); return true; }
+  if(a==='cdclose'){ cdKeep(); cdClose(); return true; }
+  if(!ui.cd&&a!=='cdcoachnotes'&&a!=='caskex') return false;
+  cdKeep(); if(ui.cd) ui.cd.err='';
+  const mem=ui.cd&&ui.cd.coach?coachMode&&coachMode.uid:null;
+  switch(a){
+    case 'cdhome': ui.cd={view:'home'}; cdSync(); return true;
+    case 'cdreply': case 'cdmsg': cdChat(); return true;
+    case 'cdplan': state.coach={...(state.coach||{}),open:false}; save(); cdClose(); ui.tab='plan'; render(); scrollTo(0,0); return true;
+    case 'cddays': cdPrefill('I’d like to change my days this week: '); cdChat(); return true;
+    case 'cdwork': cdPrefill('Could you make me a workout for '); cdChat(); return true;
+    case 'cdhurt': cdOpen('hurt'); return true;
+    case 'cdcheckin': cdOpen('checkin'); return true;
+    case 'cdpick': { const f=ui.cd.f||(ui.cd.f={}); f[b.dataset.k]=f[b.dataset.k]===b.dataset.v?null:b.dataset.v; ui.cd.keepScroll=true; cdSync(); return true; }
+    case 'cdnotesfold': ui.cd.notesOpen=!ui.cd.notesOpen; ui.cd.keepScroll=true; cdSync(); return true;
+    case 'cdnotesall': ui.cd={...ui.cd,view:'notes',id:null,draft:null}; cdSync(); return true;
+    case 'cdnotesfilter': ui.cd.filter=b.dataset.v; ui.cd.keepScroll=true; cdSync(); return true;
+    case 'cdnotesreload': cdLoadNotes(mem); return true;
+    case 'cdnote': { const n=(CD.notes||[]).find(x=>x.id===b.dataset.id); if(!n) return true;
+      if(!ui.cd.coach){ state.tips=state.tips||{}; state.tips.noteSeen={...(state.tips.noteSeen||{}),[n.id]:n.updated_at}; save(); }
+      ui.cd={...ui.cd,view:'note',id:n.id,draft:null}; cdSync(); document.getElementById('cdash')?.scrollTo(0,0); return true; }
+    case 'cdnoteadd': ui.cd={...ui.cd,view:'edit',id:null,draft:null}; cdSync(); setTimeout(()=>document.getElementById('cd-nt')?.focus(),50); return true;
+    case 'cdnoteedit': ui.cd={...ui.cd,view:'edit',id:b.dataset.id,draft:null}; cdSync(); return true;
+    case 'cdnoteask': { const n=(CD.notes||[]).find(x=>x.id===b.dataset.id); cdPrefill(`About our note “${n?n.title:''}”: `); cdChat(); return true; }
+    case 'cdnotepin': case 'cdnotesave': case 'cdnotedel': {
+      if(CD.busy) return true; const id=b.dataset.id||ui.cd.id, d=ui.cd.draft;
+      let body, action;
+      if(a==='cdnotepin'){ const n=(CD.notes||[]).find(x=>x.id===id); if(!n) return true; action='pin'; body={id,pinned:!n.pinned}; }
+      else if(a==='cdnotedel'){ if(!confirm('Delete this note for both of you?')) return true; action='delete'; body={id}; }
+      else { const t=(d.title||'').trim(); if(!t){ ui.cd.err='Add a title.'; cdSync(); return true; } action=id?'edit':'add'; body={id:id||undefined,title:t,body:d.body||'',pinned:!!d.pinned}; }
+      CD.busy=true; cdSync();
+      try{ let data; if(cdPractice()&&!mem){ const P=cdPractice(), L=P.notes=P.notes||[], now=new Date().toISOString();
+          if(action==='add'){ data={ok:true,id:'p'+Date.now().toString(36)}; L.unshift({id:data.id,title:body.title,body:body.body,pinned:body.pinned,created_by:'me',created_at:now,updated_by:'me',updated_at:now}); }
+          else { const x=L.find(z=>z.id===id); if(action==='delete') P.notes=L.filter(z=>z.id!==id); else if(x){ if(action==='pin') x.pinned=body.pinned; else Object.assign(x,{title:body.title,body:body.body,pinned:body.pinned,updated_by:'me',updated_at:now}); } }
+          L.sort((a,b)=>(b.pinned-a.pinned)||String(b.updated_at).localeCompare(a.updated_at)); save(); }
+        else { const r=await sb.rpc('shared_notes',{p_action:action,p_member:mem,p_body:body}); if(r.error) throw r.error; data=r.data; }
+        CD.busy=false; await cdLoadNotes(mem);
+        if(!ui.cd) return true;
+        if(action==='delete'){ ui.cd={...ui.cd,view:'notes',id:null,draft:null}; toast('Note deleted'); }
+        else if(action==='add'){ ui.cd={...ui.cd,view:'note',id:data&&data.id,draft:null}; if(!ui.cd.coach&&data&&data.id){ const n=(CD.notes||[]).find(x=>x.id===data.id); if(n){ state.tips=state.tips||{}; state.tips.noteSeen={...(state.tips.noteSeen||{}),[n.id]:n.updated_at}; save(); } } toast('Note saved'); }
+        else if(action==='edit'){ ui.cd={...ui.cd,view:'note',id,draft:null}; const n=(CD.notes||[]).find(x=>x.id===id); if(n&&!ui.cd.coach){ state.tips=state.tips||{}; state.tips.noteSeen={...(state.tips.noteSeen||{}),[n.id]:n.updated_at}; save(); } toast('Note saved'); }
+        cdSync(); }
+      catch(e){ CD.busy=false; if(ui.cd){ ui.cd.err='Couldn’t save. Check your connection and try again.'; cdSync(); } }
+      return true; }
+    case 'cdhurtsend': case 'cdcheckinsend': {
+      if(CD.busy) return true; const f=ui.cd.f||{}, C=cdCoach(); let msg, tag=null, workout=null;
+      if(a==='cdhurtsend'){ if(!f.where||!f.how) return true;
+        msg=['Something hurts',`Where: ${f.where}`,`How bad: ${f.how}`,f.ex?`During: ${f.ex}`:'',(f.note||'').trim()].filter(Boolean).join('\n'); tag='hurt';
+        if(f.ex){ const l=logs.find(x=>Array.isArray(x.entries)&&x.entries.some(e=>e.name===f.ex)); if(l) workout={name:l.name,status:'finished'}; } }
+      else { const w=String(f.weight||'').trim(); if(w&&!/^\d{2,3}(\.\d)?$/.test(w)){ ui.cd.err='Enter your weight as a number, or leave it blank.'; cdSync(); return true; }
+        msg=['Weekly check-in',w?`Weight: ${w} ${state.settings.units||'lb'}`:'',f.sleep?`Sleep: ${f.sleep}`:'',f.energy?`Energy: ${f.energy}`:'',f.train?`Training felt: ${f.train}`:'',(f.note||'').trim()].filter(Boolean).join('\n');
+        if(msg==='Weekly check-in'){ ui.cd.err='Answer at least one question.'; cdSync(); return true; } }
+      CD.busy=true; cdSync();
+      try{ await cdSendMessage(msg,tag,workout); CD.busy=false;
+        if(a==='cdcheckinsend'){ state.tips=state.tips||{}; state.tips.checkinAt=new Date().toISOString(); save(); }
+        ui.cd={view:'home'}; cdSync(); toast(`Sent to ${C.title}`); }
+      catch(e){ CD.busy=false; if(ui.cd){ ui.cd.err='Couldn’t send. Check your connection and try again.'; cdSync(); } }
+      return true; }
+    case 'cdcoachnotes': if(!coachMode) return true; ui.cd={view:'notes',coach:true}; CD.notes=null; cdLoadNotes(coachMode.uid); cdSync(); return true;
+    case 'caskex': { const d=state.draft, s=d&&dSlots().find(x=>x.pk===b.dataset.pk), ex=s&&EX[s.id]; if(!ex) return true;
+      const done=((d.sets&&d.sets[s.pk])||[]).filter(x=>x.done).length, nm=d.light?lightTitle(d):tplOf(d.key).name;
+      if(cdPractice()){ closeModal(); toast('Practice page: messages need a signed-in account'); return true; }
+      CM.drafts[AUTH.user.id]={text:`About ${ex.n}${done?` (after set ${done})`:''}: `,tag:'question',tagsOpen:false,clientId:null,workout:{name:`${nm} · ${ex.n}`.slice(0,150),status:'in progress'}};
+      closeModal(); cmOpen(); return true; }
+  }
+  return false;
+}
+// After a finished workout (owner decision Dec 18): one tap to tell the coach how it went.
+function cdRecapCard(l){ if(!NEW_FLOW||coachMode||l.status==='partial') return ''; if(!cdPractice()&&(!AUTH.user||AUTH.coach||!CM.summary||!CM.summary.coach||CM.summary.coach.removed_at)) return '';
+  const C=cdCoach(); ui.cdRecap={log:l.id,feel:null,note:''};
+  return `<section class="card stack cd-recap" style="gap:12px"><div class="row" style="gap:12px;flex-wrap:nowrap;align-items:center">${cmAvatar(C.name,C.id)}<b style="flex:1;font-size:var(--text-lg)">Tell ${esc(C.title)} how it went</b></div>
+    <div class="chips" id="cdr-feel">${[['too_easy','Too easy'],['right','Just right'],['too_hard','Really tough'],['hurt','Something hurt']].map(([k,t])=>`<button class="painchip" aria-pressed="false" data-action="cdrfeel" data-v="${k}">${t}</button>`).join('')}</div>
+    <label class="field2" for="cdr-note"><span class="flabel">Note <span class="tiny muted">(optional)</span></span><textarea class="in" id="cdr-note" rows="2" maxlength="1500" style="font:inherit"></textarea></label>
+    <p class="tiny muted" style="margin:0">${esc(C.first)} sees this with your workout.</p>
+    <button class="btn primary block" data-action="cdrsend">Send to ${esc(C.title)}</button></section>`; }
+async function cdRecapAction(a,b){
+  const R=ui.cdRecap; if(!R) return false;
+  if(a==='cdrfeel'){ R.feel=R.feel===b.dataset.v?null:b.dataset.v; document.querySelectorAll('#cdr-feel .painchip').forEach(x=>{ const on=x.dataset.v===R.feel; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on); }); return true; }
+  if(a==='cdrsend'){ const note=(($('#cdr-note')||{}).value||'').trim(); if(!R.feel&&!note){ toast('Pick how it felt or add a note.'); return true; }
+    const l=logs.find(x=>x.id===R.log), label={too_easy:'Too easy',right:'Just right',too_hard:'Really tough',hurt:'Something hurt'}[R.feel]||'';
+    const tag=R.feel==='right'?null:R.feel, msg=[label,note].filter(Boolean).join(note&&label?'. ':'');
+    b.disabled=true; b.textContent='Sending…';
+    try{ await cdSendMessage(msg,tag,l?{name:l.name,status:'finished'}:null); const card=b.closest('.cd-recap'); if(card) card.innerHTML=`<p class="small" style="margin:0"><b>Sent.</b> ${esc(cdCoach().first)} will see it with this workout.</p>`; ui.cdRecap=null; }
+    catch(e){ b.disabled=false; b.textContent=`Send to ${cdCoach().title}`; toast('Couldn’t send. Check your connection and try again.'); }
+    return true; }
+  return false;
+}
+// Coach's Today (owner decision Dec 18): new coaching requests and new messages, like the member popups.
+function coachTodayCards(){ if(!NEW_FLOW||!AUTH.coach||coachMode) return '';
+  if(ui.creq===undefined&&!ui.creqLoading){ ui.creqLoading=true; Promise.resolve(loadCoachRequests()).finally(()=>{ ui.creqLoading=false; if(ui.tab==='today') render(); }); }
+  const R=(ui.creq&&ui.creq.list)||[], msgs=(CM.summary&&CM.summary.inbox||[]).filter(p=>p.unread>0);
+  let h='';
+  if(R.length){ const names=R.slice(0,2).map(r=>r.name||'Someone'); const more=R.length-names.length;
+    h+=`<section class="card stack cd-coachcard" style="gap:10px"><div class="row" style="gap:12px;flex-wrap:nowrap;align-items:center"><span class="cd-avs">${R.slice(0,2).map(r=>photoAv(r.name||'?',r.user_id,'cm-avatar')).join('')}</span><span style="flex:1;min-width:0"><b style="display:block">${R.length} new coaching request${R.length===1?'':'s'}</b><span class="small muted">${esc(names.join(' and '))}${more>0?` and ${more} more`:''} added your code</span></span></div><button class="btn primary block" data-action="cdrequests">Review request${R.length===1?'':'s'}</button></section>`; }
+  if(msgs.length){ const total=msgs.reduce((n,p)=>n+p.unread,0);
+    h+=`<section class="card stack" style="gap:10px"><div class="row between"><b>New messages</b><span class="chip acc">${total}</span></div>${msgs.slice(0,4).map(p=>`<button class="cd-msgrow" data-action="cmopen" data-id="${esc(p.member_id)}" data-n="${esc(p.name)}">${cmAvatar(p.name,p.member_id)}<span style="flex:1;min-width:0"><b style="display:block">${esc(p.name)}</b><span class="small muted cd-ellip">${esc(p.preview||'')}</span></span><span class="tiny muted">${esc(fbAgo(p.last_at))}</span></button>`).join('')}<button class="btn block" data-action="settingsmessages">Open messages</button></section>`; }
+  return h; }
+document.addEventListener('input',e=>{ if(e.target.closest&&e.target.closest('#cdash')) cdKeep(); });
+document.addEventListener('change',e=>{ if(e.target.closest&&e.target.closest('#cdash')) cdKeep(); });
+function coachRequestCount(){ return NEW_FLOW&&AUTH.coach&&ui.creq&&ui.creq.list?ui.creq.list.length:0; }
 
 /* Members choose whether they're coached: Remove my coach / Rejoin (member_coaching RPC). */
 function coachRemoveSheet(){
@@ -13114,6 +13383,7 @@ document.addEventListener('click', async e=>{
   if(AUTH.deleting) return;
   const workoutSubmenu=a==='fmoredo' && ['flast','adjust','fexit','fskipex'].includes(b.dataset.do);
   if(a==='fmoredo'){ if(!workoutSubmenu) closeModal(); a=b.dataset.do; }
+  if(NEW_FLOW&&(a.startsWith('cd')||a==='caskex')){ if(a.startsWith('cdr')&&await cdRecapAction(a,b)) return; if(await cdAction(a,b)) return; }
   if(coachMode?.sending){ toast('Wait for the plan update to finish sending.'); return; }
   if(coachMode && !coachActionAllowed(a,b)){ toast('This control is only available in the member’s own app.'); return; }
   if(['coachnotereview','coachnotekeep','coachnoteuse','coachnotedrop'].includes(a)){coachNoteDialog(a,b);return;}
@@ -13160,6 +13430,7 @@ document.addEventListener('click', async e=>{
   if(a.startsWith('hs') && hsAction(a)) return;
   if((a.startsWith('msg')||a.startsWith('cm')) && fbAction(a,b)) return;
   if(a.startsWith('org')&&orgAction(a,b))return;
+  if(a==='cdrequests'){ settingsGo({tab:'people'}); loadPeople(); return; }
   if(a==='people'){ settingsGo({tab:'people'}); if(AUTH.coach) loadPeople(); else refreshUnread(); return; }
   if(a==='settingsmessages'){ if(!AUTH.coach)return;ui.cmFilter='needs';settingsGo({tab:'inbox'});cmRefresh();return; }
   if(a==='settingsinvites'){ if(!AUTH.coach)return;ORG.invites=true;ORG.tab='members';ORG.coach=null;settingsGo({tab:'people'});loadPeople();document.querySelector('[data-action="invitenew"]')?.scrollIntoView({block:'center'});return; }
