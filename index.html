@@ -5282,6 +5282,8 @@ function mockToolsCard(){ if(!MOCK_ON||!NEW_FLOW) return '';
     <button class="btn sm" style="align-self:flex-start" data-action="mockreqadd">Add a sample request</button>
     <b class="small">See setup the way a new client would</b>
     <div class="row" style="gap:8px">${['detail','quick','own'].map(m=>`<a class="btn sm" style="text-decoration:none;color:inherit" href="./?practice&mockinvite=${m}${nm?'&coach='+nm:''}" target="_blank" rel="noopener">${START_MODES[m][0].replace(' setup','')}</a>`).join('')}<a class="btn sm" style="text-decoration:none;color:inherit" href="./?practice&mockinvite=none" target="_blank" rel="noopener">No invite</a></div>
+    <b class="small">See the coaching bubble the way a client would</b>
+    <a class="btn sm" style="text-decoration:none;color:inherit;align-self:flex-start" href="./?practice&mockcoach=1${nm?'&coach='+nm:''}" target="_blank" rel="noopener">Open as a coached client</a>
     <p class="tiny muted" style="margin:0">Opens the practice page in a new tab with a fresh setup. To try a coach code there, type your code${ui.coachCode?` (<b>${esc(ui.coachCode)}</b>)`:''}. What you send shows up here as a practice request. Tap Refresh on People to see it.</p></section>`; }
 function coachCodeCard(){ const c=ui.coachCode;
   if(c==null) return '';
@@ -7989,7 +7991,7 @@ function fMoreSheet(pk,returnAction=''){
       h+=opt('adjust',ex.mode==='T'?'Adjust sets, time & rest':'Adjust sets, reps & rest','Edit the targets for this exercise.',`data-pk="${esc(pk)}"`);
       if(s.cfg.ssLen>1) h+=opt('funpair','Remove superset','Do these moves one at a time for this workout.',`data-pk="${esc(pk)}"`);
       h+=opt('fskipex','Skip this exercise','It won’t count against your progress.',`data-pk="${esc(pk)}"`);
-      if(NEW_FLOW&&(cdPractice()||(AUTH.user&&!AUTH.coach&&CM.summary&&CM.summary.coach&&!CM.summary.coach.removed_at))) h+=opt('caskex',`Ask ${esc(cdCoach().title)} about this`,'Your coach sees which exercise you mean.',`data-pk="${esc(pk)}"`);
+      if(NEW_FLOW&&(cdPractice()||(AUTH.user&&!AUTH.coach&&CM.summary&&CM.summary.coach&&!CM.summary.coach.removed_at))) h+=opt('caskex','Ask your coach about this','Your coach sees which exercise you mean.',`data-pk="${esc(pk)}"`);
     }
 
   }
@@ -13801,7 +13803,11 @@ document.addEventListener('click',e=>{
   if(SETUP_PRACTICE && MOCK_ON){ try{ const q=new URLSearchParams(location.search), mi=q.get('mockinvite');
     if(mi){ state=defaults(); logs=[]; const nm=(q.get('coach')||'').replace(/[^A-Za-z' -]/g,'').slice(0,30);
       if(['detail','quick','own'].includes(mi)) state.setup.a.mockInvite={coach_name:nm||'Mock Coach',start_mode:mi};
-      q.delete('mockinvite'); q.delete('coach'); history.replaceState(null,'',location.pathname+'?'+q.toString().replace(/=(?=&|$)/g,'')); } }catch(e){} }
+      q.delete('mockinvite'); q.delete('coach'); history.replaceState(null,'',location.pathname+'?'+q.toString().replace(/=(?=&|$)/g,'')); }
+    if(q.get('mockcoach')){ const nm=(q.get('coach')||'').replace(/[^A-Za-z' -]/g,'').slice(0,30)||'Coach', now=new Date().toISOString();
+      state.pcoach={name:nm,unread:1,preview:'Welcome! Tap my bubble anytime.',notes:[{id:'p0',title:'Welcome',body:`Notes here are shared between you and ${nm.split(' ')[0]}. Either of you can add or edit one. Pin the important ones.`,pinned:true,created_by:'coach',created_at:now,updated_by:'coach',updated_at:now}]};
+      if(state.setup&&state.setup.a) state.setup.a.coach={code:'MockCode',name:nm,practice:true,sent:true};
+      q.delete('mockcoach'); q.delete('coach'); history.replaceState(null,'',location.pathname+'?'+q.toString().replace(/=(?=&|$)/g,'')); } }catch(e){} }
   if(DEMO_MODE){
     if(!SETUP_PRACTICE && (!saved || !saved.state)) seedDemo();
     AUTH.ready=true; ui.qsLater=true;
