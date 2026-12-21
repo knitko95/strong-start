@@ -1074,7 +1074,7 @@ html{scroll-padding-bottom:calc(var(--nav-height) + 12px)}
 .workout-menu-sheet.sheet{max-width:400px}
 .workout-list-sheet.sheet{max-width:520px}
 .workout-panel-body{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;overscroll-behavior:contain}
-.sheet>.workout-panel-body{flex:1 1 auto;min-height:0}
+.sheet>.workout-panel-body{flex:1 1 auto;min-height:0;margin-right:-14px;padding-right:14px}
 .workout-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.workout-sheet-head h2{font-size:var(--title-lg);font-weight:600;line-height:1.15;margin:0}.workout-sheet-head .ficon{background:none;box-shadow:none;width:44px;height:44px;font-size:var(--title-md);font-weight:400}
 :is(.workout-menu-sheet,.workout-list-sheet) .workout-sheet-head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:0}
 .workout-menu-sheet .workout-menu-subhead{grid-template-columns:auto minmax(0,1fr) auto}
@@ -1320,6 +1320,14 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.52.7",
+    "date": "2026-12-21",
+    "title": "Scroll bar beside the workout list",
+    "notes": [
+      "The scroll bar in the workout list now sits beside the More buttons instead of on top of them."
+    ]
+  },
   {
     "version": "0.52.6",
     "date": "2026-12-21",
