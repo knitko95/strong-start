@@ -887,7 +887,7 @@ nav.tabs .ticon{position:relative;display:inline-flex}
 }
 /* Coach messages share the existing profile, button and color tokens. */
 .cbub{position:fixed;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;width:58px;height:58px;border-radius:50%;border:3px solid var(--surface);background:var(--accent);color:var(--on-accent,#fff);display:grid;place-items:center;padding:0;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer}
-.cbub-l{font:800 24px/1 var(--body)}.cbub.open{background:var(--ink,#1d2a22)}.cbub-x{font:700 30px/1 var(--body);color:#fff}
+.cbub-l{display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-family:var(--display);font-weight:600;font-size:26px;line-height:1}.cbub.open{background:var(--ink,#1d2a22);color:#fff}.cbub-x{display:block}
 .cbub-n{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#c0392b;color:#fff;font:800 12px/18px var(--body);text-align:center;border:2px solid var(--surface)}
 body.has-cbub #app{padding-bottom:calc(200px + var(--safe-bottom))}
 .cdim{position:fixed;inset:0;background:rgba(0,0,0,.3);z-index:58}
@@ -1074,6 +1074,7 @@ html{scroll-padding-bottom:calc(var(--nav-height) + 12px)}
 .workout-menu-sheet.sheet{max-width:400px}
 .workout-list-sheet.sheet{max-width:520px}
 .workout-panel-body{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;overscroll-behavior:contain}
+.sheet>.workout-panel-body{flex:1 1 auto;min-height:0}
 .workout-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.workout-sheet-head h2{font-size:var(--title-lg);font-weight:600;line-height:1.15;margin:0}.workout-sheet-head .ficon{background:none;box-shadow:none;width:44px;height:44px;font-size:var(--title-md);font-weight:400}
 :is(.workout-menu-sheet,.workout-list-sheet) .workout-sheet-head{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;row-gap:0}
 .workout-menu-sheet .workout-menu-subhead{grid-template-columns:auto minmax(0,1fr) auto}
@@ -7930,8 +7931,9 @@ function fPairIntro(d,slots,pair){
 }
 // Describe the existing scheduler's destination without changing any logged sets.
 // More sheet: the less-used actions for the current workout screen
+const XICON='<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" style="display:block"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>';
 function workoutPanelMarkup(title,context,closeLabel,body,back=''){
-  return `<div class="workout-sheet-head ${back?'workout-menu-subhead':''}">${back}<h2>${title}</h2><button type="button" class="ficon" data-action="closemodal" aria-label="${closeLabel}">×</button>${context?`<div class="small muted workout-panel-context">${esc(context)}</div>`:''}</div><div class="workout-panel-body">${body}</div>`;
+  return `<div class="workout-sheet-head ${back?'workout-menu-subhead':''}">${back}<h2>${title}</h2><button type="button" class="ficon" data-action="closemodal" aria-label="${closeLabel}">${XICON}</button>${context?`<div class="small muted workout-panel-context">${esc(context)}</div>`:''}</div><div class="workout-panel-body">${body}</div>`;
 }
 function positionWorkoutPanel(){
   const overlay=$('#modal')?.querySelector('.workout-panel-overlay');
@@ -7996,7 +7998,7 @@ function fMoreSheet(pk,returnAction=''){
 
   }
   h=(h?`<div class="workout-menu-group">${h}</div>`:'')+
-    `<div class="workout-menu-group">${opt('fpause','Pause workout','Resume from Today when you’re ready.')}${sound}${AUTH.user?opt('msgopen','Feedback','', 'data-side="app"'):''}</div>`;
+    `<div class="workout-menu-group">${NEW_FLOW&&!(dSlots().some(x=>x.pk===pk))&&(cdPractice()||(AUTH.user&&!AUTH.coach&&CM.summary&&CM.summary.coach&&!CM.summary.coach.removed_at))?opt('caskex','Ask your coach','Your coach sees which workout you’re on.'):''}${opt('fpause','Pause workout','Resume from Today when you’re ready.')}${sound}${AUTH.user?opt('msgopen','Feedback','', 'data-side="app"'):''}</div>`;
   workoutMenuPage('Workout menu',context,`<div class="endsheet">${h}${opt('fexit','End workout','Save completed work or discard this session.',`data-pk="${esc(pk||'')}"`)}</div>`);
 }
 // Keep incomplete edits separate from numeric values used by history and progression.
@@ -8754,7 +8756,7 @@ function exInfo(id, pk){
   const tg = slot ? target(slot) : null, w = tg ? (tg.w??tg.sug) : null;
   if(ui.tab==='workout' && state.draft){
     const steps=exHowTo(ex);
-    modal(`<div class="workout-sheet-head"><h2>${esc(ex.n)}</h2><button class="ficon" data-action="closemodal" aria-label="Close instructions">×</button></div>
+    modal(`<div class="workout-sheet-head"><h2>${esc(ex.n)}</h2><button class="ficon" data-action="closemodal" aria-label="Close instructions">${XICON}</button></div>
       ${painWarningCard(ex)}<div><div class="eyebrow">How to</div><p class="small">${esc(steps[0])}</p></div>
       <details class="workout-disclosure" open><summary>Form tips</summary><ol class="howto">${steps.slice(1).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>
       <details class="workout-disclosure"><summary>Exercise details</summary><div class="stack"><div class="small muted">${esc(eqLabelList(ex).join(', '))}${ex.uni?' · One side at a time':''}</div>
@@ -12265,14 +12267,14 @@ function cdCheckinSent(){ const t=state.tips&&state.tips.checkinAt; return t&&ne
 function cdSync(){
   const on=cdOn()&&!['workout','preview'].includes(ui.tab);
   let bub=document.getElementById('cbub');
-  if(!on&&!(ui.cd&&ui.cd.coach)){ bub?.remove(); cdPanelRemove(); if(!cdOn()) ui.cd=null; return; }
+  if(!on&&!(ui.cd&&ui.cd.coach)){ bub?.remove(); document.body.classList.remove('has-cbub'); cdPanelRemove(); if(!cdOn()) ui.cd=null; return; }
   if(on&&CD.notes==null&&!CD.loading&&!CD.err&&!(ui.cd&&ui.cd.coach)) cdLoadNotes();
   bub=document.getElementById('cbub');
   if(on){ const C=cdCoach(), n=ui.cd?0:cdNewCount();
     if(!bub){ document.body.insertAdjacentHTML('beforeend','<button id="cbub" class="cbub" data-action="cdtoggle"></button>'); bub=document.getElementById('cbub'); }
     bub.classList.toggle('open',!!ui.cd);
     bub.setAttribute('aria-label',ui.cd?'Close coaching':`${C.title}${n?`, ${n} new`:''}`);
-    bub.innerHTML=ui.cd?'<span class="cbub-x" aria-hidden="true">×</span>':`<span class="cbub-l" aria-hidden="true">${esc((C.first[0]||'C').toUpperCase())}</span>${n?`<span class="cbub-n" aria-hidden="true">${n>9?'9+':n}</span>`:''}`;
+    bub.innerHTML=ui.cd?'<svg class="cbub-x" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>':`<span class="cbub-l" aria-hidden="true">${esc((C.first[0]||'C').toUpperCase())}</span>${n?`<span class="cbub-n" aria-hidden="true">${n>9?'9+':n}</span>`:''}`;
     document.body.classList.add('has-cbub');
   } else { bub?.remove(); document.body.classList.remove('has-cbub'); }
   if(ui.cd) cdPanelDraw(); else cdPanelRemove();
@@ -12434,10 +12436,10 @@ async function cdAction(a,b){
       catch(e){ CD.busy=false; if(ui.cd){ ui.cd.err='Couldn’t send. Check your connection and try again.'; cdSync(); } }
       return true; }
     case 'cdcoachnotes': if(!coachMode) return true; ui.cd={view:'notes',coach:true}; CD.notes=null; cdLoadNotes(coachMode.uid); cdSync(); return true;
-    case 'caskex': { const d=state.draft, s=d&&dSlots().find(x=>x.pk===b.dataset.pk), ex=s&&EX[s.id]; if(!ex) return true;
-      const done=((d.sets&&d.sets[s.pk])||[]).filter(x=>x.done).length, nm=d.light?lightTitle(d):tplOf(d.key).name;
+    case 'caskex': { const d=state.draft; if(!d) return true; const s=dSlots().find(x=>x.pk===b.dataset.pk), ex=s&&EX[s.id];
+      const done=ex?((d.sets&&d.sets[s.pk])||[]).filter(x=>x.done).length:0; let nm='Workout'; try{ nm=d.light?lightTitle(d):(tplOf(d.key)||{}).name||nm; }catch(e){}
       if(cdPractice()){ closeModal(); toast('Practice page: messages need a signed-in account'); return true; }
-      CM.drafts[AUTH.user.id]={text:`About ${ex.n}${done?` (after set ${done})`:''}: `,tag:'question',tagsOpen:false,clientId:null,workout:{name:`${nm} · ${ex.n}`.slice(0,150),status:'in progress'}};
+      CM.drafts[AUTH.user.id]={text:ex?`About ${ex.n}${done?` (after set ${done})`:''}: `:'',tag:'question',tagsOpen:false,clientId:null,workout:{name:(ex?`${nm} · ${ex.n}`:nm).slice(0,150),status:'in progress'}};
       closeModal(); cmOpen(); return true; }
   }
   return false;
