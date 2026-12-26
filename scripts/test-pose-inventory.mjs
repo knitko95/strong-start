@@ -5,7 +5,7 @@ const source=appSource(),base=inventory({source}),index=new Map(base.rows.map(ro
 const run=poseApp(source);
 const guide=run('guideAnimationId');
 for(const [title,id] of Object.entries({
- 'Towel row on a door':'towel-row-on-a-door','Glute bridge march':'glute-bridge-march',
+ 'Towel row on a door':null,'Side step-outs':'side-step-outs','Glute bridge march':'glute-bridge-march',
  'Dead hang':'prep-dead-hang','Wall sit':'wall-sit','Dead bugs':'dead-bug','Bird dogs':'prep-bird-dogs',
  'Side lunges':'prep-side-lunges','Bodyweight good mornings':'prep-bodyweight-good-mornings',
  'Seated twist':'prep-seated-twist','Seated twists':'prep-seated-twists','Jumping jacks and high knees':'jumping-jacks-and-high-knees',
@@ -26,6 +26,9 @@ assert.equal(strength('barbell-curl',null,new Set(['ez'])),'ez-bar-curl');
 assert.equal(base.library.get('half-kneeling-single-arm-cable-press'),'half-kneeling-single-arm-cable-press');
 assert.equal(base.library.get('lateral-lunge'),'lateral-lunge');
 assert(index.get('prep-dead-hang').question&&index.get('dead-hang').question);
+assert(!index.has('towel-row-on-a-door'));
+assert(!Object.hasOwn(base.reviewCatalogue,'towel-row-on-a-door'));
+assert.equal(guide({t:'Towel curl against your foot'}),'towel-curl-against-your-foot');
 assert(index.get('prep-bird-dogs').uses.some(u=>u.where.includes('Rest day')));
 assert(index.get('counter-push-up').uses.some(u=>u.where.includes('Easier bench-push-up')));
 assert(index.get('thread-the-needle-reps').uses.some(u=>u.where.includes('Mobility')));

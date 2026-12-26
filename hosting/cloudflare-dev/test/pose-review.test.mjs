@@ -107,7 +107,8 @@ describe('private hosted exercise workspace',()=>{
   const state=await (await call('state',undefined,'agent')).json();
   expect(state.worker).toBe('generator-1');expect(state.expires).toBeGreaterThan(Date.now());
   expect((await call('claim',{id:'constructor',batch:'pilot',expectedRevision:0},'agent')).status).toBe(400);
-  for(const id of ['prep-bird-dogs','rowing-machine','glute-bridge-march','towel-row-on-a-door']){
+  expect((await call('claim',{id:'towel-row-on-a-door',batch:'pilot',expectedRevision:0},'agent')).status).toBe(400);
+  for(const id of ['prep-bird-dogs','rowing-machine','glute-bridge-march','side-step-outs']){
    expect((await call('claim',{id,batch:'pilot',expectedRevision:0},'agent')).status).toBe(200);
    expect((await call('claim',{id,batch:'pilot',expectedRevision:0},'agent')).status).toBe(409);
   }

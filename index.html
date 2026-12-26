@@ -1241,6 +1241,12 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.54.1",
+    "date": "2026-12-26",
+    "title": "Body weight sessions",
+    "notes": ["Light workouts and rest-day sessions now skip the towel row on a door, including when you resume a session."]
+  },
+  {
     "version": "0.54.0",
     "date": "2026-12-26",
     "title": "Exercise previews in the library",
@@ -9854,7 +9860,7 @@ const POSE_LIGHT={
   '90/90 hip switches':'90-90-hip-switches',
   'Chair squat':'chair-squat','Split squat holding a chair':'split-squat-holding-a-chair','Glute bridge march':'glute-bridge-march',
   'Single-leg reach holding a chair':'single-leg-reach-holding-a-chair','Side step-outs':'side-step-outs',
-  'Wall push-up, elbows in':'wall-push-up-elbows-in','Prone Y raises':'prone-y-raises','Towel row on a door':'towel-row-on-a-door',
+  'Wall push-up, elbows in':'wall-push-up-elbows-in','Prone Y raises':'prone-y-raises',
   'Prone T raises':'prone-t-raises','Reverse snow angels':'reverse-snow-angels','Towel curl against your foot':'towel-curl-against-your-foot',
   'Child’s pose with side reach':'child-s-pose-with-side-reach','Glute bridge hold':'glute-bridge-hold',
   'Box breathing lying down':'box-breathing-lying-down'
@@ -10787,8 +10793,33 @@ const LIGHT_WHY=[['sick','Getting over being sick'],['surgery','Coming back afte
 const REST_KINDS=[['none','Nothing, just rest','Rest days stay empty.'],['mobility','Mobility and stretching','A gentle flow for hips, back and shoulders. About 15 min.'],['recovery','Recovery','An easy walk or bike, then light stretching. About 20 min.'],['bw','Easy body weight','A short no-equipment circuit, kept easy. About 15 min.'],['mix','Mix it up','A different one of these each rest day.']];
 const REST_OTHER=[['mobility','Mobility flow','15 min · gentle stretching and joint movement'],['recovery','Recovery','20 min · easy walk or bike, then light stretching'],['bw','Easy body weight','15 min · short circuit, kept easy'],['foam','Foam rolling','10 min · legs, back and hips']];
 const MOBILITY_FLOW=[['Cat-cow','8 slow reps'],['Child’s pose with side reach','45 sec each side'],['90/90 hip switches','6 each side'],['Thread the needle','6 each side'],['Glute bridge hold','3 × 20 sec'],['Half-kneeling hip flexor stretch','45 sec each side'],['Wall slides','2 × 8'],['Open books lying on your side','6 each side'],['World’s greatest stretch','4 each side'],['Bird dog','6 each side, slow'],['Seated hamstring stretch','30 sec each side'],['Figure-4 glute stretch','45 sec each side'],['Box breathing lying down','2 min']];
-const BW_EASY={squat:['Chair squat','2 × 10'],sl_knee:['Split squat holding a chair','2 × 8 each leg'],quad_iso:['Wall sit','2 × 20 sec'],hinge:['Bodyweight good morning','2 × 10'],glute:['Glute bridge','2 × 12'],ham_iso:['Glute bridge march','2 × 6 each leg'],sl_hip:['Single-leg reach holding a chair','2 × 6 each leg'],lateral:['Side step-outs','2 × 10 each side'],adab:['Side-lying leg raise','2 × 10 each side'],calf:['Calf raises holding a wall','2 × 12'],push_h:['Incline push-up on a counter','2 × 8'],push_2:['Wall push-up','2 × 10'],push_v:['Wall slides','2 × 10'],shoulder_iso:['Arm circles','2 × 20 sec'],tri:['Wall push-up, elbows in','2 × 8'],pull_v:['Prone Y raises','2 × 8'],pull_h:['Towel row on a door','2 × 10'],pull_2:['Prone T raises','2 × 8'],rear:['Reverse snow angels','2 × 8'],bi:['Towel curl against your foot','2 × 10 each arm'],core:['Dead bug','2 × 6 each side'],rot:['Bird dog','2 × 6 each side']};
-const BW_REST=['squat','push_h','pull_h','glute','core','rot'];
+const BW_EASY={squat:['Chair squat','2 × 10'],sl_knee:['Split squat holding a chair','2 × 8 each leg'],quad_iso:['Wall sit','2 × 20 sec'],hinge:['Bodyweight good morning','2 × 10'],glute:['Glute bridge','2 × 12'],ham_iso:['Glute bridge march','2 × 6 each leg'],sl_hip:['Single-leg reach holding a chair','2 × 6 each leg'],lateral:['Side step-outs','2 × 10 each side'],adab:['Side-lying leg raise','2 × 10 each side'],calf:['Calf raises holding a wall','2 × 12'],push_h:['Incline push-up on a counter','2 × 8'],push_2:['Wall push-up','2 × 10'],push_v:['Wall slides','2 × 10'],shoulder_iso:['Arm circles','2 × 20 sec'],tri:['Wall push-up, elbows in','2 × 8'],pull_v:['Prone Y raises','2 × 8'],pull_2:['Prone T raises','2 × 8'],rear:['Reverse snow angels','2 × 8'],bi:['Towel curl against your foot','2 × 10 each arm'],core:['Dead bug','2 × 6 each side'],rot:['Bird dog','2 × 6 each side']};
+const BW_REST=['squat','push_h','glute','core','rot'];
+// Bodyweight horizontal pulls stay disabled until their anchor is verified.
+// Do not silently substitute a different slot on exercises with several roles.
+function lightBodyweightMove(s){
+  const ex=EX[s.id], slot=s.cfg?.s||ex.slots[0];
+  if(slot==='pull_h') return null;
+  return BW_EASY[slot]||BW_EASY[ex.slots.find(x=>BW_EASY[x])];
+}
+function retireDoorRow(d){
+  if(d?.light!=='bw') return;
+  const moves=d.lightMoves||d._x?.cool;
+  const retired=it=>it?.t==='Towel row on a door';
+  if(!Array.isArray(moves)||!moves.some(retired)) return;
+  // Keep the original move keys. A completed b3 must never become b2.
+  d.lightMoves=moves.filter(it=>!retired(it));
+  delete d._x;
+  const g=d.guide;
+  if(g?.ph!=='cool') return;
+  const visible=moves.filter(it=>!it.prepSkipped&&!d.wskip?.['cool'+it.k]);
+  const active=visible[g.i], kept=visible.filter(it=>!retired(it));
+  for(const it of moves.filter(retired)) delete g.positions?.['cool:'+it.k+':'+it.t];
+  if(g.waitStart!=null) g.waitStart=kept.indexOf(visible[g.waitStart]);
+  if(active&&!retired(active)){g.i=kept.indexOf(active);return;}
+  const next=kept.findIndex(it=>!d.cool?.[it.k]);
+  d.guide={ph:'cool',i:Math.max(0,next),s:0,mode:g.mode==='end'||next<0?'end':'ready',end:null,fin:'no',positions:g.positions||{}};
+}
 const ltYmd=d=>{ const x=new Date(d); return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); };
 const ltDate=s=>{ const [y,m,d]=String(s).split('-').map(Number); return new Date(y,m-1,d); };
 const ltAdd=(s,n)=>{ const d=ltDate(s); d.setDate(d.getDate()+n); return ltYmd(d); };
@@ -10831,7 +10862,7 @@ function guidedMoves(kind,key,day=Math.floor(Date.now()/864e5)){
   if(!key) return BW_REST.map((id,i)=>({k:'b'+i,t:BW_EASY[id][0],d:ltDur(BW_EASY[id][1])}));
   const seen=new Set(), moves=[];
   for(const s of sessionSlots(key)){
-    const ex=EX[s.id], b=BW_EASY[s.cfg.s||ex.slots[0]]||BW_EASY[ex.slots.find(x=>BW_EASY[x])];
+    const ex=EX[s.id], b=lightBodyweightMove(s);
     if(!b||seen.has(b[0])) continue;
     seen.add(b[0]); moves.push({k:'b'+moves.length,t:b[0],d:ltDur(b[1])+' · instead of '+ex.n});
   }
@@ -10906,7 +10937,8 @@ function lightCards(mainKey){
     <p class="tiny muted" style="margin:0">${note}${L.by==='coach'&&!coachMode?' Set by your coach.':''}</p>
     <div class="row" style="gap:8px"><button class="btn sm ghost" data-action="ltopen">Change</button><button class="btn sm ghost" data-action="ltend">End early</button></div></section>`;
   const dayNumber=Math.floor(Date.now()/864e5), items=lightPlan(L.kind,mainKey,dayNumber), title=L.kind==='mobility'?'Mobility flow':tplOf(mainKey).name, mins=lightMinutes(L.kind,false);
-  const slots=L.kind==='mobility'?[]:sessionSlots(mainKey).filter(s=>s&&EX[s.id]&&!lightDrop(s)), cov=slots.length?workoutMuscles(slots):null, open=ui.todayExercises===mainKey;
+  if(L.kind==='bw'&&!items.length) return h+(coachMode?'':`<button class="btn block" data-action="open" data-key="${esc(mainKey)}">Do ${esc(tplOf(mainKey).name)} as normal instead</button>`);
+  const slots=L.kind==='mobility'?[]:sessionSlots(mainKey).filter(s=>s&&EX[s.id]&&!lightDrop(s)&&(L.kind!=='bw'||lightBodyweightMove(s))), cov=slots.length?workoutMuscles(slots):null, open=ui.todayExercises===mainKey;
   const sub=L.kind==='mobility'?'Hips, back, shoulders and easy breathing':L.kind==='bw'?'Same muscles, no equipment':'Same moves, about 60% of your usual weight';
   h+=`<section class="card stack today-workout light-workout"><div class="today-head"><div class="today-schedule"><span class="eyebrow">${done?'✓ Done today':'Up next'}</span><span class="tiny muted" aria-hidden="true">·</span><span class="today-schedule-note">${esc(k.tag)} version</span></div><span class="today-len num">${TIME_SVG}~${mins} min</span></div>
     <div class="today-workout-summary"><div class="today-workout-copy"><h1>${esc(title)}</h1><p class="muted">${esc(cov?workoutMuscleSummary(cov):sub)}</p></div>${cov?`<button type="button" class="today-muscle-preview" data-action="workoutmuscles" data-key="${esc(mainKey)}" aria-label="View muscles worked in ${esc(title)}" aria-haspopup="dialog">${bodySVG('f',cov.color)}${bodySVG('b',cov.color)}</button>`:''}</div>
@@ -10991,6 +11023,7 @@ function lightAction(a,b){
     case 'ltbackok': delete state.lightBack; save(); render(); return true;
     case 'ltmore': { const B=state.lightBack||{}; ui.lt={kind:B.kind||'recovery',len:'week',why:null}; delete state.lightBack; lightSheet(); return true; }
     case 'ltrun': { const kind=b.dataset.kind, rest=!!b.dataset.rest, key=b.dataset.key||nextWorkoutKey();
+      if(kind==='bw'&&!rest&&!guidedMoves(kind,key).length) return true;
       const go=()=>{ startLight(kind,key,rest,+b.dataset.day||undefined); ui.tab='workout'; save(); render(); window.scrollTo(0,0); };
       if(state.draft){ confirmBox('Switch workouts?',`You have ${esc(state.draft.light?lightTitle(state.draft):tplOf(state.draft.key).name)} in progress. Starting this discards it.`,'Discard and start',()=>{ state.draft=null; fClearTimer(); closeModal(); go(); }); return true; }
       go(); return true; }
@@ -11072,6 +11105,7 @@ function migrate(st){
   st.weightUnits=st.weightUnits||st.settings.units||'lb';
   st.prep=st.prep&&typeof st.prep==='object'&&!Array.isArray(st.prep)?st.prep:{};
   if(st.draft&&!st.draft.prep)st.draft.prep={items:{}};
+  retireDoorRow(st.draft);
   // Preserve actual work in older rest-day drafts created as lifting sessions.
   // Empty legacy drafts can safely open the guided recovery they previewed.
   if(st.draft?.lightRest&&st.draft.light==='recovery'&&!st.draft.lightMoves){

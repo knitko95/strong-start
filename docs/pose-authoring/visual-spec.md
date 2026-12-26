@@ -26,6 +26,8 @@ Use one base image, then targeted edits anchored to it. Reuse an identical file 
 | Repeated movement | `loop` with two endpoints, usually 900 ms each | Choose the most recognizable frame. Reduced motion starts at 0. |
 | Multi-step, alternating or combined movement | `loop` with distinct steps, both sides or directions and a clear return | Pick the clearest identifying phase. Check transitions into frame 0. |
 
+Use the fewest distinct images that preserve correct form and make the movement clear. Before adding a third image or later phase, identify which change of direction, side, contact or sequence would otherwise be missed. Reuse an identical file when a pose repeats. For example, a rowing stroke can show catch, legs driving with arms straight, finish and hands clear of the knees on recovery.
+
 Use 1 to 24 ordered poses and 100 to 3000 ms per frame. The timing describes the picture sequence only. The app never uses it for repetitions, set duration or rest. For compound movements such as jacks and high knees, show both actions. For a two-part stretch show each intended position and choose an accurate terminal hold. If the duration, direction or cues are ambiguous, resolve that before generation.
 
 ## Inspection at full size and as a tile

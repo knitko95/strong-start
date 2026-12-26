@@ -4,7 +4,7 @@ const origin=new URL(process.argv[2]||'http://127.0.0.1:8731/').origin;
 assert(['localhost','127.0.0.1'].includes(new URL(origin).hostname)||origin==='https://dev.strongstart.app');
 const catalogue=JSON.parse(fs.readFileSync(path.join(__dirname,'../exercise-guides/poses/catalogue.v1.json')));
 const base=catalogue.exercises['hammer-curl'];
-for(const id of ['push-up','knee-push-up','prep-standing-quad-stretch','prep-seated-twist','easy-walk','jog','rowing-machine','towel-row-on-a-door']){
+for(const id of ['push-up','knee-push-up','prep-standing-quad-stretch','prep-seated-twist','easy-walk','jog','rowing-machine','side-step-outs']){
  delete catalogue.sequences[id];
  catalogue.exercises[id]={...base,name:'Synthetic '+id,playback:'still',frames:[base.frames[0]],preview:{frame:0}};
 }
@@ -56,7 +56,7 @@ for(const id of ['push-up','knee-push-up','prep-standing-quad-stretch','prep-sea
     sessionExtras=(d,slots)=>({...provide(d,slots),finisher:null,cool:[],warm:[
      {k:'m0',t:'Standing quad stretch',d:'45 s per side',alts:[{t:'Seated twist',d:'45 s per side'}]},
      {k:'w',t:'Walk-jog',d:'2 min',mode:'jog',phases:[{label:'Brisk walk',sec:60},{label:'Easy jog',sec:60}]},
-     {k:'m2',t:'Towel row on a door',d:'8 reps'}
+     {k:'m2',t:'Side step-outs',d:'8 reps'}
     ]});
     const d=state.draft;d.guide=null;d.warm={};d.wskip={};d.wsub={};d.listView=false;d.step={ph:'warm'};render();
    });
@@ -82,11 +82,11 @@ for(const id of ['push-up','knee-push-up','prep-standing-quad-stretch','prep-sea
    await click('ghowto');await ready('jog','#modal');
    await page.locator('#modal [data-action=gresume]').click();
    await page.evaluate(()=>{gChooseMove(2);render();});
-   await ready('towel-row-on-a-door');
+   await ready('side-step-outs');
    assert.equal(await page.locator('[data-exercise-guide=rowing-machine]').count(),0);
    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
    assert.equal(await plan(),original);assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
-   console.log('PASS workout routes',width,'strength swaps, easier finish, switch sides, guide pause/resume, alternate warm-up, cardio phases, towel row and unchanged plan/history');
+   console.log('PASS workout routes',width,'strength swaps, easier finish, switch sides, guide pause/resume, alternate warm-up, cardio phases, side step-outs and unchanged plan/history');
    await context.close();
   }
  }finally{await browser.close();}
