@@ -7,6 +7,13 @@ Historical feedback and release evidence, started November 11, 2026. On November
 
 The private migration archive preserves committed dev and local snapshots, unnumbered notes and a reference map for reused item numbers. Existing entries below retain their historical wording and verification limits; current decisions/status belong to the private issues. The migration also covers app feedback from both development and production, with minimized technical summaries and stable source IDs; original database submissions remain private and unchanged. Owner-held notes that were not accessible have not been claimed as migrated. The November 13 tracker setup and dev documentation are recorded in the private tracker; this change adds no app/database behavior and does not approve a live release.
 
+## December 26 development update
+
+| # | Item | Status | Decision / notes |
+|---|---|---|---|
+| 99 | Remove the unreleased workout flexibility, progress tracking, adaptive training and coach management changes | On the test app | Version 0.52.8 returns to planned sessions, the original progress score and target rules, and ordinary coach check-ins. Members can finish previously adjusted drafts. Personal records, logging safeguards, saved workouts, coach codes, client coaching and shared notes remain. The development-only attention summary is retired. |
+| 100 | Release the real-account features and explain setup data sharing | On the test app | Version 0.53.0 includes new setup paths, saved workouts and own plans, coach codes and requests, the coaching dashboard and shared notes. The request screen and privacy policy explain which answers are shared before the coach accepts. Practice and mock coaching stay on development. |
+
 ## November 13 animation request
 
 | # | Item | Status | Decision / notes |

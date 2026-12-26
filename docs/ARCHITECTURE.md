@@ -1,5 +1,11 @@
 # Strong Start architecture and operations
 
+## Signed-in setup and coaching for 0.53.0
+
+The production package uses the signed-in setup, saved workouts, own plans and coaching flow. The practice page, separate practice storage, sample requests and mock coaching stay on development. Authenticated requests use the coach’s code. The request includes a snapshot at submission and an updated snapshot on setup completion. Coaches can see it before acceptance. Pending members keep workouts on the device. Shared notes use a separate access-checked function and table from private notes.
+
+Apply the coach note and queued edit migration from December 12 together with the existing December 14 pause patch in the same transaction when the target already supports pauses. Then apply the client grant restrictions, coach codes and requests, and shared coaching notes. Do not install either attention summary migration or the development practice functions on production.
+
 ## Private exercise authoring on development — November 16, 2026
 
 The development Worker adds a private authoring API with D1 revision-checked records/history and immutable private R2 objects. Browser owner sign-in uses verified Google identities from development Auth and an independent allowlist; no app staff roles change. Named agent credentials can generate/audit but cannot make owner decisions. Private images/sources require authentication. The public review seed and workout runtime remain separate. Production does not import or bind the authoring backend. See [operations, remote agents and recovery](pose-authoring/hosted-workspace.md).
@@ -222,9 +228,9 @@ The published [domain transition](DOMAIN-TRANSITION-2026-11-11.md) adds exact-ro
 
 ## Source map
 
-History progress is derived on demand from the currently loaded `logs` by `historyData()` / `historyProgress()`. It does not persist scores or change account sync, roles, storage keys or schema. `histView`, `histArea`, `histQuery`, `histFilter` and `histExercise` are temporary UI state; all history browsing actions remain available in read-only coach preview. See [score definitions and limits](HISTORY-PROGRESS-2026-11-12.md).
+History uses `historyData()` and `historyProgress()` to read groups and scores from `PAGE.summary` across saved history, or derive them from `logs` in the legacy path. Before the selected area's four-workout score is ready, `historyTrend()` shows the most recently repeated comparable exercise in its own units, falling back to a single result. After qualification it uses the existing score series, including sampled points for long histories. The chart spaces observations by workout and the range input reads each displayed point's date and value. Selecting a point only updates the readout and marker. Scores and chart selections are never persisted. `histView`, `histArea`, `histQuery`, `histFilter` and `histExercise` are temporary UI state. History browsing remains available in read-only coach preview. See [score definitions and limits](HISTORY-PROGRESS-2026-11-12.md).
 
-Mobile layout uses a device-width viewport with `viewport-fit=cover`, viewport zoom restrictions, and `touch-action:pan-y` on the document and scrolling sheets. Browser accessibility overrides can still permit zoom. Safe-area insets protect all four edges; `--nav-height` shares the fixed tab bar's height and bottom clearance with document padding and the floating timer. Setup/focus views retain bottom safe-area padding while hiding navigation. Phone form fields have a 16px minimum font size to prevent focus auto zoom. Text sizes use the `:root` type scale (`--text-2xs` 11px through `--title-xl` 32px); only large display numbers (38px and above) and that zoom guard stay literal. Small all-caps labels share `--label-track` letter spacing. Nunito is loaded at 400/600/700/800 and Playfair Display at 500/600/700, so use those weights. Validate both narrow portrait and landscape layouts; browser emulation does not establish native iOS/Android safe-area or keyboard behavior.
+Mobile layout uses a device-width viewport with `viewport-fit=cover` and `touch-action:pan-y pinch-zoom` on the document and scrolling sheets. There is no maximum scale. The drag grip keeps its gesture handling. Safe-area insets protect all four edges; `--nav-height` shares the fixed tab bar's height and bottom clearance with document padding and the floating timer. Setup/focus views retain bottom safe-area padding while hiding navigation. Phone form fields have a 16px minimum font size to prevent focus auto zoom. Text sizes use the `:root` type scale (`--text-2xs` 11px through `--title-xl` 32px); only large display numbers (38px and above) and that zoom guard stay literal. Small all-caps labels share `--label-track` letter spacing. Nunito is loaded at 400/600/700/800 and Playfair Display at 500/600/700, so use those weights. Validate both narrow portrait and landscape layouts; browser emulation does not establish native iOS/Android safe-area or keyboard behavior.
 
 Navigate by section/function names rather than depending on these approximate line anchors.
 
@@ -406,7 +412,7 @@ The baseline eight public tables had RLS enabled. Development adds the RLS-prote
 | `app_state` | `user_id`; JSONB state; updated_at, saved_at, server revision | Latest whole state |
 | `workout_logs` | Composite `(user_id,id)`; date, JSONB data | Completed sessions |
 | `workout_log_deletions` | `(user_id,id)`; deleted_at | Prevent stale workout resurrection |
-| `plan_updates` | Identity id; user_id, created_by, JSONB update, created_at, applied_at | Coach update queue |
+| `plan_updates` | Identity id, user_id, created_by, JSONB update, created_at, applied_at, optional request_id on dev | Coach update queue |
 | `coaches` | `user_id` -> Auth user | Coach membership |
 | `app_owners` | `user_id` -> Auth user | Owner membership |
 | `feedback` | Identity id; nullable user_id -> profile, kind/tag/message/context, read_at/done_at | Historical app/coach intake; stale-client compatibility |
@@ -451,6 +457,59 @@ Seven remote migrations were recorded:
 
 These seven SQL migrations are now checked into `supabase/migrations/` with their original version IDs, matched in the development database. The historical account-specific owner assignment in `feedback_inboxes` was omitted from the portable file; staff provisioning is separate. Schema parity was checked during dev setup. Do not replay these migrations against production, where their versions are already recorded. New migrations must be tested on dev and reviewed in the approved release before production application; recheck current migration history before each release.
 
+## Workout, history and coaching safeguards on dev — December 12, 2026
+
+- State stays at v6 with the existing storage keys. `draft.startedSlots` is an optional map by plan slot. It retains exercise identity, starting targets, the original pick and limitation context alongside the existing order and logged sets. Explicit workout swaps and adjustments update the affected slot. `migrate()` tolerates missing snapshots. Once history is loaded, `keepDraftSlots()` prefers explicit substitutions and matching partial entries, then the available plan. A legacy draft without those records cannot reconstruct an earlier plan reliably.
+- `painExclusions()` supplies the same hard exclusions to normal planning and body-weight steps. Check the actual equipment variant at scheduling time and recheck step changes. On resume, `limitedDraftSlots()` detects new exclusions. Skipping the remaining sets retains completed rows without awarding new progression for the skipped portion.
+- `validBackup()` requires a history array and checks the state and workout structure before replacement. `reviewBackup()` checks the account and pending writes, shows both counts and offers a manual download. A remembered account can sync deletions on reconnect. Explicit account restores remap imported IDs and draft links together.
+- Deleting a partial removes its draft link along with the local deletion. Completing an unlinked draft creates a fresh log ID. Recap success and the save event depend on the device write. Cloud acknowledgement remains separate.
+- Coach check-in requests and marks are scoped to the account generation and member. An open note also carries the event key. Discard stale responses on a switch or reset. Convert suggested weights for display, preserving the stored number and unit when the displayed value is unchanged.
+
+After `node scripts/build-dev.mjs`, run the Chrome tests in `scripts/test-draft-identity.cjs`, `scripts/test-bw-limitations.cjs`, `scripts/test-history-guardrails.cjs` and `scripts/test-coach-guardrails.cjs` with Node. Each also accepts `https://dev.strongstart.app/` as its first argument. These use synthetic data and block backend writes.
+
+## Recovery, restarts and coaching on dev — December 12, 2026
+
+- Guided rest-day sessions use the preview’s move generator and save `draft.lightMoves`. Old recovery drafts with logged lifting retain their original flow via `legacyLightLifting`. Training-day recovery remains a lighter lifting session. No storage key or schema version changed.
+- `cycleStart()` normalizes ISO dates and millisecond reset times before filtering both storage modes. IndexedDB summaries include that boundary. Never reuse a summary for a different cycle. Personal records and earlier history survive a restart.
+- `COACH_FIELDS` defines what can be undone and discarded. `coachPlanPatch()` builds a v2 change set relative to the member preview. The review and request use the same preview and member revision. Keep the UUID across retries of the same payload within that preview.
+- Migration `supabase/migrations/20261212180523_preserve_coach_notes_and_queued_edits.sql` adds a request ID, a guarded queue RPC and a separate latest activity summary. `queue_coach_plan` checks approval, member access and revision under the profile lock also used by sync. A repeated request returns its previous delivery status. Conflicts are checked per top-level field, with individual schedule keys and body-weight moves checked separately. A pending legacy full plan must be applied first. Older clients cannot insert a full plan over a pending patch.
+- `commit_account_changes` continues to defer delivery until no workout draft is active. The v2 path leaves absent fields alone. An auto-only move edit preserves streaks. A new step or graduation resets that move’s streak only. Acknowledgements and member state commit together.
+- `coach_private` compares manual text with `expected_notes` and check-in edits with `expected_marks`. Old manual writes without a baseline fail closed. Existing notes are never split or reclassified. The latest activity summary is stored separately. Saved marks include a short event snapshot, with a fallback for older keys. Done and reply use the last viewed incoming message ID. A retry reuses its original boundary.
+
+Use `scripts/test-coach-consistency.sql` only on the isolated development database. Its synthetic rows roll back. Run `scripts/test-coach-notes.cjs`, `scripts/test-coach-inbox.cjs`, `scripts/test-coach-plan-updates.cjs` and `scripts/test-recovery-restart.cjs` with Node against local source or with the hosted dev URL as the first argument. The browser tests simulate backend calls. Verify SQL and UI separately.
+
+## Workout targets and compatibility on dev — December 26, 2026
+
+- Today starts the selected plan or saved workout. Older adjusted drafts can still supply a temporary place, frozen slots, `dayAdjustment.minutes` and `cfg.dayPlannedSets`. Resume honors those values. A shortened legacy slot keeps its usual target. Do not migrate away a draft or reset storage.
+- `balGapCard()` uses credited weekly sets and checks whether an eligible exercise fits the selected equipment. Setup checks the first place. Step controls check the exact variants for that place and limitations. Workout swaps check the draft place. Only compatible exercises in persistent plan slots can update the plan.
+- Working rows use one Log set action. Older `hard` and `hardSec` fields have no effect on new decisions or rest duration. Existing logs are left intact. An already running timer keeps its deadline. Exercise-level effort feedback and round identity remain independent.
+- `applyProgression()` uses the original load, effort and rep rules. A repeated easy result can increase the load by two increments. A second miss can reduce the target. The next program uses the existing exercise variety preference and top weights from the last three sessions compared with earlier sessions. Indexed history normalizes units before that comparison.
+- New entries save their suggestion in `msg`. Older entries can still have a numeric `next` with a unit. History converts those weights and displays them through `progressionText()`. Resaving a partial reuses its original progression baseline.
+- `cfg.stepGoal` distinguishes a body-weight step from a graduated lift. The existing three-set goal and readiness rules apply. `bwAfterWorkout()` uses the frozen targets and checks that the current step still matches.
+
+These fields are optional in v6. No storage key, backend migration or permission change is required. Exercise with synthetic data using `scripts/test-training-targets.cjs`, `scripts/test-workout-logging.cjs`, `scripts/test-equipment-coverage.cjs` and `scripts/test-flex-day.cjs`.
+
+## Logging and coach check-ins on dev — December 26, 2026
+
+- Quick setup folds optional movement selection into the limitations screen. Old `moves` checkpoints and full or edited flows keep the selection step. Quick completion acknowledges the reviewed balance notice and moves question. Today offers optional rest scheduling. The profile-photo prompt waits while the first-workout guide is active and there is no history.
+- `workoutSetHint()` uses the same exercise, set index and `lastUnit` or the legacy range unit. Short screens reduce the collapsed demo. Log, correction and ready actions focus the next heading and update a polite status region.
+- `workoutActiveMs()` counts running time and between-set rest. Explicit pause stores `pausedAt` and reload returns to Today. Resume adds that interval to `pausedMs`. A saved partial holds `elapsedMs` and starts a new segment on resume. New sessions mark `activeTime` beside `dur`. These additive v6 fields need no backfill.
+- Progress uses the existing four-session score, area filters and exercise history. There is no extra weekly or end-of-program summary. Separate activities remain capped at 200.
+- `20261226195100_retire_coach_attention_summary.sql` retires `coach_attention()` and its private count helper on development. Keep this migration and the original `20261212190057_coach_attention_summary.sql` off production. The roster loads its ordinary check-ins on demand. Client coaching, shared notes, invitations and pending plan changes use separate routines.
+- Quick and full check-ins compare completed sessions within the newest 150 logs and 120 days. A read-only `page(..., {snapshot:true})` on the member’s temporary store leaves pagination and save tracking untouched. Saved review snapshots remain available beyond the window.
+- Verify with `scripts/test-setup-progress.cjs`, `scripts/test-workout-logging.cjs`, `scripts/test-coach-attention.cjs` and the development-only rollback fixture `scripts/test-coach-attention.sql`.
+
+## Program changes and client access on dev — December 12, 2026
+
+- `programBlocked()` guards new, restart and previous program actions, including confirmation callbacks. Only recovery can replace a previous block that holds a draft. Restore the original exercise snapshots, block, timing and partial ID. A newer block with history keeps its number, start and sequence boundary. With no intervening work, restore the previous weekly schedule when available. No storage key or schema reset is necessary.
+- Before recovering a partial outside the loaded page, request it as a pinned history row. Both sync paths clear a deleted ID from the current or previous draft and preserve the remaining sets. A completed old workout remains associated with its original block.
+- `ringStats()` caps calendar progress at the program length. `programFill()` keeps the recorded final schedule after the program ends. An own-plan program with no length selected continues to show zero weeks.
+- An unavailable auth library on a fresh visit renders a retry screen. Existing account caches, local sessions, saved plans and drafts retain offline access. Isolated practice and demo paths keep their entry flow. Authorization stays in the database.
+- Apply `20261212203418_limit_client_grants_and_index_coaching_references.sql` after the coaching migrations. It removes anonymous table access and unused role and maintenance privileges. Authenticated members retain permitted profile fields under RLS. Role tables stay closed to client reads. Four indexes cover references used during reassignment and account deletion.
+- Signed-in clients need privileged routines for account and role checks, invitations, account administration, deletion, profile photos, scoped coaching, messaging and atomic sync. Older clients use the snapshot contract. Keep these routines guarded by caller and membership checks with a fixed search path. The security advisor reports authenticated definer access and closed RLS tables even with these restrictions. Verify leaked-password protection separately in Auth when supported by the project plan.
+- Run `node scripts/build-dev.mjs`, then `node scripts/test-regression.mjs` from the repository root with Playwright and Chrome available. The second command runs 54 local suites, including program transitions, sign-in fallback, keyboard flow and small-screen checks. It disables analytics ingestion. Verify hosted behavior with `node scripts/test-program-transition.cjs https://dev.strongstart.app/`.
+- On the development database run `scripts/test-client-grants.sql`, `scripts/test-incremental-sync.sql`, `scripts/test-coach-consistency.sql` and `scripts/test-coach-attention.sql`. These fixtures roll back. The last check confirms that the retired functions are absent and the remaining coach routines keep their access rules.
+
 ## Verification and troubleshooting
 
 ### Self-service deletion (dev, November 11, 2026)
@@ -490,7 +549,7 @@ Run `node scripts/test-persistence.mjs` for synthetic VM checks covering unit mi
 
 `modal()` provides a named dialog, initial focus, inert background, and retained focus through dialog redraws. Global Escape/Tab handlers close/trap focus; `closeModal()` restores the original or equivalent opener after callers rerender. Confirmation dialogs focus Cancel initially. No zoom settings were changed.
 
-New setup drafts carry `a.quickSetup:true`; existing drafts have no marker and retain their full flow. Quick setup has eight screens, requires confirmation of each place's equipment and explicit experience/comfort/limitations answers, and defers display and detailed cardio preferences. Early pause keeps a checkpoint with no generated block. Plan generation occurs after the schedule screen. New-user defaults use a walking warm-up and no extra cardio; first-workout guidance appears on Today. This is additive JSON metadata, with no new database migration.
+New setup drafts carry `a.quickSetup:true`; existing drafts have no marker and retain their full flow. Quick setup has eight core screens plus one level per selected body-weight goal, requires confirmation of each place's equipment and explicit experience/comfort/limitations answers, and defers display and detailed cardio preferences. Early pause keeps a checkpoint with no generated block. Plan generation occurs after the schedule screen. New-user defaults use a walking warm-up and no extra cardio; first-workout guidance appears on Today. This is additive JSON metadata, with no new database migration.
 
 Run `node scripts/build-dev.mjs` for the combined persistence/onboarding and offline worker checks. Browser verification covers phone-width onboarding, saved setup resume, dialog keyboard behavior, and reopening/logging/reloading with the app server stopped. Worker tests cover total network failure including SDK fallback and cache exclusion. These do not establish physical iPhone/Android or assistive-technology compatibility.
 
@@ -564,6 +623,19 @@ On dev, `setSync()` updates one initially hidden `#sync` button in a sticky `.ap
 The profile entry opens a coaching-first hub. `SETTINGS_GROUPS` and `SETTINGS_PAGES` describe icon menus; `settingsFields()` renders the existing setting controls on direct destination screens. The UI continues to use the existing save, unit conversion, plan adjustment, consent, Auth and coaching functions. No stored-state schema or database permission changes accompany this navigation.
 
 `settingsGo()` saves presentation-only routes in browser history, including menu scroll and opening-control focus. A per-page navigation token and account/coach-view owner scope prevent stale history entries from being applied after navigation resets or account changes. Back/Forward never restores account or workout snapshots. Equipment exits still reconcile the current plan. Ordinary bottom navigation ends the Settings history scope; reload starts a fresh scope. Messages continue to use the existing conversation overlay and draft/scroll behavior. Sign-out clears the Settings navigation scope after successful account sign-out.
+
+## Personal records and coaching on dev — December 26, 2026
+
+- `createRecordSummary()` retains the first measurement and lifetime best per exercise and metric, completion count and most recent completion time. Both IndexedDB and the in-memory fallback use the same facts. No session rows or weekly summaries need to be added.
+- Use completion time for resumed workouts and exclude partial, invalid and future sessions. On completion, compare the credited workout key with the current week’s distinct keys for the weekly goal milestone. A saved workout can stand in for its scheduled workout.
+- Records use Progress measurements. An estimate must beat the previous high by more than 0.02 kg and differ at displayed precision. Holds and reps must improve in their own units. Compare the completed session with the summary before saving the new log. The set cue stays provisional until completion.
+- Workout rows can carry an optional `input` map for incomplete or invalid field text. Keep it separate from numeric fields. `setInputValue()` accepts a point or comma for weights and `setIssue()` checks working sets before advancing. Cleared values survive rerenders and reloads until corrected. No history rewrite is required.
+- `saveWorkoutSet()` waits for the specific local write before announcing success or showing the PR, independently of cloud delivery. A rejected write restores the prior draft and timer for recovery. The display and live status share the same set label.
+- `setRecord()` compares a new working set to completed history and any stronger logged set of the same exercise in this draft. The stepper and numeric inputs update the cue. Only a new `fdone` can show the celebration. It lives in the current workout view for at most 2.4 seconds, ignores taps, honors reduced motion and leaves announcements in the existing live region. Saving an edit and reopening a draft cannot replay the celebration.
+- `returningToTraining()` checks the last completed workout and recent extra sessions for the first-workout-back milestone in the recap.
+- The standard check-in compares three matching best sets. Previously saved check-in items and their private notes remain accessible through the full check-in.
+- The short-screen layout places the workout before the progress rings. Guided phases and superset introductions use a scrollable stage with a separate action area.
+- Run `node scripts/test-training-review.cjs` and `node scripts/test-coach-attention.cjs` with an optional development URL. Both use synthetic data. A signed-in coach and member and physical device behavior need separate verification.
 
 ## Private authoring review sequences
 

@@ -13,7 +13,7 @@ const server=http.createServer((req,res)=>{try{const file=path.join(root,'dist',
   await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.fulfill({status:200,body:''}));
   const response=await page.goto(url);assert.equal((await response.text()).replace(/\r\n/g,'\n'),html.replace(/\r\n/g,'\n'),'hosted source differs');
   await page.evaluate(()=>{
-   sb=null;AUTH.ready=true;ui.qsLater=true;state=defaults();logs=[];
+   sb=null;AUTH.ready=true;ui.qsLater=true;lsSet(LOCAL_ONLY_KEY,'1');state=defaults();logs=[];
    state.setup.a={...state.setup.a,quickSetup:false,name:'Unfinished answer',bw:180};render();
   });
   await page.locator('[data-action="sulater"]').click();

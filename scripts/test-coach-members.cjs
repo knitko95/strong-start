@@ -23,13 +23,13 @@ const server=http.createServer((req,res)=>{
       CLOUD.ok=false;clearTimeout(CLOUD.t);cmReset('coach-a');
       window.roster=[];
       sb={rpc:async name=>({data:name==='coaching_organization'?{organization:{id:'test-org',name:'Synthetic organization'},self:{id:AUTH.user.id,role:'coach',is_admin:false},coaches:[{id:AUTH.user.id,name:'Synthetic coach',role:'coach',is_admin:false}],members:roster.map(p=>({id:p.id,coach_id:AUTH.user.id})),audit:[]}:name==='coach_people'?roster:name==='coach_messaging'?{coach:null,inbox:[]}:null}),
-        from:()=>({select:()=>({order:()=>({limit:async()=>({data:[]})})})})};
+        from:()=>({select:()=>({eq(){return this;},order:()=>({limit:async()=>({data:[]})})})})};
       ui.tab='people';await loadPeople();
     });
     await page.getByRole('heading',{name:'Your people',exact:true}).waitFor();
     assert.equal(await page.locator('[data-action="personopen"]').count(),0);
     await page.getByText(/No members yet/).waitFor();
-    await page.getByRole('button',{name:'Invites',exact:true}).click();await page.getByRole('button',{name:'Invite someone',exact:true}).click();
+    await page.getByRole('button',{name:'Invites',exact:true}).click();await page.locator('[data-action=invitenew]').click();
     await page.getByRole('heading',{name:'Invite someone',exact:true}).waitFor();
     await page.getByRole('button',{name:'Cancel',exact:true}).click();
     await page.evaluate(async()=>{

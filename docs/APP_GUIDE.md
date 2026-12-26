@@ -12,7 +12,7 @@ On dev, secondary actions have larger touch areas, mode selectors use a shared h
 
 The profile icon opens **Profile & settings**. Equipment returns to **Places & equipment**. Weekly weigh-ins opened from **Your profile** return there and keep the profile icon highlighted; weigh-ins opened from Today return to **Today**. Coach tools return to **Profile & settings**. Browser Back and the visible Back control preserve the menu you came from.
 
-Privacy and Terms use the same fonts, color palette and light/dark choice as the app, including **Match my phone**. They keep their reading layout and existing policy wording. The app stores only the color and appearance choices in a small display-preference cache on this browser; no account or workout data is read by the policy pages. Direct visits without that cache use Blush and the system appearance. Back to Strong Start uses the previous app page when the browser can restore it, with the app root as its normal link destination.
+Privacy and Terms use the same fonts, color palette and light/dark choice as the app, including **Match my phone**. The privacy page describes how optional profile photos are cropped, saved, shared and removed. The app stores only the color and appearance choices in a small display-preference cache on this browser; no account or workout data is read by the policy pages. Direct visits without that cache use Blush and the system appearance. Back to Strong Start uses the previous app page when the browser can restore it, with the app root as its normal link destination.
 
 ## Connected sign-ins on testing — November 15, 2026
 
@@ -119,13 +119,13 @@ The public sign-in page describes workout planning, exercise instructions, track
 3. A cancelled, expired, or already-used invite needs attention from the coach. A disabled account sees **This account is paused**. **Check again** retries access; it does not reactivate the account.
 4. Use **Forgot your password?** for the email reset flow. Finish it on the link's destination page. Do not create a second account to recover an existing one.
 
-The ordinary guest button is hidden during beta. Local-only handlers/storage remain for older local sessions and fallback behavior, not as the normal new-user workflow.
+The beta requires an invitation. If a new device cannot load sign-in, it shows **Sign-in unavailable**. Check your connection and tap **Try again**. A device with a saved workout, plan or existing local session can still work offline. Let it sync after reconnecting.
 
 ## Putting it on a phone
 
 The live app is now [strongstart.app](https://strongstart.app/). Use your existing account there after checking that the old GitHub Pages app says **Synced**. An unfinished workout saved only in the old browser/app does not move automatically. The new address needs its own Home Screen installation; keep the old one until your account data is verified. See [transition details](DOMAIN-TRANSITION-2026-11-11.md).
 
-The app fits the phone's width and scrolls vertically. The bottom menu stays fixed, with extra clearance for rounded edges and the home indicator; it remains hidden during setup and the focused workout flow. Touch zoom is restricted where the browser allows it, though browser accessibility settings may override this. Form fields use at least 16px text on phones to avoid focus zoom.
+The app fits the phone's width and scrolls vertically. The bottom menu stays fixed, with extra clearance for rounded edges and the home indicator; it remains hidden during setup and the focused workout flow. The test app allows pinch zoom on the page and in panels. A short phone shows a smaller exercise demo so the set controls stay in reach. Use the expand button for a larger view. Form fields use at least 16px text on phones to avoid focus zoom.
 
 After sign-in, supported phone browsers show Home Screen instructions before setup. On iPhone/iPad, use the browser's Share menu and **Add to Home Screen**. On Android, use **Install Strong Start** if available or the browser's install/Home Screen menu. Browser versions can change the exact controls.
 
@@ -148,25 +148,35 @@ Each option opens its controls directly. Changes save automatically; the save in
 
 ## Body-weight moves
 
-Setup asks, right after limitations, whether the person wants any body-weight moves in their plan: pull-ups, chin-ups, push-ups, dips, hanging leg raises or single-leg squats. Each one picked gets a "How are your ___ right now?" question. People who already finished setup see the same question once in the new-questions pop-up.
+In quick setup, open **Body-weight goals (optional)** on the limitations screen to pick pull-ups, chin-ups, push-ups, dips, hanging leg raises or single-leg squats. Each choice adds a starting-level question. The longer setup and the separate goal editor keep their own selection screen.
 
-Each move is a ladder of steps (for pull-ups: dead hang, scapular pull-ups, flexed-arm hang, slow negatives, assisted pull-ups, then sets of 2, 5 and 8). The answer sets the starting step; the strongest answer starts at the last step, where the move is a regular exercise that adds reps, then weight. A step moves up on its own after the target is hit in two completed workouts in a row; a swap for that workout does not count. The workout summary shows progress and offers **Stay on step N** after a move up.
+Each move is a ladder of steps. Your answer sets your starting step. On the test app, meeting the goal in all three sets for the required number of workouts prompts you to move up when you control progression. A swap for that workout does not count. The final step can become a regular exercise with added weight.
 
-The move goes first in the workouts that already train that pattern (up to two a week). Early steps (hangs and holds) are added without removing anything; later steps take the place of a move for the same muscles only when the workout would run over time. Moves that need a pull-up bar or dip bars are greyed out when no place has them, and dips (shoulders) and single-leg squats (knees) show a warning when that limitation is picked.
+The move goes first in workouts that already train that pattern, up to twice a week. Moves that need a pull-up bar or dip bars are unavailable when no place has them.
+
+On the test app, setup, member and coach controls check each step against the selected limitations. You can still choose compatible steps. If a saved step becomes unavailable, your goal stays saved and the app leaves the conflicting exercise out of the workout. Caution messages alone do not block exercises.
 
 **Plan › Body-weight moves** and **Settings › Goals** open each move's page: the steps, **Go back a step**, **Move up now** and **Remove from my plan** (the step is kept if it's added back). In a workout, Swap lists the easier and harder step first, for that workout only. The library lists every step; "Only moves that fit your level" shows steps up to one past the current step. New step exercises have no demonstration yet. In a member's app, a coach can use Go back a step and Move up now and turn **Move them up automatically** off or on; these go out with the coach's other plan changes (plan update field `moves`).
 
 ## Coach check-in
 
-Each person in **Your people** has a **Check-in** button ("Check-in · N new" when there is something new). It lists, from the last 30 days of workouts: **New records** (an exercise's best set beats every earlier session), **Moved up** (body-weight steps), **Going well** (every planned workout this week, weight up since last time) and **Needs a look** (same weight and reps 3 workouts in a row, a move skipped in 2 or more workouts, missed workouts last week). The pop-up has **Mark all as seen** and **Open full check-in**.
+On the test app, **Saved for later** keeps an item and its note until **Done**, even after the original week or workout falls outside the recent list. An older saved note can still appear without its original event details. If another tab changed the list, reopen it before trying again.
+
+On the test app, private notes stay with the member and check-in item you opened. Reopen the item if you switched accounts or members while editing.
+
+Open **Check-in** on a member’s row to review new items from the last 30 days. **Recent bests** compares completed workouts in the most recent 150 logs from the last 120 days. **Needs a look** can flag the same weight and reps for three workouts, repeated skips or missed workouts. Choose **Mark all as seen** or **Open full check-in**.
 
 The full check-in opens in the member's app (also from **Check-in** in the coach banner): each new item has **Seen**, **Save for later** and **Add note**; **Mark the rest as seen** handles the rest. Saved items keep their note until **Done**; seen items show under **Earlier** and are dropped after 30 days. Marks are stored with the coach's private notes for that member (`coach_private` action `checkin`), so only that coach sees them. Coach messages such as "Something hurt" are not part of the check-in yet; they stay in Messages.
 
 ## Setup
 
-New users have eight screens: optional profile details, goals, training places, equipment confirmation, experience and equipment comfort, limitations, schedule, and first-week preview. Equipment presets show a compact selected list with **Change equipment** for the full checklist; every selected place must be confirmed. Age, body weight, and gender are behind an optional disclosure. Colors and detailed exercise/cardio preferences can be changed later in Settings. New plans initially use suitable exercises for the available equipment, a walking warm-up, and no additional cardio after lifting. A short first-workout guide appears on Today.
+New members enter their first name, age, body weight and height. Gender is optional. Choose up to two goals. If you have an invite, you’ll see the coach who invited you and any setup path they picked. Otherwise you can look up a coach by code or continue without one if you already have access.
 
-Existing in-progress setups keep their longer question flow and saved answers. Pausing a new setup before plan review saves the checkpoint without generating an unchecked plan.
+**Send request and continue** shares your name and current setup answers with that coach immediately. Finishing setup sends the rest, including any limitations. A coach can review your answers before deciding. If you’re waiting for access, keep using the same device until your coach accepts. That’s where your workouts are saved while you wait.
+
+Choose quick setup, a detailed plan built around you or **I have my own plan**. In the last option you can set a program length or decide later. Create your first workout now or return to Today. Open **Saved workouts** on Plan to start a workout or use it in your schedule when you have permission to edit. You can change paths under **How you use Strong Start** in Settings.
+
+The coach button opens messages, check-ins and shared notes. You and your coaching team can edit shared notes. A coach’s private notes stay separate. During a workout, use **Ask your coach** in the exercise menu.
 
 If you pause setup and update your information in Settings, those saved changes carry into the paused answers. Once you have a plan, goals, training places, experience/comfort, and a valid schedule saved, a Settings change clears **Finish setting up** without rebuilding your plan or resetting progress. If setup is still incomplete, Continue keeps your saved information and unfinished answers.
 
@@ -232,7 +242,35 @@ Expand **Plan > Muscles this week** below the workouts (since 0.37.1 it holds th
 
 After selection, the muscle's name becomes the outlined selector button (for example, **Quads ⌄**), with estimated weekly sets beside it. Tap that button to choose another muscle; there is no separate repeated muscle heading.
 
+## Starting a planned workout
+
+Start your next workout from **Today** or choose another from **Other workouts**. If you paused a workout with a different place or duration in an earlier test build, **Resume** keeps those choices and your logged sets.
+
+In setup and on Today, **Muscles without sets** lists gaps for the selected place. Check available equipment or review a compatible body-weight goal. You can continue with gaps. If a step needs different equipment, your progress stays saved. You can change places or wait before moving up. A swap on a body-weight step lasts for that workout.
+
 ## Doing a workout
+
+Tap **Log set**. When the previous workout used the same exercise and unit, **Last time** shows the corresponding set. Tap a completed set to correct the weight or reps, then **Save changes**. Rest follows the planned time. Adjust by 15 seconds or tap **Ready**. Paired exercises still rest after the pair.
+
+Use **Pause workout** when you leave. Today keeps your place after a reload. New workout times include rest between sets and exclude explicit pauses and breaks between partial saves. Older saved times stay as recorded.
+
+On the test app, expand the equipment groups during setup to review your selections. **Change equipment** lets you correct them. Confirm each training place before continuing. In **Library**, the equipment link counts only additional results matching the current search, level and filters. **Clear filters** restores the default level and equipment choices.
+
+On short phones, **Today** puts the next workout before the progress rings. The primary action stays in view while you scroll through warm-up, superset and cool-down details. When editing a plan, tap the workout header to expand it or use the separate **Rename** action.
+
+After you save a completed workout, the recap celebrates new personal bests and milestones. Your first improvement in a measurement can earn **First gain**. Completing a different workout for each planned session earns **Weekly goal reached**. Repeating the same workout counts once toward that goal.
+
+Open **Next targets** in the recap to see your suggestions for the next session. The app uses the weight and reps you logged and how the exercise felt. You can also find earlier suggestions in the session’s **Plan & progression** details.
+
+On the test app, a gold trophy below the weight and reps tells you when the numbers would beat your personal record (PR). Change either number to see the cue update. Loaded lifts use estimated max, holds use seconds and rep-based movements use the best rep count. The comparison below **Log set** shows the previous and projected values.
+
+Enter a weight with a decimal point or comma, such as 22.5 or 22,5. If you clear a suggested number, enter its replacement before logging. Use whole reps or seconds. The set stays open if a value needs correction.
+
+Tap **Log set** to save on this device. The confirmation uses the set number shown on screen, including warm-up sets and paired exercise letters. If saving fails, your entry stays open. Check the sync warning before retrying. For a personal record, a brief trophy animation plays after the local save while your workout continues. Reduced motion shows a still trophy. Finish the workout to confirm your record in the recap. First attempts, ties and edits skip the celebration. A later set must also beat your best set in this workout. The recap celebrates your first completed workout, then 5, 10, 25 and each multiple of 50.
+
+On a rest day, **Recovery** starts the walk or bike ride and stretches shown in the preview. Guided activities keep their moves when paused and reopened. If an older recovery draft already has logged lifting sets, you can finish that original session. On a training day, **Go light** still offers lighter strength work.
+
+On the test app, a started workout keeps its exercises and targets when the plan changes. If a new limitation rules out an exercise, review the prompt on resume and skip its remaining sets to keep the work already logged. If you delete a partial session from history, you can still finish the draft. It saves as a new session. Check the recap for confirmation that the device saved your work.
 
 On dev, workout screens account for the Testing banner and phone safe areas before positioning the bottom buttons. Longer screens scroll normally, with space below the controls. See the [spacing and screen coverage review](WORKOUT-LAYOUT-2026-11-11.md) for the remaining differences between the older screens and the new design.
 
@@ -275,15 +313,23 @@ The existing optional-cardio choice, effort check-in, working-set start and Fini
 
 ## Progress and programs
 
+On the test app, **Restart at week 1** resets the recommended order and weekly counts. Older sessions and personal records stay in history. After finishing the first recommended workout, the next one should appear even after reloading.
+
 On the test app, **Progress > Sessions** lists each workout's date, name, duration and exercise count. Partial workouts retain their partial label and completed/planned set counts. The two-line header combines the date, duration and exercise count beneath the workout name. Tap **View** or anywhere on its header to open it; **Hide** closes it. Each exercise shows numbered set tiles in three columns, wrapping extra sets onto another row. Loaded sets show weight above reps or seconds; unloaded sets show their reps or time. Bodyweight exercises distinguish added weight, and applicable exercises identify per-hand weights and per-side results. **Plan & progression** keeps the original targets, program/week and progression notes available without mixing them into the recorded results. The plan-notes disclosure and **Delete** share a footer. Members can delete a session after confirmation; coach preview remains read-only. The progress chart remains above the session list.
 
 On the test app, Progress also has **Exercises**, with name search and **All / Upper body / Lower body** filters. Open an exercise to see its past workouts and numbered set tiles, newest first, plus **View exercise trend**. **Exercises behind this score** opens that same list, clears any search/filter hiding the chosen exercise, expands it and scrolls to it.
 
-**Your exercise progress** offers **Overall / Upper body / Lower body**. An exercise needs four comparable completed sessions to contribute. Its first two results establish a baseline of 100; the latest three are smoothed using their median. Each contributing exercise has equal weight. Loaded lifts use estimated strength; reps-only moves use reps and timed holds use seconds. Partial workouts and movements without a meaningful comparable result remain in history but do not contribute. Overall includes core/mixed work; those exercises also remain in the All list. **Building your baseline** appears until enough history exists. Scores describe recorded exercise performance, not overall health/fitness. Adding or deleting history can change the graph and contributing exercises. See [the calculation rules and verification limits](HISTORY-PROGRESS-2026-11-12.md).
+**Progress** opens on **Overall**. Choose **Upper body** or **Lower body** to narrow the score and graph. Until one exercise has four comparable sessions, you’ll see **Building your baseline**. Your logged sets are available in **Sessions** and **Exercises** right away.
+
+Your **Progress score** appears once an exercise has four comparable completed workouts. Each qualifying exercise counts equally. The first two results set its baseline of 100. The median of the latest three measures recent performance. The score tracks your own recorded exercise performance. Partial workouts and movements without a comparable result stay in history and are excluded from the score. Overall includes core and mixed work. Adding or deleting history can change the graph and contributing exercises. See [the calculation rules and verification limits](HISTORY-PROGRESS-2026-11-12.md).
 
 Programs last six weeks, measured from the program start date. Targets depend on experience, goals, completed work, and difficulty feedback. Beginner/returning users have easier introductory weeks; older beginners can have a longer easing period. The app offers later check-ins and suggestions to adjust workload.
 
-At the end of a program, Today offers **Start the next program**. Settings also lets the person start early, restart week 1, or return to a stored previous program when available. Starting a new program carries exercise progression forward; the variety setting governs which exercises change. It is a user action, not an automatic calendar reset.
+Today tracks workouts this week and your six-week program. The week count moves forward at the end of a week or when you complete that week's schedule. After week six it stays at **6 / 6 weeks**.
+
+After six weeks, **Start the next program** appears above the workout on Today. Starting is optional. Settings also lets you start early, restart week one or return to your previous program. Exercise progression carries forward and your variety setting controls which exercises change.
+
+Finish or explicitly discard an open workout before changing programs. Saved partials can be resumed. If a previous program has an unfinished workout from an older version, choose **Recover previous workout**, confirm, then resume on Today. Recovering brings back the earlier exercises. Completed workouts and weights stay saved. If you’ve already logged workouts in the newer program, its dates and workout order stay in effect.
 
 Weekly weigh-ins are optional and can show a trend while hiding the number. A saved weigh-in also updates the body-weight setting used by starting-weight suggestions.
 
@@ -295,7 +341,9 @@ On dev, sign in to the same account on another device to retrieve its data. Inde
 
 The latest resolved conflict remains available through **Profile & settings > Account & data > Sync status > Copy last conflict recovery** until another conflict is resolved, you switch accounts, or sign out. Keep a private copy before those actions if needed. The first sync after upgrading may ask you to choose between differing older device/account copies because no shared baseline was recorded previously.
 
-Use **Profile & settings > Account & data > Backups > Download backup** (on the test app) to keep a personal copy. **Restore my backup** replaces state/logs after confirmation. The signed-in warning explains that the replacement syncs to the account and other devices and may remove account workouts missing from the backup. Back up first and use only the intended person's data. On dev, an explicit restore gives imported workouts new internal IDs, so intentionally restored sessions can be saved even if their original copies were deleted. An ordinary reconnect does not restore deleted history. Do not paste a real backup into a public issue or repository.
+Use **Profile & settings > Account & data > Backups > Download backup** on the test app to keep a personal copy. **Restore my backup** checks the pasted backup and compares the current and incoming workout counts before you confirm. Missing history is rejected. A valid backup containing zero workouts can still replace all history.
+
+Choose **Download current backup** before loading a replacement if you want a way back. This is a manual download. For a signed-in or remembered account the replacement can sync on reconnect and remove workouts missing from the backup on other devices. Explicitly restored account workouts receive new IDs. An ordinary reconnect does not recover deleted history. Keep backups private.
 
 Changing lb/kg converts working weights, previous sets, historical set/planned weights, body weight, weigh-ins, and active/saved drafts. Display values are rounded to two decimals; stored conversion values retain more precision. Version 6 records units explicitly. Legacy values are assumed to use their saved profile unit: incorrect unit switches made before this fix cannot be reconstructed automatically. Historical free-text progression notes retain their original explicitly written units.
 
@@ -306,6 +354,12 @@ On dev, **Profile & settings > Account & data > Delete my account** permanently 
 App feedback remains in the private tracker and historical records to help improve the app. Reports sent with the name-and-ID notice retain those two details in the private tracker after account deletion. Earlier unattributed reports stay unattributed; historical database records lose their profile/workout links on deletion. Text and screen/device context remain and may identify the sender; contact the app owner to request removal of retained feedback. Successful deletion clears this browser's account copy. Other devices can retain offline copies until they reconnect; a connected current dev client removes its copy when account sync confirms the account is gone. Backups copied elsewhere are not erased.
 
 ## Feedback and coach tools
+
+On the test app, **Mark done** and replies cover member messages you have viewed. When you are reading older messages, a new arrival stays in **Needs reply** until you view and resolve it.
+
+After making plan edits, review **What’s changing**. **Discard** also clears draft changes to focus, custom days, light activity and rest days. During a member’s workout, independent changes can wait together. **Needs review** means an earlier update overlaps with this one or the member's plan changed. Undo the overlap or wait for the member to sync, then reopen their app and review the plan again. If a send is unconfirmed, retry in the same preview.
+
+On the test app, suggested weights display in the member's current units. Saving other plan edits leaves the original suggested weight intact, even if the display has been rounded after switching between pounds and kilograms.
 
 Approved signed-in users can choose **About the app** (the private feedback tracker) or **To my coach** (their assigned coach's conversation). The Feedback form includes your account display name and account ID in the private GitHub issue, along with the loaded version/build and screen/device type. People and agents with tracker access can see these details. Email, other profile details and workout records are excluded. A missing name is shown as **Name not set**, with the verified account ID retained. Older forms/reports keep their original attribution. Leave out personal, health and login details. A failed send keeps its draft during the current page session; an unchanged retry reuses its report ID. **Saved for delivery** means the server has retained it and will continue delivery even after the app closes. Unsaved drafts do not survive reload/sign-out.
 
@@ -354,7 +408,7 @@ Admins can choose **Change coach** on a member. The confirmation explains that t
 - **Muscles this week** (formerly Balance this week; coach view and people coaching themselves) opens like the other Plan sections, with a closed summary such as "3 on target · 5 building · 2 not enough". Its sets chart shows ten main groups (chest, back, shoulders, biceps, triceps, core, glutes & hips, quads, hamstrings, calves); tap one for its parts (upper vs middle/lower chest by name: incline = upper; lats/upper back/traps; front/side/rear delts; abs/obliques; glute max/glute med/inner thighs). Sets count with `countOf()` (owner-approved Nov 20, 2026 after an independent audit): main muscle 1 set, support ½, stabilizers 0. Lower-body moves follow movement-pattern defaults as the app teaches them, with listed exceptions (e.g. back squat, box squat, Bulgarian split squat and high step-up count glutes as main; Cossack and sumo count inner thighs as main). Jumps, throws, slams and battle ropes count nothing; swings, snatches, push press and clean-and-press count half. Abs/obliques count only from direct core moves; planks, dead bugs, Pallof presses, halos and carries are listed as core stability work. Core with stability work and under 4 sets reads **Stability only** (green; amber with a tip and + Add for Build muscle). Bulgarian split squats (taught upright) count glutes ½; the Forward-Lean Bulgarian Split Squat and Forward-Lean Reverse Lunge (added Nov 20, 2026) count glutes as main. Focus extras use only moves whose main muscle is the focus (core holds as a last resort) and skip harder moves for Just starting/Getting back into it. For Build muscle or Lose weight goals: Not enough (<4), Building (4–9), On target (10–20, focus muscles 15–25; these ranges are coaching choices built on ACSM 2026’s ~10 sets a week, not ACSM numbers), High volume; for other goals it checks each muscle is trained twice a week. Only Not enough offers **+ Add**, which opens a sheet with the weekly-set change, up to two preselected days that suit the muscle (tap to leave one out), three suggested moves and **See all**. If a day would run long, rests are shortened only down to the goal's floor (strength main lifts 2:00/1:30, other main lifts 1:15, accessories 0:45); if they are already there, the sheet says the workout gets longer instead. Self-coached members get the same sheet (owner decision Nov 20, 2026). **How are targets set?** explains counting, labels, the person's goal, a beginner note for Just starting/Getting back into it, the everyday-training scope and sources (ACSM 2026, Pelland et al. 2026, Schoenfeld et al. 2017). Owner decisions Nov 19–20, 2026.
 - **Heads up** popup (dev, Dec 9, 2026): when a coach's edit, or a member's in Edit plan, leaves a muscle group under its weekly minimum, the popup names it and offers **Add [move] to [workout]** (swaps out a move from a group with sets to spare, or adds one if the workout has room), **Undo the change** or **Keep my change**.
 - **Adjust** lets a coach **Suggest a weight**; the member sees a green **Coach: try 25 lb** tag and keeps control of their working weight.
-- **Your private notes** sit at the bottom of the member's Plan and only the coach who writes them can read them. Opening a member's app shows **Since you last looked** (finished workouts, swaps, weight and schedule changes since the coach's last visit or last sent update) and adds it to the notes.
+- **Your private notes** sit at the bottom of the member’s Plan. On the test app, **Since you last looked** shows recent activity separately and keeps the last summary available. Existing note text stays intact. If saving fails, your edits remain in the current preview. **Review copies** lets you compare another tab’s saved version with your draft before choosing what to keep.
 - The member's Today shows the update after it applies: what changed, the coach's note, **See my plan**, **Reply** and × to close it. Renamed workouts show a green **Renamed** tag on Plan.
 - **Focus areas** (#154, dev Nov 20): Profile & settings › Focus areas, up to two of Glutes, Legs, Chest, Back, Shoulders, Arms, Abs and core, or Keep it balanced. Legs means quads, hamstrings and calves; Glutes is separate, so choosing both adds one of each extra without overlap (owner decision Nov 20, 2026). Moves not done yet switch to versions that work the focus harder, and days that train a focus add one extra move (a part of the area the day misses first) before the core extras; time limits trim it like other extras. 2 days × 30 minutes shows a short-time warning. Coaches set it in Edit plan; it's sent only when changed and marks it set by the coach, which locks the member's choice while they have a coach. The setup question is not added yet (owner wants to discuss setup paths first).
 - Members can choose **Remove my coach** in **Profile & settings**. They coach themselves (Plan › **✎ Edit plan** with **Save**, the balance card and the same warnings), keep their plan, history and messages, and can **Rejoin** anytime. The former coach loses access to the app, keeps the conversation tagged **Former client** and can use **Invite back**; the member's thread offers **Ask … to coach me again**. Unapplied coach updates are dropped. Organization admins still see these members under **Without a coach** and can open their app (**Admin view**). The confirm sheet says the Strong Start team can still view the app for support: update the privacy policy before this reaches production.
@@ -370,7 +424,7 @@ See [architecture](ARCHITECTURE.md) for permission boundaries and [the review](R
 
 ## Dialog accessibility
 
-Dialogs have accessible names, place focus inside on opening, keep Tab/Shift+Tab within the dialog, and close with Escape. Closing restores focus to the opening control (or a nearby page heading if it no longer exists). The underlying page is temporarily inert. Confirmation dialogs initially focus Cancel. Touch zoom restrictions and safe-area layout are preserved.
+Dialogs have accessible names, place focus inside on opening, keep Tab/Shift+Tab within the dialog, and close with Escape. Closing restores focus to the opening control (or a nearby page heading if it no longer exists). The underlying page is temporarily inert. Confirmation dialogs initially focus Cancel. On the test app, dialogs allow pinch zoom and retain safe-area spacing.
 
 ## App versions and release notes
 

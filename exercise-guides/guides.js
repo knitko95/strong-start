@@ -65,8 +65,8 @@
       entry.timeout=setTimeout(fail,45000);
       await viewer();if(!owned(entry))return;
       const model=document.createElement('model-viewer');entry.model=model;
-      model.setAttribute('alt',`${guide.name} demonstration. Drag or use arrow keys to rotate; scroll or pinch to zoom.`);
-      model.tabIndex=0;model.setAttribute('camera-controls','');model.setAttribute('touch-action','pan-y');model.setAttribute('disable-pan','');
+      model.setAttribute('alt',inline?`${guide.name} demonstration`:`${guide.name} demonstration. Drag or use arrow keys to rotate; scroll or pinch to zoom.`);
+      model.tabIndex=0;if(!inline)model.setAttribute('camera-controls','');model.setAttribute('touch-action','pan-y');model.setAttribute('disable-pan','');
       model.setAttribute('environment-image','neutral');model.setAttribute('shadow-intensity','0');model.setAttribute('field-of-view','32deg');
       model.setAttribute('min-camera-orbit','auto 30deg 1.2m');model.setAttribute('max-camera-orbit','auto 90deg 5m');
       model.setAttribute('camera-target',presentation.cameraTarget);model.setAttribute('interaction-prompt','none');
