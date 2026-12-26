@@ -54,6 +54,8 @@ Read this file first. It is the shared guidance for coding agents; `CLAUDE.md` i
 
 ## Dev-only setup practice
 
+**Release decision, December 26, 2026.** For 0.53.0 the owner authorized the signed-in setup paths, saved workouts and own plans, coach codes, requests, invitation options, coaching dashboard and shared notes, with corrected setup and coaching disclosures. This updates the earlier test-only designation for those real-account features. The practice page, practice storage and colors, pretend coaches, sample requests and practice database functions remain excluded from production.
+
 - `?practice` on the test app (`https://dev.strongstart.app/?practice`) is a throwaway setup sandbox for the owner (no sign-in, no cloud, separate storage, **Start setup again** banner). See [environments](docs/ENVIRONMENTS.md).
 - Owner decision (Dec 7, 2026): it is for testing only and must **never** go live. Keep it out of `main`: build release branches from `origin/main` and bring over only the approved change, never the practice code (`SETUP_PRACTICE` in `index.html`, the practice key in `appearance.js`). It has no release-notes entry. Setup changes made in the app show up in the practice page automatically; only the setup change itself goes live once the owner approves it.
 

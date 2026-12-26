@@ -14,24 +14,37 @@ const server=http.createServer((req,res)=>{const file=path.join(root,'dist',req.
   const backend={revision:'0',state:null,logs:[],deleted:[]},updates=[];let fail=false,lose=false;
   async function rpc(name,p){
    if(fail)return {error:{message:'Synthetic network failure'}};
-   if(name==='read_account_snapshot')return {data:clone(backend)};
-   if(name!=='commit_account_snapshot')return {data:false};
-   if(p.p_revision!==backend.revision)return {data:{ok:false,snapshot:clone(backend)}};
+   if(name==='read_account_changes'){
+    const changes=p.p_since===backend.revision?[]:[
+     ...backend.logs.map(data=>({id:data.id,data,deleted:false})),
+     ...backend.deleted.map(id=>({id,deleted:true}))
+    ];
+    return {data:clone({revision:backend.revision,state:backend.state,changes,next:null})};
+   }
+   if(name!=='commit_account_changes')return {data:false};
+   if(p.p_revision!==backend.revision)return {data:{ok:false}};
    const st=clone(p.p_state);let applied=0;
    if(p.p_apply_coach&&st.block&&!st.draft)for(const u of updates.filter(u=>!u.applied)){st.block.plan={...st.block.plan,...u.plan};st.coach={note:u.note};u.applied=true;applied++;}
-   for(const l of backend.logs)if(!p.p_logs.some(x=>x.id===l.id))backend.deleted.push(l.id);
-   assert.ok(p.p_logs.every(l=>!backend.deleted.includes(l.id)));
-   if(JSON.stringify(st)!==JSON.stringify(backend.state)||JSON.stringify(p.p_logs)!==JSON.stringify(backend.logs)||applied){backend.revision=String(+backend.revision+1);backend.state=st;backend.logs=clone(p.p_logs);}
+   const byId=new Map(backend.logs.map(l=>[l.id,l]));
+   for(const id of p.p_deletes){byId.delete(id);backend.deleted.push(id);}
+   for(const l of p.p_upserts){assert(!backend.deleted.includes(l.id));byId.set(l.id,l);}
+   const next=[...byId.values()];
+   if(JSON.stringify(st)!==JSON.stringify(backend.state)||JSON.stringify(next)!==JSON.stringify(backend.logs)||applied){
+    backend.revision=String(+backend.revision+1);backend.state=st;backend.logs=clone(next);
+   }
    if(lose){lose=false;return {error:{message:'Synthetic response loss'}};}
-   return {data:{ok:true,applied,snapshot:clone(backend)}};
+   return {data:{ok:true,applied,revision:backend.revision,state:clone(backend.state)}};
   }
   const pages=[],errors=[];
   for(let i=0;i<2;i++){
    const page=await browser.newPage({viewport:{width,height:844}});pages.push(page);
+   // Cover the localStorage fallback with the same delta API as IndexedDB.
+   await page.addInitScript(()=>Object.defineProperty(window,'indexedDB',{value:undefined}));
    page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
    await page.route('**/*',r=>new URL(r.request().url()).origin===new URL(url).origin?r.continue():r.fulfill({status:200,body:''}));
    await page.exposeFunction('syntheticRpc',rpc);const response=await page.goto(url);
    assert.equal((await response.text()).replace(/\r\n/g,'\n'),html.replace(/\r\n/g,'\n'),'served source differs from tested build');
+   await page.waitForFunction(()=>state&&document.querySelector('#app h1')&&!PAGE.flight&&!DEVICE.pending);
    await page.evaluate(initial=>{
     state=defaults();state.setup=null;state.onboarded=true;state.settings.name='Sync test';state.settings.goals=['muscle'];state.settings.days=[1,4];state.settings.split='ul2';state.settings.comfort='machines';state.settings.tstyle='machines';state.settings.cardio={style:'walk',jog:'none',after:0};state.places=[{k:'gym',n:'Gym',eq:PLACE_TYPES.gym.eq.split(' ')}];state.curPlace='gym';logs=[];newBlock();
     if(initial.state){state=copySync(initial.state);logs=copySync(initial.logs);}
@@ -54,7 +67,7 @@ const server=http.createServer((req,res)=>{const file=path.join(root,'dist',req.
   assert.match(await b.locator('#sync').innerText(),/Device save failed/);
   await b.locator('#sync').focus();await b.keyboard.press('Enter');
   await b.getByRole('heading',{name:'Device save failed'}).waitFor();
-  await b.getByRole('button',{name:'Close',exact:true}).click();
+  await b.getByRole('dialog').locator('.sheet-close').click();
   await b.evaluate(()=>{storageOk=true;setSync();});
   assert.equal(await b.locator('#sync').isVisible(),false);
   await b.context().setOffline(true);
@@ -74,8 +87,12 @@ const server=http.createServer((req,res)=>{const file=path.join(root,'dist',req.
   await b.waitForFunction(()=>!CLOUD.busy&&!SYNC.conflict&&state.settings.name==='Phone version');
   assert.equal(await b.evaluate(()=>SYNC.recovery.device.state.settings.name),'Tablet version');
   // A coach update stays pending during a paused workout.
-  await b.evaluate(()=>{startWorkout(weekKeys()[0]);state.draft.paused=true;save();});await b.evaluate(()=>pushCloud());
+  await b.evaluate(()=>{startWorkout(weekKeys()[0]);Object.assign(Object.values(state.draft.sets)[0][0],{w:'20',r:'8',done:true});state.draft.pausedAt=Date.now();save();});
+  assert.equal(await b.evaluate(()=>pushCloud()),true);
   updates.push({plan:{},note:'Atomic coach note'});await b.evaluate(()=>pushCloud());assert.equal(updates[0].applied,undefined);
+  assert.equal(await b.evaluate(()=>newBlock()),false,'a pending coach change cannot bypass program protection');
+  assert.equal(Object.values(backend.state.draft.sets)[0][0].done,true,'paused set persisted on the server mock');
+  assert.deepEqual(await b.evaluate(()=>state.draft.sets),backend.state.draft.sets);
   await b.evaluate(()=>{state.draft=null;save();});await b.evaluate(()=>pushCloud());assert.equal(updates[0].applied,true);
   assert.equal(await b.evaluate(()=>state.coach.note),'Atomic coach note');
   // Losing a response after a commit is safely recovered by Retry sync.
@@ -93,7 +110,7 @@ const server=http.createServer((req,res)=>{const file=path.join(root,'dist',req.
   await b.evaluate(()=>window.scrollTo(0,300));
   assert((await b.locator('#sync').boundingBox()).y>=0,'banner stays at the top when scrolling');
   await b.locator('#sync').click();await b.getByRole('heading',{name:'Sync failed'}).waitFor();
-  await b.getByRole('button',{name:'Close',exact:true}).click();
+  await b.getByRole('dialog').locator('.sheet-close').click();
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   await b.screenshot({path:path.join(root,`test-results/sync-banner-${width}.png`),fullPage:true});
   fail=false;assert.equal(await b.evaluate(()=>pushCloud()),true);

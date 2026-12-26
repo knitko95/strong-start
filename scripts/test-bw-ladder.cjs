@@ -19,6 +19,7 @@ const R=await p.evaluate(()=>{const res={};
  state.ex['push-up']={w:5};const ps=bwSlot('push');res.w0=[target(ps).w];applyProgression(ps,[0,1,2].map(()=>({w:'0',r:'6',done:true})),'easy');res.w0.push(state.ex['push-up'].w,target(ps).w);
  res.miss=run(5);res.afterMiss=mvReps('push');
  res.hardUp=run(6,'hard');res.afterHard=mvReps('push');
+ // Beating the target in every set: next target starts from the lowest set done (owner, Dec 14 2026)
  state.moves={push:{step:6,rs:6,reps:2,auto:true,v:3}};const beat=run(5);res.beat=[beat.did,beat.to,mvReps('push')];
  state.moves={push:{step:6,rs:6,reps:2,auto:true,v:3}};const over=run(14);res.over=[over.to,state.moves.push.hits];
  state.moves={push:{step:6,rs:6,reps:6,auto:true,v:3}};
@@ -48,5 +49,5 @@ await p.evaluate(()=>{closeModal();document.querySelector('#app').innerHTML='<se
 await p.screenshot({path:out+'/bw-recap.png'});
 await p.locator('[data-action="mvhow"]').first().click();await p.getByText('When you move up').waitFor();await p.screenshot({path:out+'/bw-sheet.png'});
 assert.ok(await p.getByText('Go back to counter push-ups').count());
-await p.evaluate(()=>{closeModal();ui.tab='move';ui.mvKey='push';ui.mvFrom='plan';render();});await p.getByText('This workout: 3 × 6').waitFor();await p.screenshot({path:out+'/bw-page.png',fullPage:true});
+await p.evaluate(()=>{closeModal();ui.tab='move';ui.mvKey='push';ui.mvFrom='plan';render();});await p.getByText('Target per set · 6 reps').waitFor();await p.screenshot({path:out+'/bw-page.png',fullPage:true});
 assert.deepEqual(errors,[]);console.log('PASS body-weight ladder');await b.close();server.close();})().catch(e=>{console.error(e);process.exit(1);});

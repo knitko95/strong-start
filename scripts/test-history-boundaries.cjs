@@ -16,14 +16,19 @@ try{
  await p.evaluate(async()=>{state.settings.name='Edit during upload';logs[0].name='Latest workout edit';save();await flushDevice();transport.hold=false;transport.release();});assert.equal(await p.evaluate(()=>pendingUpload),true);assert.equal(await p.evaluate(()=>transport.snapshot.state.settings.name),'Edit during upload');assert.ok(await p.evaluate(()=>transport.snapshot.logs.some(l=>l.name==='Latest workout edit')));
  // Exercise the real coach preview cache, without any role/database mutation.
  const preview=await p.evaluate(async()=>{
+  // Mirror the authenticated coach context installed by onSignedIn. A member
+  // without the active coach role must never be used as the preview owner.
+  AUTH.coach=true; orgReset(AUTH.user.id);
   const own=JSON.stringify(await PAGE.store.exportParts(state)),ownStore=PAGE.store,memberState=structuredClone(state);memberState.settings.name='Preview member';memberState.draft=null;
   const member=Array.from({length:1200},(_,i)=>({...structuredClone(transport.snapshot.logs[i%transport.snapshot.logs.length]),id:'member-'+String(i).padStart(5,'0')})).sort((a,b)=>Date.parse(b.date)-Date.parse(a.date)||b.id.localeCompare(a.id));
   sb.from=table=>{const q={select(){return q;},eq(){return q;},order(){return q;},async maybeSingle(){return {data:{state:memberState,revision:'1'}};},async range(a,b){return {data:member.slice(a,b+1).map(data=>({data}))};}};return q;};
   await openPerson('fixture-member','Preview member');const result={count:historyCount(),raw:logs.length,temp:coachMode?.temporary?.name,ownUnchanged:JSON.stringify(await ownStore.exportParts(coachMode.own.state))===own};
-  state.settings.name='Unsent preview edits';save();persistLocal();await flushDevice();result.stillUnchanged=JSON.stringify(await ownStore.exportParts(coachMode.own.state))===own;exitPagedPerson();result.after=state.settings.name;return result;
+  state.settings.name='Unsent preview edits';save();persistLocal();await flushDevice();result.stillUnchanged=JSON.stringify(await ownStore.exportParts(coachMode.own.state))===own;
+  // Restore the coach's store without fetching the unrelated roster and invites.
+  exitPagedPerson(true);result.after=state.settings.name;return result;
  });assert.equal(preview.count,1200);assert.ok(preview.raw<=31);assert.equal(preview.ownUnchanged,true);assert.equal(preview.stillUnchanged,true);assert.equal(preview.after,'Edit during upload');await p.waitForFunction(async name=>(await indexedDB.databases()).every(d=>d.name!==name),preview.temp+'_indexed');
  // Repeated offline recording cannot accumulate a growing in-memory log list.
- await p.evaluate(()=>{CLOUD.ok=false;sb=null;AUTH.user=null;});
+ await p.evaluate(()=>{CLOUD.ok=false;sb=null;AUTH.user=null;AUTH.coach=false;orgReset(null);});
  for(let i=0;i<5;i++){await p.evaluate(async()=>{startWorkout(nextWorkoutKey());const pk=dSlots()[0].pk;state.draft.sets[pk][0]={w:'25',r:'10',done:true};finishWorkout();await flushDevice();});await p.waitForFunction(()=>logs.length<=31&&!PAGE.reloadFlight&&PAGE.loadedHistory===PAGE.store.historyVersion);}
  await p.evaluate(()=>refreshHistory(false));assert.equal(await p.evaluate(()=>historyCount()),125);
  // Equal timestamps, mixed-case IDs and unrelated sessions preserve old rules.

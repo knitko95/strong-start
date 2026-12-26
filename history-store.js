@@ -97,14 +97,16 @@
       return {...m.value,logs:await this.page(null,30,null,m.value.state?.draft?.logId,m.value.state?.settings?.units)};
     }
     async facts(visit,direction='next',range=null){return this.tx(['facts'],'readonly',t=>scan(t.objectStore('facts').index('timeline'),range,direction,visit));}
-    async page(before=null,limit=30,exercise=null,pin=null,units='lb'){
+    async page(before=null,limit=30,exercise=null,pin=null,units='lb',{snapshot=false}={}){
       const rows=[];const range=before?IDBKeyRange.upperBound(before,true):null;
       await this.facts(f=>{if(!exercise||f.entries.some(e=>e.ex===exercise)){rows.push(f);if(rows.length>=limit+1)return false;}},'prev',range);
       const more=rows.length>limit;rows.length=Math.min(rows.length,limit);
-      this.pageMore=more;this.pageCursor=more&&rows.length?[rows.at(-1).ms,rows.at(-1).id]:null;
+      // A coach check-in must not move the history cursor or change the save baseline.
+      if(!snapshot){this.pageMore=more;this.pageCursor=more&&rows.length?[rows.at(-1).ms,rows.at(-1).id]:null;}
       const records=await this.tx(['logs'],'readonly',async t=>{const result=[];for(const f of rows){const r=await request(t.objectStore('logs').get('local/'+f.id));if(r)result.push(this.options.normalize(r.data,units));}
         if(pin&&!result.some(l=>l.id===pin)){const r=await request(t.objectStore('logs').get('local/'+pin));if(r)result.push(this.options.normalize(r.data,units));}return result;});
-      this.track(records);return records;
+      if(!snapshot)this.track(records);
+      return records;
     }
     track(records){this.view=new Map(records.map(l=>[l.id,this.options.signature(l)]));this.keys=this.view;this.pageGeneration=(this.pageGeneration||0)+1;}
     async get(id,units){return this.tx(['logs'],'readonly',async t=>{const r=await request(t.objectStore('logs').get('local/'+id));return r?this.options.normalize(r.data,units):null;});}
@@ -159,7 +161,8 @@
           const p=await request(pending.get(row.id));
           if(row.deleted){
             raw.delete('local/'+row.id);raw.put({key:'base/'+row.id,deleted:true},'base/'+row.id);t.objectStore('facts').delete(row.id);pending.delete(row.id);
-            if(next.state?.draft?.logId===row.id){delete next.state.draft.logId;next.state.draft.partialSaved=false;}return;
+            for(const d of [next.state?.draft,next.state?.prevBlock?.draft])if(d?.logId===row.id){delete d.logId;d.partialSaved=false;}
+            return;
           }
           if(!row.data.units)row.data.units=remote.state?.settings?.units||next.state?.settings?.units||'lb';
           const normalize=x=>x?this.options.normalize(x,next.state?.settings?.units):null;
@@ -252,19 +255,25 @@
       });this.version++;this.historyVersion=(this.historyVersion||0)+1;this.view.clear();
     });}
     async summary(context){
+      const tracker=context.createRecords?.(context);
       const groups=new Map(),experience=new Map(),week=new Map(),partial=new Map();let count=0,last=null,hasBlock=false,today=null,next=null,intervals=0;
       const todayStart=new Date(context.now);todayStart.setHours(0,0,0,0);const ws=new Date(todayStart);ws.setDate(ws.getDate()-((ws.getDay()+6)%7));
       const newer=(f,old)=>!old||f.ms>old.ms||(f.ms===old.ms&&f.id.localeCompare(old.id)<0);
       const completedLater=(f,old)=>!old||Date.parse(f.completedAt||f.date)>Date.parse(old.completedAt||old.date)||(Date.parse(f.completedAt||f.date)===Date.parse(old.completedAt||old.date)&&newer(f,old));
       await this.facts(f=>{
+        tracker?.add(f);
         count++;if(!last||f.ms>last.ms||(f.ms===last.ms&&f.id.localeCompare(last.id)<0))last=f;
         const doneMs=Date.parse(f.completedAt||f.date),day=new Date(doneMs);day.setHours(0,0,0,0);
-        if(f.block===context.block?.n){hasBlock=true;
+        if(f.block===context.block?.n)hasBlock=true;
+        // Keep earlier cycles in history and personal records, but not in this
+        // cycle's weekly totals, partials, completion today or next workout.
+        if(f.block===context.block?.n&&(!context.cycleStart||doneMs>context.cycleStart)){
           if(f.status==='partial'&&f.week>=0&&f.week<=context.blockLen+1){const key=f.week+'/'+f.key;if(newer(f,partial.get(key)))partial.set(key,f);}
           if(f.status!=='partial'){
-            const key=f.week+'/'+f.key;if(f.week>=0&&f.week<=context.blockLen+1&&newer(f,week.get(key)))week.set(key,f);
+            // A custom workout stands in for the planned workout it replaced (f.replaces).
+            const ek=context.keys.includes(f.key)?f.key:(f.replaces||f.key),key=f.week+'/'+ek;if(f.week>=0&&f.week<=context.blockLen+1&&newer(f,week.get(key)))week.set(key,f);
             if(+day===+todayStart&&completedLater(f,today))today=f;
-            if(f.orderAdvanced!==false&&context.keys.includes(f.key)&&(!context.block.sequenceResetAt||doneMs>Date.parse(context.block.sequenceResetAt))&&completedLater(f,next))next=f;
+            if(f.orderAdvanced!==false&&context.keys.includes(ek)&&completedLater(f,next))next=f;
           }
         }
         if(f.cardio?.type==='intervals'&&f.ms>=+ws)intervals++;
@@ -286,7 +295,7 @@
       const rings=new Map(list.filter(g=>g.ready).map(g=>[g.id,{kind:g.kind,values:[]}])),areaIds=Object.fromEntries(Object.entries(graphs).map(([a,g])=>[a,new Set(g.eligible.map(e=>e.id))])),changed=new Set();let date=null;
       const emit=()=>{if(date===null)return;for(const [area,graph] of Object.entries(graphs))if(changed.has(area)&&date>=graph.start){const v=graph.eligible.reduce((n,g)=>n+median(rings.get(g.id).values.map(p=>p.v))/g.baseline*100,0)/graph.eligible.length;graph.totalPoints++;sample(graph.points,{d:new Date(date),v});graph.score=v;}changed.clear();};
       await this.facts(f=>{if(!f.valid||f.status==='partial')return;const relevant=f.entries.filter(e=>e.metric&&rings.get(e.ex)?.kind===e.metric.kind);if(!relevant.length)return;if(date!==null&&date!==f.ms)emit();date=f.ms;for(const e of relevant){const r=rings.get(e.ex);r.values.push({d:f.ms,id:f.id,v:e.metric.v});r.values.sort(chronological);if(r.values.length>3)r.values.shift();for(const area of Object.keys(graphs))if(areaIds[area].has(e.ex))changed.add(area);}});emit();
-      return {count,last,blockN:context.block?.n,hasBlock,today,next,intervals,weeks:[...week.values()],partials:[...partial.values()],groups:list,experience:Object.fromEntries([...experience].map(([id,x])=>[id,{...x,top:x.top.map(p=>p.v)}])),graphs};
+      return {count,last,blockN:context.block?.n,cycleStart:context.cycleStart,hasBlock,today,next,intervals,weeks:[...week.values()],partials:[...partial.values()],groups:list,experience:Object.fromEntries([...experience].map(([id,x])=>[id,{...x,top:x.top.map(p=>p.v)}])),graphs,records:tracker?.records};
     }
   }
   globalThis.StrongStartHistory={Store};
