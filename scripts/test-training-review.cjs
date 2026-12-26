@@ -1,4 +1,4 @@
-// Synthetic, training summaries, records, plateaus, missed days and review. No authentication or backend calls.
+// Synthetic, records, milestones, original history and planned workouts. No authentication or backend calls.
 // node scripts/test-training-review.cjs [http://127.0.0.1:8731/ | https://dev.strongstart.app/]
 const {chromium}=require('playwright'), assert=require('node:assert/strict');
 const path=require('node:path'), fs=require('node:fs');
@@ -36,7 +36,7 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     const click=sel=>page.locator(sel).click();
     const sheet=()=>page.locator('#modal .sheet').innerText();
     const shot=async(name,sel)=>{
-      assert(await ev(()=>document.documentElement.scrollWidth<=innerWidth+1&&!Array.from(document.querySelectorAll('.training-week,.review-chart,.sheet,.record-pace')).some(el=>el.scrollWidth>el.clientWidth+1)),name+' overflow');
+      assert(await ev(()=>document.documentElement.scrollWidth<=innerWidth+1&&!Array.from(document.querySelectorAll('.sheet,.record-pace')).some(el=>el.scrollWidth>el.clientWidth+1)),name+' overflow');
       if(!process.env.REVIEW_SHOTS)return;
       fs.mkdirSync(process.env.REVIEW_SHOTS,{recursive:true});
       await (sel?page.locator(sel):page).screenshot({path:path.join(process.env.REVIEW_SHOTS,name+'.png')});
@@ -51,23 +51,8 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       newBlock();state.block.bal.fresh=0;save();render();
     });
     await settle();await day(2);await reload();
-    const schedule=()=>ev(()=>JSON.stringify([state.settings.days,weekKeys(),state.block.plan,nextWorkoutKey()]));
-    const saved=await schedule();
-    await act('weekoptions');
-    assert.match(await sheet(),/Today[\s\S]*Fri, Oct 30/);
-    await shot('schedule','.sheet');
-    await act('recoveryadjust');await page.locator('#day-time').selectOption('20');
-    await ev(()=>closeModal());assert.equal(await schedule(),saved);
-    await ev(()=>{
-      state.settings.flex=true;if(remainingSchedule())throw Error('flexible days');state.settings.flex=false;
-      state.light={kind:Object.keys(LIGHT_KINDS)[0],start:'2026-10-25',end:'2026-10-30'};
-      if(!lightOn()||remainingSchedule())throw Error('light schedule');
-      delete state.light;
-      state.draft=newWorkoutDraft(nextWorkoutKey());if(remainingSchedule())throw Error('draft');
-      state.draft=null;
-    });
-    await day(5);await reload();await act('weekoptions');
-    assert.match(await sheet(),/no more training days/);await act('closemodal');
+    const retired=page.locator('[data-action=weekoptions],[data-action=dayadjust],.training-insight,.return-training,.training-week,[data-action=weekreview],[data-action=programreview]');
+    assert.equal(await retired.count(),0);
     await day(11);
     const seed=async type=>{
       await ev(async type=>{
@@ -98,121 +83,24 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       },type);await settle();
     };
     await seed('long');
-    assert.deepEqual(await ev(()=>[historyCount(),logs.length,trainingReview().completed]),[40,30,39]);
+    assert.deepEqual(await ev(()=>[historyCount(),logs.length,workoutRecords().completed]),[40,30,39]);
     await click('[data-action="tab"][data-tab="history"]:visible');
-    const weekly=page.locator('.training-week');
-    assert.match(await weekly.innerText(),/1 of 3 workouts[\s\S]*1 personal best/);
-    assert.equal(await page.locator('.progress-card [data-week="2"]').count(),1);
-    await click('.progress-card [data-week="2"]');
-    assert.match(await sheet(),/2 completed sessions · 6 working sets[\s\S]*65 lb/);
-    await shot('week-summary','.sheet');
-    await click('#modal [data-week="1"]');
-    assert.doesNotMatch(await sheet(),/Personal bests/,'Best from outside the visible page still counts');
-    assert.match(await sheet(),/3 of 3 workouts/);
-    assert.match(await sheet(),/Weekly goals reached · 1/);
-    await shot('goal-history','.sheet');
-    await act('closemodal');
-    await ev(()=>document.querySelector('.history-score')?.scrollIntoView({block:'start'}));
-    await shot('progress');
+    assert.equal(await retired.count(),0);
+    assert.equal(await page.locator('.history-score').count(),1);
     await day(23);await reload();
-    await click('[data-action="tab"][data-tab="today"]:visible');
-    assert.equal(await page.locator('.return-training').count(),1);
-    await shot('welcome-back','.return-training');
-    await click('.return-training [data-action="dayadjust"]');
-    assert.equal(await page.locator('[data-v="light"][data-action="daypace"]').getAttribute('aria-pressed'),'true');
-    await ev(()=>{closeModal();const r=trainingReview();
-      if(returningToTraining({lastAt:0})||returningToTraining({lastAt:Date.now()-13*864e5}))throw Error('Early return');
-      const extra=state.extra;state.extra=[{at:new Date().toISOString()}];
-      if(returningToTraining(r))throw Error('Recent light session');state.extra=extra;
-    });
-    await click('[data-action="tab"][data-tab="history"]:visible');
-    await day(42);await reload();await act('programreview');
-    assert.match(await sheet(),/5 completed workouts[\s\S]*One result improved[\s\S]*50.7 lb → 65 lb/);
-    assert.equal(await page.locator('.review-track').count(),6);
-    await shot('six-weeks','.sheet');
+    assert.equal(await retired.count(),0);
+    await day(42);await reload();
+    assert.equal(await retired.count(),0);
+    assert.equal(await page.locator('.program-change [data-action=newblock]').count(),1);
     await page.setViewportSize({width:320,height:568});
-    await shot('six-weeks-small');
-    await act('closemodal');
-    assert(await ev(()=>document.querySelector('.program-change [data-action=newblock]').getBoundingClientRect().bottom<=innerHeight));
     await day(9);await seed('flat');
-    const pattern=async totals=>{
-      await ev(async totals=>{
-        const items=totals.map((n,i)=>{
-          const l=reviewLog('work'+i,[0,2,4,7][i],50,10);
-          l.entries[0].sets=[10,8,n-18].map(r=>({w:50,r}));l.entries[0].of=3;
-          return l;
-        });
-        logs=items.reverse();
-        await PAGE.store.replace({state,logs,sync:compactSync(SYNC)});
-        // Simulate an existing installation with cached best sets only.
-        await PAGE.store.tx(['facts'],'readwrite',t=>{
-          for(const l of logs){const f=historyFact(l,'lb');delete f.entries[0].work;t.objectStore('facts').put(f,f.id);}
-        });
-        PAGE.sig=null;await loadHistoryPage(null,null,false);await refreshHistory(false);render();
-      },totals);await settle();
-    };
-    await pattern([24,25,25,26]);
-    const card=page.locator('.training-insight');
-    assert.equal(await card.getAttribute('data-pattern'),'building');
-    assert.match(await card.innerText(),/24 → 25 → 25 → 26/);
-    assert.equal(await ev(()=>ciItems(state,logs).some(x=>x.g==='well'&&x.key.startsWith('volume:'))),true);
-    await shot('more-reps','.training-insight');
-    await pattern([28,28,25,24]);
-    assert.equal(await card.getAttribute('data-pattern'),'recovery');
+    assert.equal(await retired.count(),0);
     await ev(()=>{
-      const check=(ok,m)=>{if(!ok)throw Error(m);};
-      const s=reviewSlot,points=trainingReview().series.get(s.id).recent;
-      const kind=p=>trainingPattern(p,'lb')?.kind;
-      check(weeklyCard().includes('28 → 28 → 25 → 24'),'Weekly evidence');
-      check(ciItems(state,logs).some(x=>x.g==='look'&&x.key.startsWith('recovery:')),'Coach evidence');
-      check(!trainingPattern(points,'kg',Date.now()+29*864e5),'Stale');
-      for(const patch of [{total:28},{kg:20},{count:2},{plan:'different'}]){
-        const one=copySync(points);Object.assign(one[2].work,patch);
-        check(kind(one)!=='recovery','One dip or changed prescription');
-      }
-      const hard=copySync(points);hard.forEach(p=>p.work.total=28);
-      hard[3].work.hard=true;check(kind(hard)==='steady','One hard session');
-      hard[2].work.hard=true;check(kind(hard)==='recovery','Two hard sessions');
-      check(trainingPattern(points,'kg').detail.includes('22.7 kg'),'Display units');
-      state.draft=newWorkoutDraft(nextWorkoutKey());check(!renderToday().includes('training-insight'),'Draft');state.draft=null;
-    });
-    await shot('recovery','.training-insight');
-    const beforePreview=await ev(()=>JSON.stringify(state));
-    await click('[data-action="dayadjust"][data-light="1"]');
-    assert.equal(await page.locator('[data-action="daypace"][data-v="light"]').getAttribute('aria-pressed'),'true');
-    await shot('light-preview','.sheet');
-    await ev(()=>closeModal());
-    assert.equal(await ev(()=>JSON.stringify(state)),beforePreview);
-    await seed('flat');
-    await ev(()=>{
-      const s=reviewSlot,assert=(ok,msg)=>{if(!ok)throw Error(msg);};
-      const active=items=>levelResults(reviewFromLogs(items,historyContext()).series.get(s.id).recent);
-      const original=logs.slice(),changed=reviewLog('change',8,50,9);
-      assert(stalled(s.id)&&active(original),'Expected 4 equal measures');
-      assert(!active(original.slice(1))&&!active([...original,changed]),'Three sessions or more reps');
-      assert(!active([...original,reviewLog('timed',8,50,31)]),'Unsupported result');
-      assert(active([...original,{...changed,status:'partial'}]),'Partial attempt');
-      assert(!active([...original,{...changed,date:original.at(-1).date}]),'Use completion time');
-      const mixed=copySync(original);mixed[0].units='kg';mixed[0].entries[0].sets[0].w=22.6796185;
-      assert(active(mixed),'Unit conversion');
-      const look=ls=>ciItems(state,ls).some(x=>x.key.startsWith('stall:')&&x.d.includes('4 workouts'));
-      assert(look(original)&&!look([...original,changed]),'Member check-in');
-      const slot={...s,cfg:{...s.cfg,sets:2,lo:8,hi:12,custom:true}},rows=[{r:8,w:50},{r:8,w:50}];
-      const old=copySync(state.ex),run=(feel,cfg=slot.cfg)=>applyProgression({...slot,cfg},rows,feel,{},trainingReview());
-      assert(run(null).includes('Try 9 reps'),'Small next step');
-      assert(!run('hard').includes('Try')&&!run(null,{...slot.cfg,dayPlannedSets:3}).includes('Try'),'Respect effort and shortened sessions');
-      const hold=Object.values(EX).find(x=>x.mode==='T'&&historyMetric({ex:x.id,sets:[{r:20}]},{units:'lb'}));
-      const holds=copySync(original);
-      for(const l of holds)l.entries=[{ex:hold.id,sets:[{r:20}],plan:'20 sec'}];
-      const results=reviewFromLogs(holds,historyContext()).series.get(hold.id);
-      assert(levelResults(results.recent)&&results.kinds.get('time').best===20,'Timed results');
-      holds[0].entries[0].plan='20 reps';
-      assert(!levelResults(reviewFromLogs(holds,historyContext()).series.get(hold.id).recent),'Changed measure');
-      const restart=reviewFromLogs(original,{...historyContext(),cycleStart:Date.parse(original[1].date)});
-      assert(restart.weeks[0].sessions===0&&restart.weeks[1].sessions===1&&restart.completed===4,'Restart boundary');
-      const stale=reviewFromLogs(original,historyContext()).series.get(s.id).recent;
-      assert(!levelResults(stale,Date.now()+30*864e5),'Stale results');
-      state.ex=old;
+      const s=reviewSlot;
+      if(!stalled(s.id))throw Error('Expected the original weight-based comparison across four sessions');
+      const items=ciItems(state,logs);
+      if(!items.some(x=>x.key.startsWith('stall:')&&x.d.includes('3 workouts')))throw Error('Original check-in missing');
+      if(items.some(x=>/^(volume|recovery):/.test(x.key)))throw Error('Unexpected trend in check-in');
       state.settings.autoRest=true;
       startWorkout(nextWorkoutKey());const d=state.draft,first=dSlots().find(x=>x.id===s.id);
       d.rampDone=99;d.step={ph:'ex',pk:first.pk};ui.tab='workout';
@@ -282,7 +170,7 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     await ev(()=>finishWorkout());assert.doesNotMatch(await sheet(),/personal best|5 workouts complete/i);
     await ev(()=>closeModal());await settle();
     await reload();
-    assert.deepEqual(await ev(()=>[trainingReview().completed,state.draft.partialSaved]),[4,true]);
+    assert.deepEqual(await ev(()=>[workoutRecords().completed,state.draft.partialSaved]),[4,true]);
     await page.setViewportSize({width:390,height:844});
     await ev(()=>{
       state.draft.elapsedMs=27*60*1000;
@@ -293,7 +181,7 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     assert.match(await sheet(),/5 workouts complete[\s\S]*new personal best[\s\S]*63.3 lb → 65 lb/i);
     assert.equal(await award.count(),0);
     assert.match(await sheet(),/First gain/);
-    assert.match(await sheet(),/of 3 workouts this week/);
+    assert.doesNotMatch(await sheet(),/of 3 workouts this week/);
     await shot('personal-best','.workout-recap');
     await page.setViewportSize({width:320,height:568});
     await page.locator('.workout-sheet').evaluate(el=>el.scrollTop=0);
@@ -308,9 +196,11 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       const reviewLog=(id,day,w,r,key)=>({id,date:new Date(Date.UTC(2026,9,26+day,15)).toISOString(),
         key:weekKeys()[key],week:2,block:state.block.n,status:'complete',units:'lb',entries:[{ex,sets:[{w,r}]}]});
       const prior=[reviewLog('one',7,50,8,0),reviewLog('two',8,50,9,1)];
-      const review=reviewFromLogs(prior,historyContext());
+      const tracker=createRecordSummary(historyContext());
+      prior.forEach(l=>tracker.add(historyFact(l,'lb')));
+      const review={...tracker.records,weekKeys:new Set(prior.map(l=>l.key))};
       const same=recordRecap(reviewLog('again',9,50,10,1),review);
-      assert(!same.includes('First gain')&&!same.includes('Weekly goal reached')&&same.includes('2 of 3'),'Repeat credit or gain');
+      assert(!same.includes('First gain')&&!same.includes('Weekly goal reached'),'Repeat credit or gain');
       const third=reviewLog('third',9,50,10,2);
       review.completed=24;
       const html=recordRecap(third,review);
@@ -321,8 +211,8 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       finally{storageOk=ok;setSync();}
     });
     await act('closemodal');await reload();
-    assert.equal(await ev(()=>trainingReview().completed),5);
-    assert.equal(await ev(id=>stalled(id),testedId),false);
+    assert.equal(await ev(()=>workoutRecords().completed),5);
+    assert.equal(await ev(id=>stalled(id),testedId),true,'A rep gain alone does not change the original load comparison');
     // Use the actual next set and save-changes path. The earlier PR remains the
     // threshold for this workout, and the animation is never replayed on edits.
     await seed('flat');
@@ -348,6 +238,6 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
     await logButton.click();
     assert.equal(await award.count(),0,'Repeated weight and reps');
     assert.deepEqual(errors,[]);
-    console.log('PASS Weekly review, schedule, six weeks, comparable efforts, records, milestones and coach insights '+url.origin);
+    console.log('PASS original history, personal records and milestones without new weekly, program or recovery reviews '+url.origin);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -255,18 +255,12 @@
       });this.version++;this.historyVersion=(this.historyVersion||0)+1;this.view.clear();
     });}
     async summary(context){
-      const tracker=context.createReview?.(context);
+      const tracker=context.createRecords?.(context);
       const groups=new Map(),experience=new Map(),week=new Map(),partial=new Map();let count=0,last=null,hasBlock=false,today=null,next=null,intervals=0;
       const todayStart=new Date(context.now);todayStart.setHours(0,0,0,0);const ws=new Date(todayStart);ws.setDate(ws.getDate()-((ws.getDay()+6)%7));
       const newer=(f,old)=>!old||f.ms>old.ms||(f.ms===old.ms&&f.id.localeCompare(old.id)<0);
       const completedLater=(f,old)=>!old||Date.parse(f.completedAt||f.date)>Date.parse(old.completedAt||old.date)||(Date.parse(f.completedAt||f.date)===Date.parse(old.completedAt||old.date)&&newer(f,old));
-      // Older cached facts contain best sets only. Read the original row only
-      // inside the review window, in the same snapshot, without rewriting it.
-      await this.tx(['facts','logs'],'readonly',t=>scan(t.objectStore('facts').index('timeline'),null,'next',async f=>{
-        if(tracker?.needsWork?.(f)){
-          const row=await request(t.objectStore('logs').get('local/'+f.id));
-          if(row)f=this.options.fact(row.data,context.units);
-        }
+      await this.facts(f=>{
         tracker?.add(f);
         count++;if(!last||f.ms>last.ms||(f.ms===last.ms&&f.id.localeCompare(last.id)<0))last=f;
         const doneMs=Date.parse(f.completedAt||f.date),day=new Date(doneMs);day.setHours(0,0,0,0);
@@ -284,7 +278,8 @@
         }
         if(f.cardio?.type==='intervals'&&f.ms>=+ws)intervals++;
         for(const e of f.entries){
-          let x=experience.get(e.ex);if(!x){x={count:0,firstBlock:f.block,programs:1};experience.set(e.ex,x);}x.count++;if(f.block!==x.firstBlock)x.programs=2;
+          let x=experience.get(e.ex);if(!x){x={count:0,firstBlock:f.block,programs:1,top:[],earlier:0};experience.set(e.ex,x);}x.count++;if(f.block!==x.firstBlock)x.programs=2;
+          const top=e.top*((f.units||context.units)===context.units?1:context.units==='lb'?1/0.45359237:0.45359237);x.top.push({d:f.ms,id:f.id,v:top});x.top.sort((a,b)=>a.d-b.d||b.id.localeCompare(a.id));if(x.top.length>3)x.earlier=Math.max(x.earlier,x.top.shift().v);
           if(!f.valid)continue;
           const key={d:f.ms,id:f.id};let g=groups.get(e.ex);if(!g){g={id:e.ex,name:e.name,area:e.area,count:0,lastDate:f.date,firstKey:key,types:{}};groups.set(e.ex,g);}g.count++;g.lastDate=f.date;if(chronological(key,g.firstKey)<0){g.firstKey=key;g.name=e.name;}
           if(e.metric&&f.status!=='partial'){
@@ -292,15 +287,15 @@
             const p={d:new Date(f.date),id:f.id,kind:k,v:e.metric.v};a.count++;a.first.push(p);a.first.sort(chronological);if(a.first.length>2)a.first.pop();a.last.push(p);a.last.sort(chronological);if(a.last.length>3)a.last.shift();sample(a.points,p);
           }
         }
-      }));
-      const list=[...groups.values()].map(g=>{const a=g.types[g.kind];return {...g,types:undefined,recent:a?.last.slice(-2)||[],records:[{l:{date:g.lastDate}}],points:(a?.points||[]).sort(chronological),ready:(a?.count||0)>=4,baseline:a?.count>=4?median(a.first.map(p=>p.v)):null,ratio:a?.count>=4?median(a.last.map(p=>p.v))/median(a.first.map(p=>p.v)):null,start:a?.first[1]?.d};}).sort((a,b)=>Date.parse(b.lastDate)-Date.parse(a.lastDate)||a.name.localeCompare(b.name));
+      });
+      const list=[...groups.values()].map(g=>{const a=g.types[g.kind];return {...g,types:undefined,records:[{l:{date:g.lastDate}}],points:(a?.points||[]).sort(chronological),ready:(a?.count||0)>=4,baseline:a?.count>=4?median(a.first.map(p=>p.v)):null,ratio:a?.count>=4?median(a.last.map(p=>p.v))/median(a.first.map(p=>p.v)):null,start:a?.first[1]?.d};}).sort((a,b)=>Date.parse(b.lastDate)-Date.parse(a.lastDate)||a.name.localeCompare(b.name));
       const graphs={};for(const area of ['overall','upper','lower']){
         const eligible=list.filter(g=>g.ready&&(area==='overall'||g.area===area));graphs[area]={eligible,points:[],totalPoints:0,score:null,start:eligible.length?Math.max(...eligible.map(g=>+g.start)):Infinity};
       }
       const rings=new Map(list.filter(g=>g.ready).map(g=>[g.id,{kind:g.kind,values:[]}])),areaIds=Object.fromEntries(Object.entries(graphs).map(([a,g])=>[a,new Set(g.eligible.map(e=>e.id))])),changed=new Set();let date=null;
       const emit=()=>{if(date===null)return;for(const [area,graph] of Object.entries(graphs))if(changed.has(area)&&date>=graph.start){const v=graph.eligible.reduce((n,g)=>n+median(rings.get(g.id).values.map(p=>p.v))/g.baseline*100,0)/graph.eligible.length;graph.totalPoints++;sample(graph.points,{d:new Date(date),v});graph.score=v;}changed.clear();};
       await this.facts(f=>{if(!f.valid||f.status==='partial')return;const relevant=f.entries.filter(e=>e.metric&&rings.get(e.ex)?.kind===e.metric.kind);if(!relevant.length)return;if(date!==null&&date!==f.ms)emit();date=f.ms;for(const e of relevant){const r=rings.get(e.ex);r.values.push({d:f.ms,id:f.id,v:e.metric.v});r.values.sort(chronological);if(r.values.length>3)r.values.shift();for(const area of Object.keys(graphs))if(areaIds[area].has(e.ex))changed.add(area);}});emit();
-      return {count,last,blockN:context.block?.n,cycleStart:context.cycleStart,hasBlock,today,next,intervals,weeks:[...week.values()],partials:[...partial.values()],groups:list,experience:Object.fromEntries(experience),graphs,review:tracker?.review};
+      return {count,last,blockN:context.block?.n,cycleStart:context.cycleStart,hasBlock,today,next,intervals,weeks:[...week.values()],partials:[...partial.values()],groups:list,experience:Object.fromEntries([...experience].map(([id,x])=>[id,{...x,top:x.top.map(p=>p.v)}])),graphs,records:tracker?.records};
     }
   }
   globalThis.StrongStartHistory={Store};

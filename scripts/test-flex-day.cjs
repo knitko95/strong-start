@@ -30,7 +30,6 @@ async function run(){
     const click=action=>page.locator('[data-action="'+action+'"]:visible').first().click();
     const plan=()=>page.evaluate(()=>[state.block,state.places,state.curPlace,state.settings,state.adj,state.prep,state.custom]);
     const exerciseRows=()=>page.evaluate(()=>dSlots().map(s=>[EX[s.id].n,s.cfg.sets,s.cfg.rest]));
-    const previewRows=()=>page.locator('#day-result ol li').evaluateAll(rows=>rows.map(li=>[li.querySelector('b').innerText,+li.querySelector('span').innerText.match(/(\d+) ×/)[1]]));
     const checkWidth=()=>page.evaluate(()=>[document.documentElement,document.querySelector('#modal .sheet')].filter(Boolean).every(el=>el.scrollWidth<=el.clientWidth+1));
     const reload=async()=>{await page.evaluate(()=>flushDevice());await page.reload();await ready();};
     await page.goto(url);await ready();
@@ -48,49 +47,29 @@ async function run(){
     const before=await plan();
     assert.ok(await checkWidth());
     await page.setViewportSize({width:320,height:568});
-    const reachable=action=>page.locator('[data-action="'+action+'"]').first().evaluate(b=>{
-      const r=b.getBoundingClientRect();
-      return r.top>=0&&r.bottom<=innerHeight&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-    });
-    assert(await reachable('fbegin'),'Start visible above the tabs');
-    await click('dayadjust');
-    assert(await reachable('daystart'),'Adjusted workout action in view');
-    await page.locator('.day-scroll').evaluate(el=>el.scrollTop=el.scrollHeight);
-    assert(await reachable('daystart'),'Action remains visible after scrolling');
-    await page.setViewportSize({width:320,height:660});
-    await page.selectOption('#day-time','10');
-    assert.ok(await page.locator('[data-action="daystart"]').isDisabled());
-    assert.match(await page.locator('#day-result').innerText(),/too short/);
-    await page.selectOption('#day-time','20');
-    await page.selectOption('#day-place','home');
-    assert.match(await page.locator('#day-result').innerText(),/Instead of Machine Chest Press/);
-    assert.match(await page.locator('#day-result').innerText(),/Left out today/);
-    assert.ok(await checkWidth());
-    await page.keyboard.press('Escape');
-    assert.deepEqual(await plan(),before);
-    assert.deepEqual(await page.evaluate(()=>[state.draft,state.skipNext.fullA.ex]),[null,['pull.3']]);
-    await click('dayadjust');
-    assert.equal(await page.inputValue('#day-place'),'gym');
-    assert.equal(await page.inputValue('#day-time'),'0');
-    await page.selectOption('#day-place','home');
-    await page.selectOption('#day-time','20');
-    const preview=await previewRows();
-    await click('daystart');
+    assert.equal(await page.locator('[data-action=dayadjust],[data-action=weekoptions],.training-insight,.return-training').count(),0);
+    await click('fbegin');
     await page.waitForFunction(()=>state.draft&&ui.tab==='workout');
+    assert.deepEqual(await page.evaluate(()=>[state.draft.place,!!state.draft.dayAdjustment]),['gym',false]);
+    await page.evaluate(()=>{
+      // Simulate a paused draft written before the adjustment sheet was retired.
+      const d=state.draft;
+      Object.assign(d,{place:'home',placeName:'Home',dayAdjustment:{minutes:20},cmin:0});
+      const pk=dSlots()[0].pk, first=d.startedSlots[pk];
+      first.placeFrom=first.id;first.id='dumbbell-bench-press';
+      first.cfg.dayPlannedSets=first.cfg.sets+1;
+      save();render();
+    });
     const rows=await exerciseRows();
-    assert.deepEqual(rows.map(x=>x.slice(0,2)),preview);
-    assert.deepEqual(await page.evaluate(()=>{
-      const d=state.draft, slots=dSlots(), X=sessionExtras(d,slots);
-      return [d.place,d.dayAdjustment.minutes,d.sets['pull.3'],X.finisher,X.min+Math.round(liftSec(slots)/60)+X.coolMin<=20,
-        slots.every(s=>hasEq(EX[s.id],placeEq('home'))&&!painExclusions(EX[s.id]).length),slots.some(s=>s.cfg.dayPlannedSets>s.cfg.sets),!!state.skipNext?.fullA];
-    }),['home',20,undefined,null,true,true,true,false]);
+    assert(rows.length>0);
     assert.deepEqual(await plan(),before);
     await click('flist');await page.locator('#modal .list-leave').click();await click('fpause');
     await reload();
     assert.match(await page.locator('.today-workout').innerText(),/Home/);
     assert.equal(await page.locator('[data-action=dayadjust]').count(),0);
     await click('todayexercises');
-    assert.equal(await page.locator('.today-workout [data-action=swap]').count(),0);
+    assert.match(await page.locator('.today-workout').innerText(),/Instead of Machine Chest Press, for Home/);
+    assert.equal(await page.locator('.today-workout [data-action=swap][data-pk="push.0"]').count(),0);
     await click('resume');await page.waitForFunction(()=>ui.tab==='workout');
     assert.deepEqual(await exerciseRows(),rows);
     const partial=await page.evaluate(async()=>{
@@ -110,39 +89,41 @@ async function run(){
     });
     assert.deepEqual(result,[null,partial[2],'complete',rows.map(x=>x[0]),'fullB']);
     assert.deepEqual(await plan(),before);
-    await page.setViewportSize({width:900,height:860});
-    await page.evaluate(()=>{newBlock();state.skipNext={fullA:{ex:['pull.3']}};save();render();});
-    const regular=await plan();
-    await click('dayadjust');
-    await page.selectOption('#day-time','30');
-    await page.selectOption('#day-place','day-bodyweight');
-    await page.locator('[data-action=daypace][data-v=light]').click();
-    const light=await previewRows();
-    assert.ok(await checkWidth());
-    await click('daystart');await page.waitForFunction(()=>ui.tab==='workout');
-    const recovery=await exerciseRows();
-    assert.deepEqual(recovery.map(x=>x.slice(0,2)),light);
-    assert.deepEqual(await page.evaluate(()=>[state.light,state.draft.light,state.draft.place,dSlots().every(s=>!lightDrop(s)&&s.cfg.sets<=2),!!state.skipNext.fullA]),[undefined,'recovery','day-bodyweight',true,true]);
-    await reload();await click('resume');await page.waitForFunction(()=>ui.tab==='workout');
-    assert.deepEqual(await exerciseRows(),recovery);
-    assert.deepEqual(await page.evaluate(()=>{
-      const slots=dSlots(), X=sessionExtras(state.draft,slots);
-      return [exerciseSwapEq().size,slots.every(s=>hasEq(EX[s.id],new Set())),X.warm[0].mode,X.cool.some(m=>!!m.roll),X.finisher];
-    }),[0,true,'walk',false,null]);
-    assert.deepEqual(await page.evaluate(async()=>{
-      const d=state.draft, s=dSlots()[0], w=JSON.stringify(state.ex), n=historyCount();
-      Object.assign(d.sets[s.pk][0],{w:'10',r:'8',done:true});
-      finishWorkout();await flushDevice();closeModal();
-      return [state.extra[0].kind,JSON.stringify(state.ex)===w,n===historyCount(),nextWorkoutKey(),!!state.skipNext.fullA];
-    }),['recovery',true,true,'fullA',true]);
-    assert.deepEqual(await plan(),regular);
-    // One-time preview must not overwrite a draft that arrived while the dialog was open.
-    await click('dayadjust');
-    await page.evaluate(()=>{startWorkout('fullB');state.draft.sets[dSlots()[0].pk][0].r='9';save();});
-    await click('daystart');await page.waitForFunction(()=>!document.querySelector('#day-result'));
-    assert.deepEqual(await page.evaluate(()=>[state.draft.key,state.draft.sets[dSlots()[0].pk][0].r]),['fullB','9']);
+    for(const width of [320,1280]){
+      await page.setViewportSize({width,height:844});
+      await page.evaluate(()=>{ui.tab='today';render();});
+      assert.equal(await page.locator('[data-action=dayadjust],[data-action=weekoptions],.training-insight').count(),0);
+      assert.ok(await checkWidth());
+    }
+    // A one-off time or location change was retired. Saved workouts and
+    // client coaching are separate features on the test app.
+    await page.goto(url+'?practice&mockcoach=1');
+    await page.waitForFunction(()=>state?.pcoach&&PAGE.summary&&!DEVICE.pending);
+    assert.ok(await page.evaluate(()=>SETUP_PRACTICE&&NEW_FLOW&&APP_ENV==='development'&&!AUTH.user));
+    await page.evaluate(async()=>{
+      closeModal();ui.qsLater=true;state.setup=null;state.onboarded=true;ui.tab='today';
+      Object.assign(state.settings,{level:'regular',goals:['muscle'],flex:true,nDays:3,split:'fb3',mins:45,sound:false,rest:{kind:'none',days:[]}});
+      state.places=[{k:'gym',n:'Gym',eq:PLACE_TYPES.gym.eq.split(' ')}];state.curPlace='gym';newBlock();
+      state.block.bal.fresh=0;save();await flushDevice();render();
+    });
+    await click('cdtoggle');
+    await page.locator('[data-action=cdmsg]').waitFor();
+    assert.match(await page.locator('body').innerText(),/Coaching notes/);
+    await click('cdtoggle');
+    await page.locator('.today-other:has([data-action=mynew]) summary').first().click();
+    await click('mynew');await page.locator('#myname').fill('Synthetic workout');
+    await click('mypick');await page.locator('#mypickq').fill('leg press');
+    await click('myadd');await click('myback');await click('mysave');
+    await page.evaluate(()=>flushDevice());
+    await page.setViewportSize({width:320,height:680});
+    await page.reload();
+    await page.waitForFunction(()=>state&&PAGE.summary&&myW().some(w=>w.name==='Synthetic workout'&&w.items.length===1));
+    await page.evaluate(()=>{closeModal();ui.tab='today';render();});
+    await click('fbegin');await click('fmore');
+    await page.locator('#modal .sheet').waitFor();
+    assert.equal(await page.locator('#modal').getByText('Ask your coach',{exact:true}).count(),1);
     assert.deepEqual(errors,[]);
-    console.log('Adjust today passed on phone and desktop: preview, place, time, draft, partial, completion, recovery and stale-start checks.');
+    console.log('PASS normal workout start, no adjustments and legacy draft recovery, saved workouts and client coaching');
   }finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

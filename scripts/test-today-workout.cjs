@@ -209,11 +209,11 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>{
    AUTH.user={id:'today-synthetic'};AUTH.access='ok';CM.owner=AUTH.user.id;CM.summary={coach:{name:'Sample coach',unread:1}};render();
   });
-  assert.equal(await page.locator('.cm-today + .today-other').count(),1);
+  assert.equal(await page.locator('.today-progress ~ .cm-today').count(),1);
   assert.equal(await page.locator('.cm-today [data-action="cmopen"]').count(),1);
   assert.equal(await page.locator('.cm-today [data-action="cmdismiss"]').count(),1);
   await page.evaluate(()=>{CM.summary.coach.unread=0;render();});assert.equal(await page.locator('.cm-today').count(),0);
-  await page.evaluate(()=>{CM.summary.coach.unread=1;AUTH.coach=true;render();});assert.equal(await page.locator('.cm-today').count(),0);
+  await page.evaluate(()=>{CM.summary.coach.unread=1;AUTH.coach=true;ui.creq={list:[]};render();});assert.equal(await page.locator('.cm-today').count(),0);
   await page.evaluate(name=>{AUTH.user=null;AUTH.coach=false;logs[0].name=name;render();},savedName);
   await page.evaluate(()=>{delete logs[0].completedAt;logs[0].date=new Date().toISOString();});await saveLog();
   assert.equal(await page.locator('.today-finished').count(),1,'legacy completion uses its history date');

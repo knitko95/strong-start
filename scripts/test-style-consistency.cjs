@@ -11,6 +11,7 @@ function contrast(a,b){const lum=c=>{const values=c.match(/[\d.]+/g).slice(0,3).
 (async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=process.argv[2]||`http://127.0.0.1:${server.address().port}/`,origin=new URL(url).origin;
 const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
 try{for(const width of [1280,390,320]){const page=await browser.newPage({viewport:{width,height:844},serviceWorkers:'block'}),errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});await page.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.fulfill({status:200,body:''}));
+await page.addInitScript(()=>{window.LIVE_FLOW_TEST=true;}); // exercise the original setup path
 const response=await page.goto(url);assert.equal((await response.text()).replace(/\r\n/g,'\n'),fs.readFileSync(path.join(dist,'index.html'),'utf8').replace(/\r\n/g,'\n'),'exact candidate');await page.waitForFunction(()=>state&&document.querySelector('#app h1')&&!PAGE.flight&&!DEVICE.pending);await seed(page);
 for(const quickSetup of [true,false]){
  await page.evaluate(quickSetup=>{state.setup={a:{...prefillSetup(),quickSetup},step:'schedule'};render();},quickSetup);

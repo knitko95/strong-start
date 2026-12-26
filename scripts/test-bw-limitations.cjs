@@ -21,6 +21,7 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
         return file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.fulfill({status:404,body:''});
       });
       await page.addInitScript(()=>localStorage.setItem('dev_strongstart_local_only','1'));
+      await page.addInitScript(()=>{window.LIVE_FLOW_TEST=true;}); // exercise the original setup path
       await page.goto(url.href);
       await page.locator('#su-name').fill('Sam');
       assert.equal(await page.evaluate(()=>APP_ENV),'development');

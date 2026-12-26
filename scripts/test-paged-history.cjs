@@ -23,13 +23,9 @@ async function parity(page){
     const records=all.filter(l=>l.entries.some(e=>e.ex===id));
     if(exSessions(id)!==records.length)problems.push('exercise count '+id);
     if((programsWith(id)>=2)!==(new Set(records.map(l=>l.block)).size>=2))problems.push('program count '+id);
-    const now=Date.now(),attempts=(reference.groups.find(g=>g.id===id)?.records||[])
-      .filter(r=>r.l.status!=='partial').map(r=>({at:Date.parse(r.l.completedAt||r.l.date),m:r.metric}))
-      .filter(r=>r.at<=now).sort((a,b)=>b.at-a.at).slice(0,4);
-    const first=attempts[0],step=Object.keys(state.moves||{}).some(k=>BW_MOVES[k]?.steps.some(s=>s.ids.includes(id)));
-    const flat=!step&&attempts.length===4&&!!first.m&&now-first.at<=28*864e5&&first.at-attempts[3].at<=56*864e5
-      &&attempts.every(({m,at},i)=>m?.kind===first.m.kind&&Math.abs(m.v-first.m.v)<=(m.kind==='load'?0.02:0)&&(!i||at<attempts[i-1].at));
-    if(stalled(id)!==flat)problems.push('stall '+id);
+    // Compare in a common display unit, matching normal history normalization.
+    const normalized=normalizeLogs(copySync(records),state.settings.units),weights=normalized.slice().reverse().map(l=>Math.max(0,...l.entries.find(e=>e.ex===id).sets.map(s=>+s.w||0)));
+    const sameStall=weights.length>=4&&Math.max(...weights.slice(-3))<=Math.max(...weights.slice(0,-3));if(stalled(id)!==sameStall)problems.push('stall '+id);
   }
   const boundary=state.block.sequenceResetAt||0, reset=new Date(/^\d+$/.test(String(boundary))?+boundary:boundary);
   const finished=all.filter(l=>l.block===state.block.n&&l.status!=='partial'&&l.orderAdvanced!==false&&weekKeys().includes(l.key)&&new Date(l.completedAt||l.date)>reset).sort((a,b)=>Date.parse(b.completedAt||b.date)-Date.parse(a.completedAt||a.date));

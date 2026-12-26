@@ -51,9 +51,9 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       await ev(async count=>{
         closeModal();AUTH.ready=true;AUTH.user=null;CLOUD.ok=false;ui.qsLater=true;
         state=defaults();state.setup=null;state.onboarded=true;logs=[];ui.tab='today';
-        Object.assign(state.settings,{level:'regular',goals:['muscle'],days:[1,3,5],split:'fb3',mins:45,sound:false});
+        Object.assign(state.settings,{level:'regular',goals:['muscle'],days:[1,3,5],split:'fb3',mins:45,sound:false,rest:{kind:'none',days:[]}});
         state.places=[{k:'gym',n:'Gym',eq:PLACE_TYPES.gym.eq.split(' ')}];state.curPlace='gym';
-        newBlock();state.block.bal.fresh=0;
+        newBlock();state.block.bal.fresh=0;state.tips={...state.tips,gapOff:gapSig()};
         const keys=weekKeys();
         for(let i=0;i<18;i++){
           // For 13 sessions, omit Friday in weeks 1–5. Finish the last week in full.
@@ -67,19 +67,19 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       },count);await settle();
     };
     const progress=()=>ev(()=>[document.querySelector('.today-progress .r3').nextElementSibling.textContent,
-      document.querySelector('.program-credit').textContent,historyCount()]);
+      programFill(6,weekKeys().length,PROGRAM.blockLen),historyCount()]);
     for(const n of [18,13,0]){
       await seed(n);await day(40);await reload();
       const weekSix=await progress();assert.match(weekSix[0],n?/6 \/ 6/:/5 \/ 6/);
       await day(42);await reload();const ended=await progress();
-      assert.match(ended[0],/6 \/ 6weeks/);assert.equal(ended[1],n+' / 18 workouts');assert.equal(ended[2],n);
+      assert.match(ended[0],/6 \/ 6weeks/);assert.ok(Math.abs(ended[1]-n/18)<1e-6);assert.equal(ended[2],n);
       assert.equal(weekSix[1],ended[1]);
       assert(await ev(()=>document.querySelector('.program-change [data-action="newblock"]').getBoundingClientRect().bottom<=innerHeight));
       assert(await ev(()=>document.documentElement.scrollWidth<=innerWidth));
       if(n===13)await snap('credit');
     }
     await ev(()=>{state.weekPlan={b:1,w:{1:2,6:4}};render();});
-    assert.equal((await progress())[1],'0% of planned work');
+    assert.equal((await progress())[1],0);
     assert.equal(await ev(()=>state.weekPlan.w[6]),4,'week seven leaves the last schedule intact');
     // Finish one set on the last Friday. No sign-in SDK, active guest flag or network required.
     const first=()=>ev(()=>Object.values(state.draft.sets)[0][0]);

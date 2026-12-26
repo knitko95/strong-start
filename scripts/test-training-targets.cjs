@@ -32,37 +32,27 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       const id='dumbbell-bench-press', slot={pk:'test',id,cfg:{sets:3,lo:8,hi:12,rest:90}};
       const sets=(weights,r=12,hard=false)=>weights.map((w,i)=>({w,r,done:true,hard:hard&&i===0}));
       function attempt(weights,feel='good',r=12,hard=false,s=slot){
-        const e={}; applyProgression(s,sets(weights,r,hard),feel,e);return e;
+        const msg=applyProgression(s,sets(weights,r,hard),feel);
+        return {msg,w:state.ex[s.id]?.w};
       }
       const even=[40,40,40];
-      const up=attempt(even);
-      check(up.next.w===45&&up.canHold&&up.msg.includes('12+'),'three equal working sets');
-      for(const w of [[40,20,20],[40,30,20],[20,20,40]]){
-        for(const effort of ['good','easy',null]){
-          const e=attempt(w,effort);check(e.next.w===20&&!e.canHold&&e.msg.includes('different weights'),'mixed load '+w);
-        }
-      }
-      check(attempt([40,40,''],'easy').next.w===20,'missing weight');
-      check(attempt([40],'easy').next.w===20,'unfinished');
-      check(attempt(even,'easy',12,true).next.w===45,'retired per-set flag ignored');
-      check(attempt(even,'hard').next.w===40,'hard session');
-      check(attempt(even,'easy',10).next.w===45,'easy complete sets');
-      check(attempt([40,40],'easy',12,false,{...slot,cfg:{...slot.cfg,sets:2,dayPlannedSets:3}}).next.w===45,'shortened session held');
-      check(attempt(even,'good',7).next.w===40,'first miss');
-      check(attempt([35,35,35],'good',7).next.w===35,'different load resets streak');
-      check(attempt([35,35,35],'good',7).next.w===30,'repeated miss');
+      check(attempt(even).w===45,'three equal working sets');
+      check(attempt([40,20,20]).w===45,'original highest-load rule');
+      check(attempt(even,'hard').w===40,'hard exercise');
+      check(attempt(even,'easy',10).w===45,'first easy result');
+      check(attempt(even,'easy',10).w===50,'original repeated-easy increase');
+      check(attempt(even,null,15).w===50,'three reps above the range');
+      check(attempt(even,'good',7).w===40,'first miss');
+      check(attempt(even,'good',7).w===35,'second miss');
+      check(attempt([40,40],'easy',12,false,{...slot,cfg:{...slot.cfg,sets:2,dayPlannedSets:3}}).w===35,'old shortened draft');
       changeUnits('kg');
-      check(attempt([20,10,10]).next.w===10,'mixed kg');
-      check(attempt([20,20,20]).next.w===22.5,'even kg');
+      check(attempt([20,20,20]).w===22.5,'kg increment');
       changeUnits('lb');
-      const carry={...slot,id:slugify("Dumbbell Farmer's Carry"),cfg:{...slot.cfg,lo:20,hi:30,unit:'sec'}};
-      const timed=attempt(even,'good',30,false,carry);
-      check(timed.msg.includes('30+ sec')&&!timed.msg.includes('reps'),'timed carrying load');
       const n=BW_MOVES.pull.steps.length;
       state.moves={pull:{step:n,rs:n,reps:8,grad:n,v:3}};
       const graduated=bwSlot('pull'); Object.assign(graduated.cfg,{lo:8,hi:12,sets:3,custom:true});
       state.ex[graduated.id]={w:20};
-      check(target(graduated).w===20&&attempt([20,20,20],'good',12,false,graduated).next.w===25,'weighted graduated step');
+      check(target(graduated).w===20&&attempt([20,20,20],'good',12,false,graduated).w===25,'weighted graduated step');
       state.moves={};
       const heel='alternating-heel-touch';
       state.ex={[id]:{w:40},[heel]:{r:8}};
@@ -75,40 +65,34 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       check(logs[0].status==='partial'&&state.ex[heel].r===8,'partial');
       closeModal();d.sets.b[2].done=true;finishWorkout();
       const [lift,body]=logs[0].entries;
-      check(logs.length===1&&logs[0].status==='complete'&&lift.next.w===45,'resume once');
-      check(body.plan==='3×8 reps'&&body.next.r===9&&body.sets.every(x=>x.r===8),'planned, recorded and next');
+      check(logs.length===1&&logs[0].status==='complete'&&state.ex[id].w===45&&!lift.next,'resume once');
+      check(body.plan==='3×8 reps'&&state.ex[heel].r===9&&body.sets.every(x=>x.r===8),'planned, recorded and next');
       state.ex[heel].r=16;
       ui.histOpen=logs[0].id;
       coachMode={name:'Synthetic'};
       const html=historySession(logs[0],0);
       coachMode=null;
-      check(html.includes('3×8 reps')&&html.includes('9 reps')&&!html.includes('16 reps'),'coach history');
-    });
-    // A filtered history page used to evict the recap record before the hold tap.
-    await page.evaluate(async()=>{
-      if(!PAGE.active) throw Error('expected paged history');
-      await flushDevice(); await loadHistoryPage(null,'wall-sit',false);
+      check(html.includes('3×8 reps')&&html.includes('next target 9 reps')&&!html.includes('16 reps'),'coach history');
     });
     await page.locator('.workout-recap summary').filter({hasText:'Next targets'}).click();
     const recap=page.locator('.workout-recap');
     assert.match(await recap.innerText(),/45 lb/);
-    assert.match(await recap.innerText(),/3×8 reps/);
-    await recap.getByRole('button',{name:'Keep 40 lb'}).click();
-    assert.match(await recap.innerText(),/chose to repeat/);
+    assert.equal(await recap.locator('[data-action=keepweight]').count(),0);
     assert.equal(await recap.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
     await page.evaluate(()=>{
-      const id='dumbbell-bench-press',e=logs[0].entries[0];
-      if(e.next.w!==40||state.ex[id].w!==40) throw Error('hold');
+      // Existing structured targets still convert and display correctly.
+      const entry=logs[0].entries[0];
+      entry.next={w:40};entry.msg='Earlier suggestion';
       changeUnits('kg');
-      if(!historySession(logs[0],0).includes('18.14 kg')||e.next.w!==e.planned||e.next.w!==e.sets[0].w) throw Error('normalized next');
-      changeUnits('lb'); save();
+      if(!historySession(logs[0],0).includes('18.14 kg')||entry.next.w!==entry.planned||entry.next.w!==entry.sets[0].w)throw Error('legacy target');
+      changeUnits('lb');save();
     });
     const backup=page.waitForEvent('download');
     await page.evaluate(()=>downloadHistoryBackup());
     const exported=JSON.parse(fs.readFileSync(await (await backup).path(),'utf8'));
     const entries=exported.logs[0].entries;
     assert.equal(entries[0].next.w,40);
-    assert.equal(entries[1].plan,'3×8 reps');assert.equal(entries[1].next.r,9);
+    assert.equal(entries[1].plan,'3×8 reps');assert.match(entries[1].msg,/next target 9 reps/);
     await page.setViewportSize({width:390,height:844});
     await page.evaluate(()=>{
       closeModal(); state.moves={push:{step:1,rs:1,reps:6,auto:true,v:3}};
@@ -119,10 +103,10 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       d.shape=[[s.pk,1]];rememberDraftSlot(d,s);
       d.planCounts[s.pk]=2;d.sets[s.pk]=[1,2].map(()=>({done:true,r:'6',w:''}));
       finishWorkout();
-      if(mvReps('push')!==8||logs[0].entries[0].next.r!==8) throw Error('two prescribed sets should earn the next rep target');
+      if(mvReps('push')!==6) throw Error('under three sets should not advance a step');
     });
-    assert.match(await recap.innerText(),/2 × 6/);
-    assert.doesNotMatch(await recap.innerText(),/Not every set/);
+    assert.match(await recap.innerText(),/3 × 6/);
+    assert.match(await recap.innerText(),/Not every set/);
     await page.evaluate(()=>{
       const st=state.moves.push;st.reps=mvStep('push',1).goal;
       function run(r=st.reps,feel='good',hard=false,count=3){
@@ -130,7 +114,7 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
         const rows=Array.from({length:count},(_,i)=>({r,done:true,hard:hard&&i===0}));
         return bwAfterWorkout([s],{sets:{[s.pk]:rows},feel:{[s.pk]:feel}})[0];
       }
-      if(!run(st.reps,'good',false,2).held||st.hits!==0) throw Error('two goal sets are not three');
+      if(run(st.reps,'good',false,2).hit||st.hits!==0) throw Error('two goal sets are not three');
       for(const fail of [()=>run(st.reps,'hard'),()=>run(st.reps-1)]){
         run(st.reps,'good',true);run();if(!mvReady('push')) throw Error('expected prompt');
         fail();if(mvReady('push')||st.ready||st.hits!==0) throw Error('stale prompt');
@@ -139,6 +123,6 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       if(mvReady('push')) throw Error('coach decides');
     });
     assert.deepEqual(errors,[]);
-    console.log('PASS mixed and repeated loads, hard effort, hold, units, partial, recap, history, coach view, backup and step readiness');
+    console.log('PASS original progression, old targets, units, partial saves, history, coach view, backup and step readiness');
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

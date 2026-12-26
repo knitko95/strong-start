@@ -1,4 +1,4 @@
-// Coach attention, deferred check-ins, scope, failure and account switches Synthetic data only.
+// Coach roster, check-ins and account switches. Synthetic data only.
 // node scripts/test-coach-attention.cjs [http://127.0.0.1:8731/ | https://dev.strongstart.app/]
 const {chromium}=require('playwright'), assert=require('node:assert/strict');
 const path=require('node:path'), fs=require('node:fs');
@@ -35,7 +35,6 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       const team=['Drew','Jordan','Alex','Riley','Removed','Disabled','Casey','Robin','Avery'].map((name,i)=>({id:String(i),name,workouts_7d:2,workouts_28d:10,workouts_total:30,pending_update:i<2,disabled_at:i===5?'2026-01-02':null}));
       for(const i of [0,3,4,5,6,7,8])team[i].workouts_7d=0;
       team[7].workouts_28d=0;team[8].workouts_7d=null;
-      const flags=team.map((p,i)=>({member_id:p.id,saved_count:i===1||i===2?2:0,workout_open:i===0,setup_pending:i===3}));
       const inbox=['2','4','5','other'].map(member_id=>({member_id,unread:1,needs_reply:true,preview:'private conversation'}));
       const self={id:AUTH.user.id,is_admin:true,role:'coach',name:'Demo coach'};
       const organization={organization:{name:'Training team'},self,coaches:[self,{id:'coach-b',name:'Other coach',role:'coach'}],
@@ -53,11 +52,9 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
           return {data:{inbox}};
         }
         if(name==='admin_coachless')return {data:[{id:'4',removed_at:'2026-01-01'}]};
-        if(name==='coach_people')return {data:team};
-        if(name==='coach_attention'){
-          if(control.wait)await control.wait;
-          return control.fail?{error:{message:'Unavailable'}}:{data:flags};
-        }
+        if(name==='coach_people'){if(control.wait)await control.wait;return {data:team};}
+        if(name==='my_coach_code')return {data:null};
+        if(name==='my_practice_requests')return {data:[]};
         if(name==='coach_private'&&p.p_action==='get')return {data:{checkin:{marks:p.p_member==='6'?{other:{s:'saved',note:'Casey only'}}:saved}}};
         throw Error('unexpected request '+name);
       },from:name=>{
@@ -67,69 +64,27 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       }};
       ui.tab='people';await loadPeople();await cmRefresh();
     });
-    const card=page.locator('.attention'),reasons=page.locator('.attention-row');
-    assert.equal(await reasons.count(),5);
-    await card.locator('summary').click();
-    assert.match(await reasons.nth(4).innerText(),/Casey[\s\S]*No workout logs in 7 days · 10 in 28 days/);
-    assert.equal(await card.getByText(/No workout logs/).count(),1);
-    assert.doesNotMatch(await card.innerText(),/Robin|Avery/);
-    assert.match(await reasons.nth(0).innerText(),/Alex[\s\S]*Needs a reply · 2 saved/);
-    assert.match(await reasons.nth(1).innerText(),/Jordan[\s\S]*2 saved for review · Plan update pending/);
-    assert.match(await reasons.nth(2).innerText(),/Plan waiting for workout/);
-    assert.match(await reasons.nth(3).innerText(),/Setup unfinished/);
-    assert.doesNotMatch(await card.innerText(),/Removed|Disabled|private conversation|Check form/);
-    assert.ok(await page.evaluate(()=>calls.filter(n=>n==='coach_attention').length===1&&!calls.some(n=>['coach_private','app_state','workout_logs'].includes(n))));
+    assert.equal(await page.locator('.attention,.team-queue,.ci-members').count(),0);
+    assert.ok(await page.evaluate(()=>calls.includes('coach_people')&&calls.includes('coach_requests')&&!calls.some(n=>['coach_attention','coach_private','app_state','workout_logs'].includes(n))));
     await fits();
-    await card.getByRole('button',{name:'Review · Jordan'}).click();
-    await page.locator('#modal .ci-sheet').getByText('Saved for later',{exact:true}).waitFor();
-    const sheet=await page.locator('.ci-sheet').innerText();
-    assert.match(sheet,/Check form/);assert.match(sheet,/80 lb/);assert.doesNotMatch(sheet,/110 lb|160 lb|best yet/);
-    assert.deepEqual(await page.evaluate(()=>ciWindow(checkLogs).map(l=>l.id)),['prior','now']);
-    const fullButton=page.locator('.ci-sheet [data-action="cifull"]');
-    assert((await fullButton.boundingBox()).y<500,'Review before bulk acknowledgment');
-    await page.setViewportSize({width:1280,height:800});
-    const switcher=page.locator('.ci-members');
-    await switcher.locator('[data-id="6"]').click();
-    await switcher.locator('[data-id="6"][aria-current]').waitFor();
-    assert.match(await page.locator('.ci-sheet').innerText(),/Casey only/);
-    assert.doesNotMatch(await page.locator('.ci-sheet').innerText(),/Check form/);
-    assert.equal(await switcher.locator('[data-id="4"],[data-id="5"]').count(),0);
-    await switcher.locator('[data-id="1"]').click();
-    await switcher.locator('[data-id="1"][aria-current]').waitFor();
-    assert.doesNotMatch(await page.locator('.ci-sheet').innerText(),/Casey only/);
-    await page.setViewportSize({width:320,height:568});
-    const cheer=page.locator('.ci-sheet [data-action="cicheer"]').first();
-    await cheer.click();
-    const box=page.locator('#cm-text');
-    await box.waitFor();
-    assert.match(await box.inputValue(),/Leg Press/);
-    assert.doesNotMatch(await box.inputValue(),/Check form|Review schedule/);
-    assert.equal(await page.evaluate(()=>CM.thread.member),'1');
-    await fits();
-    if(process.env.REVIEW_SHOTS){
-      fs.mkdirSync(process.env.REVIEW_SHOTS,{recursive:true});
-      await page.screenshot({path:path.join(process.env.REVIEW_SHOTS,'coach-draft.png')});
+    for(const width of [320,1280]){
+      await page.setViewportSize({width,height:800});
+      await page.locator('[data-action=ciquick][data-id="1"]').click();
+      await page.locator('.ci-sheet [data-action=cifull]').waitFor();
+      const sheet=await page.locator('.ci-sheet').innerText();
+      assert.match(sheet,/80 lb/);assert.doesNotMatch(sheet,/110 lb|160 lb|Draft encouragement|Casey only/);
+      assert.equal(await page.locator('.ci-members,[data-action=cicheer]').count(),0);
+      await fits();await page.keyboard.press('Escape');
     }
-    await box.fill('An existing draft');
-    await page.evaluate(()=>closeModal());
-    await card.getByRole('button',{name:'Review · Jordan'}).click();
-    await cheer.click();
-    assert.equal(await box.inputValue(),'An existing draft');
-    await page.evaluate(()=>{closeModal();});
-    if(!await reasons.nth(4).isVisible())await card.locator('summary').click();
-    await card.getByRole('button',{name:'Review · Casey'}).click();
-    await page.locator('#modal .ci-sheet').getByText('Saved for later',{exact:true}).waitFor();
-    assert.equal(await page.evaluate(()=>ui.ci['6'].id),'6');
-    await page.evaluate(()=>{closeModal();ORG.coach='coach-b';render();});
-    assert.equal(await reasons.count(),1);assert.match(await card.innerText(),/Jordan/);
-    await page.evaluate(async()=>{ORG.coach=null;control.fail=true;await loadPeople();});
-    assert.doesNotMatch(await card.innerText(),/Casey|No workout logs/);assert.match(await card.innerText(),/unavailable/);assert.match(await card.innerText(),/Needs a reply/);
+    assert.deepEqual(await page.evaluate(()=>ciWindow(checkLogs).map(l=>l.id)),['prior','now']);
+    await page.evaluate(()=>{ORG.coach='coach-b';render();});
+    assert.equal(await page.locator('[data-action=ciquick]').count(),1);
     await page.evaluate(async()=>{
-      control.fail=false;let release;control.wait=new Promise(r=>release=r);
+      ORG.coach=null;let release;control.wait=new Promise(r=>release=r);
       const old=loadPeople();await new Promise(r=>setTimeout(r,35));AUTH.user={id:'coach-c'};cmReset('coach-c');release();await old;render();
       if(ui.people||document.querySelector('.attention-row'))throw Error('stale roster after account change');
     });
     assert.deepEqual(errors,[]);
-    console.log('PASS Coach attention, deferred check-ins, scope, failure and account switches '+url.origin);
+    console.log('PASS Coach roster, check-ins and account switches. '+url.origin);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

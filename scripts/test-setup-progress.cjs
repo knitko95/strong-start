@@ -1,4 +1,4 @@
-// Quick setup, legacy goal step, activity time, progress links and indexed history Synthetic data only.
+// Quick setup, legacy goal step, activity time, baseline score and indexed history Synthetic data only.
 // node scripts/test-setup-progress.cjs [http://127.0.0.1:8731/ | https://dev.strongstart.app/]
 const {chromium,webkit}=require('playwright'), assert=require('node:assert/strict');
 const path=require('node:path'), fs=require('node:fs');
@@ -20,6 +20,8 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       const file=path.join(root,u.pathname==='/'?'index.html':u.pathname);
       return file.startsWith(root+path.sep)&&fs.existsSync(file)&&fs.statSync(file).isFile()?route.fulfill({path:file}):route.fulfill({status:404,body:''});
     });
+    // Exercise the existing eight-step workflow that is still used on main.
+    await page.addInitScript(()=>{window.LIVE_FLOW_TEST=true;});
     await page.goto(url.href);
     await page.waitForFunction(()=>typeof state==='object'&&state&&document.querySelector('#app h1'));
     assert.equal(await page.evaluate(()=>SB_URL),'https://gvyfgqhgqnfmtoytqpeo.supabase.co');
@@ -77,7 +79,7 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       const store=createHistoryStore('phase4-sample');await store.open();
       await store.write({state,logs:rows,sync:{}});
       const summary=await store.summary(historyContext());
-      const compact=historyRecentChanges(summary.groups,'overall');
+      const compact=summary.groups.map(g=>[g.id,g.ready,g.points.length]);
       await store.page(null,1,null,null,'lb');
       const view=store.view,cursor=store.pageCursor,gen=store.pageGeneration;
       const snapshot=await store.page(null,150,null,null,'lb',{snapshot:true});
@@ -86,19 +88,16 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       if(PAGE.active)await flushDevice();
       PAGE.active=false;logs=rows;ui.tab='history';ui.histView='sessions';
       state.extra=Array.from({length:100},(_,i)=>({at:new Date().toISOString(),title:'Light '+i,done:1,of:3}));
-      if(compact!==historyRecentChanges(historyData(),'overall'))throw Error('indexed and legacy comparison differ');
+      if(JSON.stringify(compact)!==JSON.stringify(historyData().map(g=>[g.id,g.ready,g.points.length])))throw Error('indexed and legacy progress differ');
       render();window.scrollTo(0,0);
     });
-    const recent=page.locator('.recent-changes');
-    assert.match(await recent.innerText(),/25 sec → 30 sec/);
-    assert.match(await recent.innerText(),/60 lb → 66.7 lb/);
+    assert.equal(await page.locator('.recent-changes').count(),0);
+    assert.match(await page.locator('#app').innerText(),/Building your baseline/);
     assert.match(await page.locator('#app').innerText(),/40 min active/);
     assert.match(await page.locator('.history-extras').textContent(),/Light 99/);
     await fits();
     await page.evaluate(()=>{state.settings.units='kg';render();});
-    assert.match(await recent.innerText(),/27.2 kg → 30.2 kg/);
-    await recent.locator('[data-id="leg-press"]').click();
-    assert.equal(await page.evaluate(()=>ui.histExercise),'leg-press');
+    assert.equal(await page.locator('.recent-changes').count(),0);
     await page.evaluate(()=>{
       const check=(test)=>{if(!test)throw Error('explicit pause or saved partial counted twice');};
       const d={startedAt:1000,pausedAt:41000,pausedMs:10000};
@@ -109,6 +108,6 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       check(document.querySelector('[data-action=sumv]'));
     });
     assert.deepEqual(errors,[]);
-    console.log('PASS Quick setup, legacy goal step, activity time, progress links and indexed history '+url.origin);
+    console.log('PASS Quick setup, legacy goal step, activity time, baseline score and indexed history '+url.origin);
   }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

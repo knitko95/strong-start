@@ -29,6 +29,7 @@ async function run(){
         assert.ok(await page.evaluate(()=>APP_ENV==='development'&&localOnly()&&!AUTH.user&&!sb));
       };
       await page.addInitScript(()=>localStorage.setItem('dev_strongstart_local_only','1'));
+      await page.addInitScript(()=>{window.LIVE_FLOW_TEST=true;}); // exercise the original setup path
       await page.goto(origin+'/');
       await ready();
       const button=(name,v)=>page.locator('[data-action="'+name+'"]'+(v?'[data-v="'+v+'"]':''));
@@ -83,12 +84,12 @@ async function run(){
       assert.doesNotMatch(await gaps.innerText(),/chest/i);
       await click('sufinish');
       await page.evaluate(()=>{
-        closeModal();ui.qsLater=true;ui.tab='plan';
+        closeModal();ui.qsLater=true;ui.tab='today';
         state.block.bal.fresh=0;render();
       });
       assert.match(await gaps.innerText(),/back/i);
       await click('editeq','home');await page.click('[data-action="seteq"][data-k="bd"]');await button('eqdone').last().click();
-      await page.waitForFunction(()=>ui.tab==='plan');
+      await page.waitForFunction(()=>ui.tab==='today');
       assert.ok(await page.evaluate(()=>balWeek(Object.fromEntries(weekKeys().map(k=>[k,sessionSlots(k)]))).back>0));
       assert.doesNotMatch(await gaps.count()?await gaps.innerText():'',/\bback\b/i);
       await page.evaluate(()=>{

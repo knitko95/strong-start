@@ -164,13 +164,7 @@ On the test app, **Saved for later** keeps an item and its note until **Done**, 
 
 On the test app, private notes stay with the member and check-in item you opened. Reopen the item if you switched accounts or members while editing.
 
-On the test app, **Needs attention** puts replies and unread messages first, followed by saved reviews, waiting plan updates, unfinished setup and recent training gaps. A member appears once with all the reasons. The list respects the selected coach and excludes disabled members and people without a coach. The roster counts logs in the last 7 and 28 days, including partial sessions. A gap appears when a member has logged a workout in the last 28 days but none in the last seven, with setup complete and no workout open. **Review** opens that member’s check-in. It sends no message.
-
-On the test app, wide screens put the review queue beside the roster. Open a quick check-in to switch between members in the current list. **Open full check-in** is near the member’s name. The separate button below the highlights shows how many new items it will mark as seen. Opening or switching a check-in leaves those items new.
-
-Open **Check-in** for new items from the last 30 days and your saved reviews. **Recent bests** compares completed workouts in the most recent 150 logs from the last 120 days. **Moved up**, **Going well** and **Needs a look** show step changes, consistency, repeated skips and missed workouts. Use **Mark all as seen** for new items or **Open full check-in** for individual actions. When a best set holds steady across four recent workouts, **Needs a look** suggests checking how the target feels.
-
-On the test app, use **Draft encouragement** on a new highlight in a quick check-in. The message opens for you to edit. An existing draft for that member takes priority. Private notes stay in the check-in. Only **Send** sends the message.
+Open **Check-in** on a member’s row to review new items from the last 30 days. **Recent bests** compares completed workouts in the most recent 150 logs from the last 120 days. **Needs a look** can flag the same weight and reps for three workouts, repeated skips or missed workouts. Choose **Mark all as seen** or **Open full check-in**.
 
 The full check-in opens in the member's app (also from **Check-in** in the coach banner): each new item has **Seen**, **Save for later** and **Add note**; **Mark the rest as seen** handles the rest. Saved items keep their note until **Done**; seen items show under **Earlier** and are dropped after 30 days. Marks are stored with the coach's private notes for that member (`coach_private` action `checkin`), so only that coach sees them. Coach messages such as "Something hurt" are not part of the check-in yet; they stay in Messages.
 
@@ -244,15 +238,11 @@ Expand **Plan > Muscles this week** below the workouts (since 0.37.1 it holds th
 
 After selection, the muscle's name becomes the outlined selector button (for example, **Quads ⌄**), with estimated weekly sets beside it. Tap that button to choose another muscle; there is no separate repeated muscle heading.
 
-## Adjusting a workout on the test app
+## Starting a planned workout
 
-**Today → Adjust today** shows why the workout is next and lets you preview a shorter session, choose a saved place or **No equipment**, and switch between **Ready** and **Go light**. The preview lists substitutions, set counts and anything left out. It keeps the warm-up, rests and cool-down. Time is an estimate. A time limit leaves out optional cardio. If nothing fits, choose more time or another place.
+Start your next workout from **Today** or choose another from **Other workouts**. If you paused a workout with a different place or duration in an earlier test build, **Resume** keeps those choices and your logged sets.
 
-On the test app, **Missed a day?** appears when fewer workouts are complete than scheduled days have passed this program week. Tap **See the rest of this week** to preview the remaining days in your workout order. Keep the schedule or adjust the next workout for today. Your saved days and program stay the same. Flexible schedules, open workouts and light weeks skip this reminder.
-
-Starting saves those choices with this workout. A completed **Ready** session counts toward your program. A **Go light** session uses recovery targets and is saved in history only. Your usual location and weekly plan stay the same. A paused workout keeps its changes when you resume.
-
-In setup and Plan, **Muscles without sets** lists gaps for the selected place. Check available equipment or review a compatible body-weight goal. You can continue with gaps. If a step needs different equipment, your progress stays saved. You can change places or wait before moving up. A swap on a body-weight step lasts for that workout.
+In setup and on Today, **Muscles without sets** lists gaps for the selected place. Check available equipment or review a compatible body-weight goal. You can continue with gaps. If a step needs different equipment, your progress stays saved. You can change places or wait before moving up. A swap on a body-weight step lasts for that workout.
 
 ## Doing a workout
 
@@ -262,31 +252,17 @@ Use **Pause workout** when you leave. Today keeps your place after a reload. New
 
 On the test app, expand the equipment groups during setup to review your selections. **Change equipment** lets you correct them. Confirm each training place before continuing. In **Library**, the equipment link counts only additional results matching the current search, level and filters. **Clear filters** restores the default level and equipment choices.
 
-On short phones, **Today** puts the next workout before the progress rings. The primary action stays in view while you scroll through warm-up, superset and cool-down details. In **Adjust today**, the estimated duration and start button stay together as you review changes. When editing a plan, tap the workout header to expand it or use the separate **Rename** action.
+On short phones, **Today** puts the next workout before the progress rings. The primary action stays in view while you scroll through warm-up, superset and cool-down details. When editing a plan, tap the workout header to expand it or use the separate **Rename** action.
 
-In **Progress**, open the current week’s summary below the chart. The detailed weekly card remains below the exercise comparisons.
+After you save a completed workout, the recap celebrates new personal bests and milestones. Your first improvement in a measurement can earn **First gain**. Completing a different workout for each planned session earns **Weekly goal reached**. Repeating the same workout counts once toward that goal.
 
-In **Progress**, compare the last two eligible workouts for up to three recent exercises. Tap a row to inspect its sets. Loaded lifts show an estimated maximum, holds show seconds and rep-based movements show the best set. This comparison can appear before the four workouts needed for the progress score. **Light and rest-day sessions** shows up to 200 separate activities.
-
-On the test app, **Today** shows one tip for the next workout on a training day. **Progress** shows a weekly tip alongside the usual chart. If your best set stays the same, look for extra reps across the other sets. For example, moving from 24 to 26 reps over three sets at the same weight is progress.
-
-A **Recovery check** can appear when you choose **Too heavy** twice in a row or both recent rep totals are at least 10% below both earlier totals. These tips compare four completed workouts with the same exercise, weight, prescription and set count. **Preview lighter workout** opens **Adjust today** with **Go light** selected. Closing the preview changes nothing. Starting the lighter session keeps your regular workout ready. Coaches can review the same patterns in a member’s check-in.
-
-After a completed workout saves on the test app, the recap shows progress toward your weekly goal. Repeating a workout counts once toward that goal. A new best above your first recorded result can earn **First gain** for that exercise and measurement. The recap also celebrates your first workout, 5, 10, 25 and each multiple of 50. In **Progress**, open a week summary to see the goals reached so far in your program and the previous and new values for personal bests. Rest days don't cost you credit.
-
-After 14 calendar days away, **Today** offers a lighter preview on training days. You can also start the regular workout as usual. A paused workout takes priority, and a recent light or rest-day session prevents a duplicate welcome.
-
-Open **Next targets** after saving to see the original prescription and the reason for each suggestion. An increase needs all prescribed sets at a consistent weight. Different weights give a repeat target based on the lightest one. Choosing **Too heavy** after an exercise prevents an increase. After a suggested increase, **Keep** lets you repeat the weight you used. Find the saved targets in **Progress → Plan & progression** for that session.
+Open **Next targets** in the recap to see your suggestions for the next session. The app uses the weight and reps you logged and how the exercise felt. You can also find earlier suggestions in the session’s **Plan & progression** details.
 
 On the test app, a gold trophy below the weight and reps tells you when the numbers would beat your personal record (PR). Change either number to see the cue update. Loaded lifts use estimated max, holds use seconds and rep-based movements use the best rep count. The comparison below **Log set** shows the previous and projected values.
 
 Enter a weight with a decimal point or comma, such as 22.5 or 22,5. If you clear a suggested number, enter its replacement before logging. Use whole reps or seconds. The set stays open if a value needs correction.
 
 Tap **Log set** to save on this device. The confirmation uses the set number shown on screen, including warm-up sets and paired exercise letters. If saving fails, your entry stays open. Check the sync warning before retrying. For a personal record, a brief trophy animation plays after the local save while your workout continues. Reduced motion shows a still trophy. Finish the workout to confirm your record in the recap. First attempts, ties and edits skip the celebration. A later set must also beat your best set in this workout. The recap celebrates your first completed workout, then 5, 10, 25 and each multiple of 50.
-
-If your best set holds steady for four recent workouts, **Next targets** may suggest adding one rep to one set within your existing range. This step keeps the weight the same. Hard efforts, short sessions and mixed weights keep their usual guidance.
-
-If you were assigned two sets of a body-weight step, both sets count toward your rep target. Moving up still requires three sets at the goal for the required number of workouts. A missed target or hard effort clears the move-up prompt.
 
 On a rest day, **Recovery** starts the walk or bike ride and stretches shown in the preview. Guided activities keep their moves when paused and reopened. If an older recovery draft already has logged lifting sets, you can finish that original session. On a training day, **Go light** still offers lighter strength work.
 
@@ -339,17 +315,15 @@ On the test app, **Progress > Sessions** lists each workout's date, name, durati
 
 On the test app, Progress also has **Exercises**, with name search and **All / Upper body / Lower body** filters. Open an exercise to see its past workouts and numbered set tiles, newest first, plus **View exercise trend**. **Exercises behind this score** opens that same list, clears any search/filter hiding the chosen exercise, expands it and scrolls to it.
 
-On the test app, **Progress** opens on **Overall**. Switch to **Upper body** or **Lower body** to narrow the view. With one comparable completed workout, you see the first result. After two or three, the line shows a recently repeated exercise. It tracks estimated max weight for lifts, best reps for rep-based exercises or seconds for holds. The percentage compares the selected result with the first. Tap or drag along the line, or use the arrow keys, to see earlier results. **Last two comparable workouts** below the graph links to the recorded sets.
+**Progress** opens on **Overall**. Choose **Upper body** or **Lower body** to narrow the score and graph. Until one exercise has four comparable sessions, you’ll see **Building your baseline**. Your logged sets are available in **Sessions** and **Exercises** right away.
 
 Your **Progress score** appears once an exercise has four comparable completed workouts. Each qualifying exercise counts equally. The first two results set its baseline of 100. The median of the latest three measures recent performance. The score tracks your own recorded exercise performance. Partial workouts and movements without a comparable result stay in history and are excluded from the score. Overall includes core and mixed work. Adding or deleting history can change the graph and contributing exercises. See [the calculation rules and verification limits](HISTORY-PROGRESS-2026-11-12.md).
 
-Below the chart, open the weekly summary for completed sessions, working sets when recorded, personal bests and a suggested next step. Use **Last week** or the week buttons to look back within the program. The goal counts distinct workouts, so doing the same workout twice gives you two completed sessions and one credit toward the week.
-
 Programs last six weeks, measured from the program start date. Targets depend on experience, goals, completed work, and difficulty feedback. Beginner/returning users have easier introductory weeks; older beginners can have a longer easing period. The app offers later check-ins and suggestions to adjust workload.
 
-Today tracks workouts this week and your six-week program. The week count moves forward at the end of a week or when you complete that week's schedule. After week six it stays at **6 / 6 weeks**. The program ring shows workout credit. With a steady schedule you can see **13 / 18 workouts**, for example. If your weekly schedule changes, the app shows a percentage of planned work instead.
+Today tracks workouts this week and your six-week program. The week count moves forward at the end of a week or when you complete that week's schedule. After week six it stays at **6 / 6 weeks**.
 
-After six weeks, **Start the next program** appears above the workout on Today. Starting is optional. Settings also lets you start early, restart week one or return to your previous program. Exercise progression carries forward and your variety setting controls which exercises change. On the test app, **Review six weeks** on Today or Progress shows each weekly goal and compares the best sets from your first and last comparable workouts in this program. Open the review before starting a new program. It leaves your plan and any paused workout alone.
+After six weeks, **Start the next program** appears above the workout on Today. Starting is optional. Settings also lets you start early, restart week one or return to your previous program. Exercise progression carries forward and your variety setting controls which exercises change.
 
 Finish or explicitly discard an open workout before changing programs. Saved partials can be resumed. If a previous program has an unfinished workout from an older version, choose **Recover previous workout**, confirm, then resume on Today. Recovering brings back the earlier exercises. Completed workouts and weights stay saved. If you’ve already logged workouts in the newer program, its dates and workout order stay in effect.
 
