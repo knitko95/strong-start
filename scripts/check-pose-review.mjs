@@ -47,8 +47,9 @@ assert.deepEqual(checked.missingEvidence,[]);
 assert.deepEqual(checked.missingAppContext,[]);
 assert.deepEqual(checked.briefs,[...pilotIds].sort());
 const evidence=readFileSync(path.join(authoring,'evidence-2026-12-26.md'),'utf8');
-const compared=[...evidence.matchAll(/^\| [^|]+ \| \x60([a-z0-9-]+)\x60 \| (Direct|Partial|Resolve) \| (.+?) \|/gm)];
+const compared=[...evidence.matchAll(/^\| [^|]+ \| \x60([a-z0-9-]+)\x60 \| (Direct|Partial|Resolve|Disabled) \| (.+?) \|/gm)];
 assert.equal(compared.length,49,'Keep the dated comparison intact');
+assert.deepEqual(compared.filter(m=>m[2]==='Disabled').map(m=>m[1]),['towel-row-on-a-door']);
 assert.equal(new Set(compared.map(m=>m[1])).size,compared.length);
 for(const [,id,,links] of compared)assert(links.includes('](https://'),id+' needs a written reference');
 for(const level of ['Direct','Partial','Resolve']){
