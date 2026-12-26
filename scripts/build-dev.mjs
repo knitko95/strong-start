@@ -14,12 +14,13 @@ if (branch && branch !== target) {
   throw new Error('This Cloudflare project deploys only the dev branch.');
 }
 mkdirSync(out, { recursive: true });
-await import('./check-exercise-guides.mjs');
-await import('./check-pose-guides.mjs');
+const {packageGuides}=await import('./check-exercise-guides.mjs');
+packageGuides(out,{includeReview:target==='dev'});
 await import('./check-pose-review.mjs');
 await import('./test-pose-review-store.mjs');
-await import('./check-all-exercise-animations.mjs');
-for (const file of ['index.html', 'privacy.html', 'terms.html', 'theme.css', 'appearance.js', 'policy.css', 'manifest.webmanifest', 'manifest.dev.webmanifest', '.nojekyll', 'icons', 'analytics.js', 'history-store.js', 'offline.js', 'sw.js', 'exercise-guides']) {
+await import('./test-pose-inventory.mjs');
+await import('./test-pose-reconcile.mjs');
+for (const file of ['index.html', 'privacy.html', 'terms.html', 'theme.css', 'appearance.js', 'policy.css', 'manifest.webmanifest', 'manifest.dev.webmanifest', '.nojekyll', 'icons', 'analytics.js', 'history-store.js', 'offline.js', 'sw.js']) {
   cpSync(path.join(root, file), path.join(out, file), { recursive: true });
 }
 const appearance=readFileSync(path.join(out,'appearance.js'),'utf8').replace("const BUILD_ENV = 'auto';","const BUILD_ENV = '"+(target==='dev2'?'demo':'dev')+"';");
@@ -55,7 +56,7 @@ writeFileSync(path.join(out,'practice','index.html'),ph);}
 writeFileSync(path.join(out,'sw.js'),stamped.sw);
 writeFileSync(path.join(out,'version.json'),JSON.stringify({...stamped.metadata,environment:'development'},null,2)+'\n');
 writeFileSync(path.join(out, '_headers'), assetHeaders.replace('/*\n', '/*\n  X-Robots-Tag: noindex, nofollow\n'));
-writeFileSync(path.join(out, '_redirects'), assetRedirects + (target==='dev'?'/practice /practice/ 301\n/practice/ /practice/index.html 200\n':'') + '/exercise-guides/pose-review/ /exercise-guides/pose-review/index.html 200\n');
+writeFileSync(path.join(out, '_redirects'), assetRedirects + (target==='dev'?'/practice /practice/ 301\n/practice/ /practice/index.html 200\n':'') + (target==='dev'?'/exercise-guides/pose-review/ /exercise-guides/pose-review/index.html 200\n':''));
 writeFileSync(path.join(out, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
 console.log('Built isolated development site in dist/');
 await import('./check-environments.mjs');

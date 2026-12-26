@@ -22,7 +22,7 @@ const server=http.createServer((req,res)=>{try{const file=path.resolve(dist,'.'+
   await plan.locator('.today-exercise-preview[data-preview-status="ready"]').first().waitFor();assert.equal(await plan.locator('.today-exercise-preview').first().evaluate(e=>e.getBoundingClientRect().width),88);
   assert.equal(await plan.locator('details[open]').count(),0);await plan.locator('details[aria-label="Warm-up"] summary').click();assert(await plan.locator('details[aria-label="Warm-up"] li').count()>0);
   await toggle.click();assert.equal(await plan.isVisible(),false);await toggle.click();assert.equal(await plan.locator('details[open]').count(),1);
-  await plan.locator('.today-exercise-preview').first().click();await page.locator('#modal .eg-demo[data-media-type="pose-pair"][data-guide-status="ready"]').waitFor();await page.evaluate(()=>closeModal());
+  await plan.locator('.today-exercise-preview').first().click();await page.locator('#modal .eg-demo[data-media-type="pose"][data-guide-status="ready"]').waitFor();await page.evaluate(()=>closeModal());
   assert.equal(await page.evaluate(()=>JSON.stringify({state,logs})),before,'Browsing and viewing media does not start or change a workout');
   assert.equal(await plan.locator('[data-action="adjust"],[data-action="prepedit"],[data-action="addcardio"]').count(),0);
   if(width===390){fs.mkdirSync('test-results',{recursive:true});await page.screenshot({path:`test-results/other-workout-${theme}.png`,fullPage:true});}

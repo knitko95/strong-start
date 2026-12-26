@@ -12,7 +12,7 @@ async function body(request,max=2_000_000){assert(/^application\/json(?:;|$)/i.t
 export async function identity(request,env){
  const bearer=request.headers.get('Authorization')?.match(/^Bearer (pose_[a-f0-9]{64})$/)?.[1];
  if(bearer){const digest=sha(bearer);const bootstrap=await env.POSE_DB.prepare("SELECT value FROM pose_settings WHERE key='migration-token'").first();if(bootstrap?.value===digest)return {role:'migration',actor:'migration',csrf:null};
-  const a=await env.POSE_DB.prepare('SELECT worker FROM pose_agents WHERE digest=? AND expires>?').bind(digest,Date.now()).first();assert(a,'Agent credential invalid or expired',401);return {role:'agent',worker:a.worker,actor:'agent:'+a.worker,csrf:null};}
+  const a=await env.POSE_DB.prepare('SELECT worker,expires FROM pose_agents WHERE digest=? AND expires>?').bind(digest,Date.now()).first();assert(a,'Agent credential invalid or expired',401);return {role:'agent',worker:a.worker,expires:a.expires,actor:'agent:'+a.worker,csrf:null};}
  const raw=(request.headers.get('Cookie')||'').split(';').map(v=>v.trim()).find(v=>v.startsWith(COOKIE+'='))?.slice(COOKIE.length+1);assert(raw&&/^[a-f0-9]{64}$/.test(raw),'Sign in to the private workspace',401);
  const session=await env.POSE_DB.prepare('SELECT actor,csrf FROM pose_sessions WHERE digest=? AND expires>?').bind(sha(raw),Date.now()).first();assert(session,'Sign-in expired',401);return {role:'owner',...session};
 }
@@ -38,7 +38,7 @@ export async function poseFetch(request,env){
   }
   if(path.startsWith('/workspace/')){assert(['GET','HEAD'].includes(request.method),'Read only',405);const {row,bytes}=await store.bytes(path);return new Response(request.method==='HEAD'?null:bytes,{headers:{...headers,'Content-Type':row.mime,ETag:'"'+row.digest+'"'}});}
   if(request.method==='GET'){
-   if(action==='state')return json({schemaVersion:1,mode:'workspace',hosted:true,token:who.csrf,role:who.role,exercises:await store.list()});
+   if(action==='state')return json({schemaVersion:1,mode:'workspace',hosted:true,token:who.csrf,role:who.role,worker:who.worker,expires:who.expires,exercises:await store.list()});
    if(action==='record')return json({record:await store.get(url.searchParams.get('id'))});
    if(action==='files')return json({files:(await env.POSE_DB.prepare('SELECT path,digest,size,mime FROM pose_files ORDER BY path').all()).results});
    if(action==='file'){const {row,bytes}=await store.bytes(url.searchParams.get('path'));return new Response(bytes,{headers:{...headers,'Content-Type':row.mime,'Content-Disposition':'attachment',ETag:'"'+row.digest+'"'}});}
@@ -59,7 +59,13 @@ export async function poseFetch(request,env){
   if(action==='agent-create'||action==='agent-revoke'){
    assert(who.role==='owner','Only the owner manages agent access',403);assert(validId(input.worker),'Use a short agent name');
    if(action==='agent-revoke'){await env.POSE_DB.prepare('DELETE FROM pose_agents WHERE worker=?').bind(input.worker).run();return json({ok:true});}
-   const token='pose_'+random(),created=Date.now(),expires=created+30*86400000;await env.POSE_DB.prepare('INSERT INTO pose_agents(digest,worker,created,expires) VALUES(?,?,?,?) ON CONFLICT(worker) DO UPDATE SET digest=excluded.digest,created=excluded.created,expires=excluded.expires').bind(sha(token),input.worker,created,expires).run();return json({worker:input.worker,token,expires});
+   const token='pose_'+random(),created=Date.now(),expires=created+30*86400000;
+   const db=env.POSE_DB;
+   const issued=input.replaceCreated===undefined
+    ?await db.prepare('INSERT INTO pose_agents(digest,worker,created,expires) VALUES(?,?,?,?) ON CONFLICT(worker) DO NOTHING RETURNING worker').bind(sha(token),input.worker,created,expires).first()
+    :await db.prepare('UPDATE pose_agents SET digest=?,created=?,expires=? WHERE worker=? AND created=? RETURNING worker').bind(sha(token),created,expires,input.worker,input.replaceCreated).first();
+   assert(issued,'Choose an unused agent name or refresh access before replacing a credential.',409);
+   return json({worker:input.worker,token,expires});
   }
   assert(who.role==='agent','Agent credential required',403);
   if(action==='claim')return json({record:await store.claim(input,who.worker,catalogue)});

@@ -1,3 +1,5 @@
+> **Archived on December 26, 2026.** The app uses [approved 2D exercise demonstrations](../docs/pose-authoring/README.md). The following notes document the retired 3D workflow. Its commands and links refer to [the earlier development source](https://github.com/knitko95/strong-start/tree/e405516c2fe2a016012eebaacb1f3fdff42565fe). Keep its original sources and credits as historical evidence. Use [the current workflow](../docs/pose-authoring/astra.md) for new artwork and corrections.
+
 # Complete exercise animation authoring
 
 The application uses the accepted shared character, both accepted bind fits and

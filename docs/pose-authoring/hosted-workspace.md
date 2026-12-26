@@ -17,12 +17,12 @@ cd strong-start
 
 If the repository already exists, read its `AGENTS.md`, inspect its branch and dirty state, and follow the dev-first workflow without overwriting local work. Read-only remote CLI use does not require installing npm packages or running a local server. Start by reading `AGENTS.md`, this guide, and the applicable coordinator/generator/auditor instructions.
 
-The owner must create an agent credential and save it privately on that computer. If you were not given its file location, ask for the **file path**, not the secret. Do not use the owner's browser session or initialize a local workspace as a fallback. The initial `list` command below is the connection check: it should return the shared exercise records. A 401 means the credential needs correction, renewal or replacement; do not proceed with writes until access works.
+The owner must create an agent credential and save it privately on that computer. If you were not given its file location, ask for the **file path**, not the secret. Do not use the owner's browser session or initialize a local workspace as a fallback. The initial `list --verify` command returns the worker name, expiry and number of shared records. Use different credentials and check the [read-only reconciliation steps](astra.md#first-checkpoint) before assigning work. A 401 means the credential needs correction, renewal or replacement; do not proceed with writes until access works.
 
-An owner opens **Agent access** and creates a distinct named credential for each generator/auditor. Save the one-time credential privately on that agent's computer, outside Git, public exports and chat messages. Credentials expire after 30 days and can be revoked or replaced immediately. They can read source evidence, claim exercises, upload immutable files, register candidates and submit independent audits. They cannot approve artwork, impersonate a different worker, change publication pointers or manage access. Do not copy browser login cookies to agents.
+An owner opens **Agent access** and creates a distinct named credential for each generator and reviewer. Pick unused names and choose **Create 30-day credential**. Use **Save credential file** before closing the panel or making another credential. A duplicate name is rejected. **Replace** invalidates the previous credential after confirmation. Save the one-time credential privately on that agent's computer, outside Git, public exports and chat messages. Credentials expire after 30 days and can be revoked or replaced immediately. They can read source evidence, claim exercises, upload immutable files, register candidates and submit independent audits. They cannot approve artwork, impersonate a different worker, change publication pointers or manage access. Do not copy browser login cookies to agents.
 
 ```powershell
-node scripts/pose-review-remote.mjs list --url https://dev.strongstart.app --credential-file PRIVATE_FILE
+node scripts/pose-review-remote.mjs list --verify --url https://dev.strongstart.app --credential-file PRIVATE_FILE
 node scripts/pose-review-remote.mjs get --id EXERCISE_ID --credential-file PRIVATE_FILE
 node scripts/pose-review-remote.mjs claim --id EXERCISE_ID --batch BATCH --expected-revision REVISION --credential-file PRIVATE_FILE
 node scripts/pose-review-remote.mjs fetch --path REGISTERED_OR_ORIGINAL_SOURCE_PATH --out PRIVATE_FILE --credential-file PRIVATE_FILE
@@ -32,7 +32,19 @@ Run `node scripts/pose-review-remote.mjs --help` for candidate/audit/release/upl
 
 Read full current exercise notes and all limitations, exact variation, source register, approved instructor artwork, owner correction notes and actual reference images before generation. Fetch each version's `/workspace/ID/versions/VERSION/generation.json` to inspect its prompt/sourceReview chain. Original absolute paths in migrated provenance are keys into the private file manifest, not a requirement to have the original Windows filesystem. Fetch them with `fetch --path`. New supporting files should use `upload`'s content-addressed archive path and record the returned path/hash in the brief. Never claim a linked video was watched merely because its page/still was fetched.
 
-Registering a candidate uses uploaded frame hashes and dimensions; it keeps previous versions and approvals and returns the new pair to unreviewed. Audit identity comes from the credential and must differ from the generator. Owner decisions remain exact-version/fingerprint-bound browser actions. Neither an audit pass nor an agent credential authorizes a release.
+Registering a candidate binds the ordered frame hashes, durations, playback mode and selected tile to its version. The workspace retains earlier decisions and presents the new version as unreviewed. See [the submission instructions](generator.md) for stills, holds and repeating sequences of up to 24 poses. Audit identity comes from the credential and must differ from the generator. Owner decisions remain exact-version/fingerprint-bound browser actions. Neither an audit pass nor an agent credential authorizes a release.
+
+## Inspect an exact version
+
+Run this command from the development checkout with your own credential. Choose a new folder under an existing private directory outside any Git checkout.
+
+```powershell
+node scripts/pose-review-remote.mjs inspect --id EXERCISE_ID --version VERSION --out NEW_PRIVATE_DIRECTORY --credential-file PRIVATE_FILE
+```
+
+It retrieves each registered frame using authenticated read-only requests, verifies its SHA-256, file type, canvas and version, then rechecks the record revision. Open `inspect.html` locally in the new directory. It has no network connections or approval controls. Compare the ordered poses, select one to hold, overlay any other pose, vary opacity, magnify contacts and switch backgrounds. Inspect the same selected tile at 46, 52 and 88 px. Honor the system reduced-motion setting. The numbered originals and manifest can be used for a single-pose correction.
+
+Keep this directory private. It is a snapshot. Refresh the hosted record before acting and create a fresh snapshot after a change. If a download stops early, retain the partial folder and use a new destination. No inspection writes to the queue. Review the original generation record, source evidence, additional guidance and owner notes separately.
 
 ## Storage and operations
 

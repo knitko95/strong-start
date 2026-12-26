@@ -1,4 +1,12 @@
 {
+  "playback": "loop",
+  "timingMs": [
+    900,
+    900
+  ],
+  "preview": {
+    "frame": 1
+  },
   "constraints": [
     "REPLACE: Exact exercise variation, equipment and approved style anchors.",
     "REPLACE: Camera, canvas registration and regions that must remain fixed.",
@@ -28,6 +36,22 @@
     "sourceOutput": "REPLACE_WITH_PRIVATE_UNTOUCHED_SOURCE_PATH",
     "registrationNotes": "REPLACE: Document extraction, crop/translation and protected regions; state none if unchanged.",
     "requestedCorrection": "REPLACE: Exact requested change, or initial generation.",
-    "createdAt": "REPLACE_WITH_ISO_DATE_TIME"
+    "createdAt": "REPLACE_WITH_ISO_DATE_TIME",
+    "athlete": {
+      "sheetVersion": "REPLACE_WITH_VERSION_OR_INITIAL_SHEET",
+      "fingerprint": "REPLACE_WITH_EXACT_SHEET_FINGERPRINT",
+      "anchorHashes": []
+    },
+    "parentVersion": null,
+    "parentFingerprint": null,
+    "variation": "REPLACE_WITH_EQUIPMENT_AND_VARIATION",
+    "fixedRegions": [],
+    "movingRegions": [],
+    "poseNotes": [
+      "REPLACE_WITH_FIRST_POSE_AND_CONTACT_POINTS",
+      "REPLACE_WITH_SECOND_POSE_AND_CONTACT_POINTS"
+    ],
+    "tileRationale": "REPLACE_WITH_RECOGNITION_AT_46_52_AND_88_PX",
+    "verification": []
   }
 }

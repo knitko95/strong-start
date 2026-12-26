@@ -1,40 +1,57 @@
-// Test media ownership/lifecycle with real loader code and synthetic DOM/model APIs.
-// This does not replace WebGL, browser layout or physical-device verification.
+// Dependency-free clock and lifecycle checks for both public and review players.
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
-const registry=JSON.parse(readFileSync(new URL('../exercise-guides/registry.v1.json',import.meta.url)));
-const source=readFileSync(new URL('../exercise-guides/guides.js',import.meta.url),'utf8');
-class Element {
-  constructor(tag='div'){this.tag=tag;this.dataset={};this.attrs={};this.children=[];this.events={};this.parts=new Map();this.isConnected=true;this.hidden=false;this.paused=true;this.clientWidth=390;this.updateComplete=Promise.resolve();const classes=new Set();this.classList={add:c=>classes.add(c),remove:c=>classes.delete(c),toggle:c=>{if(classes.has(c)){classes.delete(c);return false;}classes.add(c);return true;}};}
-  set innerHTML(s){this.markup=s;this.parts.clear();}get innerHTML(){return this.markup||'';}
-  querySelector(s){const name=s.slice(1);if(!this.markup?.includes(name))return null;if(!this.parts.has(s))this.parts.set(s,new Element(s));return this.parts.get(s);}
-  querySelectorAll(s){if(s!=='[data-eg-angle]'||!this.markup?.includes('data-eg-angle'))return [];return ['0','-90','180'].map(a=>{const key='angle'+a;if(!this.parts.has(key)){const e=new Element();e.dataset.egAngle=a;this.parts.set(key,e);}return this.parts.get(key);});}
-  setAttribute(k,v){this.attrs[k]=v;}addEventListener(n,f,options={}){(this.events[n]||=[]).push({f,signal:options.signal});}
-  async emit(n,detail={}){for(const e of this.events[n]||[])if(!e.signal?.aborted)await e.f({detail,currentTarget:this,stopPropagation(){}});}
-  append(e){this.children.push(e);e.parentElement=this;}replaceChildren(...a){this.children=a;for(const e of a)e.parentElement=this;}remove(){this.removed=true;this.isConnected=false;}
-  play(){this.paused=false;}pause(){this.paused=true;}jumpCameraToGoal(){}
+import {candidateVersion,fingerprint,maxFrames,validateRecord} from './lib/pose-review-core.mjs';
+const timers=new Map(),motion=new EventTarget(),document=new EventTarget();
+let serial=0,intersection;
+class Observer{
+ constructor(callback){intersection=callback;}
+ observe(){}
+ disconnect(){intersection=null;}
 }
-const document=new Element('document');document.currentScript={src:'https://test.invalid/exercise-guides/guides.js'};document.body=new Element('body');document.createElement=t=>new Element(t);document.dispatchEvent=()=>{};
-let fetches=0;
-const context={window:{},document,URL,AbortController,Event,MutationObserver:class{observe(){}disconnect(){}},navigator:{onLine:true},matchMedia:()=>({matches:false}),setTimeout:()=>1,clearTimeout(){},fetch:async()=>{fetches++;return {ok:true,json:async()=>registry};}};
-// Only replace the heavy third-party/WebGL import. Registry validation and all loader logic run unchanged.
-const tested=source.replace(/function viewer\(\)\{[\s\S]*?\n  \}/,'function viewer(){return Promise.resolve();}');
-vm.runInNewContext(tested,context);const guides=context.window.StrongStartExerciseGuides;
-const mount=()=>{const m=new Element();m.parentElement=new Element();return m;};
-const card=m=>m.children[0],model=m=>card(m).querySelector('.eg-view').children[0];
-const workout=mount();await guides.attach({exerciseId:'goblet-squat',mount:workout,environment:'development',mode:'workout'});const w=model(workout);await w.emit('load');
-assert.equal(w.paused,false);assert.equal(w.attrs['shadow-intensity'],'0');assert(w.src.endsWith(registry.animations['goblet-squat'].variants['instructor-rose-v1'].asset));
-guides.suspendWorkout(true);assert.equal(w.paused,true);
-const modal=mount();await guides.attach({exerciseId:'plank',mount:modal,environment:'development'});const m=model(modal);await m.emit('load');assert.equal(m.paused,false);assert.equal(w.removed,undefined);
-await card(modal).querySelector('.eg-play').emit('click');assert.equal(m.paused,true);
-guides.dispose('modal');assert.equal(m.removed,true);assert.equal(w.removed,undefined);guides.suspendWorkout(false);assert.equal(w.paused,false);
-await card(workout).querySelector('.eg-play').emit('click');guides.suspendWorkout(true);guides.suspendWorkout(false);assert.equal(w.paused,true,'Covering a demo must not erase the user’s pause choice');
-await card(workout).querySelector('.eg-expand').emit('click');assert.equal(card(workout).querySelector('.eg-expand').attrs['aria-expanded'],'true');
-const next=mount();await guides.attach({exerciseId:'hammer-curl',mount:next,environment:'development',mode:'workout'});assert.equal(w.removed,true);assert.equal(workout.children.length,0);await model(next).emit('load');
-await model(next).emit('error');assert.equal(card(next).dataset.guideStatus,'error');assert.equal(card(next).querySelector('.eg-controls').hidden,true);
-const excluded=mount();await guides.attach({exerciseId:'goblet-squat',mount:excluded,environment:'production',mode:'workout'});assert.equal(excluded.hidden,true);assert.equal(excluded.children.length,0);
-const absent=mount();await guides.attach({exerciseId:'machine-chest-press',mount:absent,environment:'development',mode:'workout'});assert.equal(absent.hidden,true);
-const late=mount(),pending=guides.attach({exerciseId:'plank',mount:late,environment:'development',mode:'workout'});guides.dispose('workout');await pending;assert.equal(late.children.length,0,'A cancelled attach cannot create a stale model');
-assert.equal(fetches,1,'Registry is shared by both media surfaces');
-console.log('PASS workout/modal ownership, cover/resume, user pause, expansion, replacement cleanup, error/text fallback, environment gate and cancelled load');
+const scope=vm.createContext({
+ document,AbortController,IntersectionObserver:Observer,matchMedia:()=>motion,
+ setTimeout(fn,ms){timers.set(++serial,{fn,ms});return serial;},clearTimeout(id){timers.delete(id);}
+});
+vm.runInContext(readFileSync(new URL('../exercise-guides/pose-format.js',import.meta.url),'utf8'),scope);
+const format=scope.StrongStartPoseFormat;
+const entry=(playback,timingMs,frame=0)=>({playback,timingMs,frames:timingMs.map((ms,i)=>({sha256:String(i).padStart(64,'0'),width:10,height:10})),preview:{frame}});
+const start=(v,inspect=null)=>{
+ const stage={dataset:{}},seen=[];
+ const p=format.play(stage,v,phase=>seen.push(phase),{inspect});
+ return {stage,seen,...p,phase:()=>+stage.dataset.pose,playing:()=>stage.dataset.playing==='true'};
+};
+function tick(ms){
+ assert.equal(timers.size,1);
+ const [id,t]=timers.entries().next().value;
+ assert.equal(t.ms,ms);timers.delete(id);t.fn();
+}
+function stopped(player,phase){
+ assert.equal(player.phase(),phase);assert(!player.playing());assert.equal(timers.size,0);
+}
+const single=entry('still',[900]),loop=entry('loop',[150,600],1),long=entry('loop',[150,250,350,450,550,650],2),hold=entry('hold',[450,820,900],2);
+let p=start(single);stopped(p,0);p.dispose();
+p=start(loop);tick(150);p.suspend(true);stopped(p,1);p.suspend(false);tick(600);
+document.hidden=true;document.dispatchEvent(new Event('visibilitychange'));stopped(p,0);
+document.hidden=false;document.dispatchEvent(new Event('visibilitychange'));tick(150);
+intersection([{isIntersecting:false}]);stopped(p,1);intersection([{isIntersecting:true}]);tick(600);
+p.dispose();assert.equal(timers.size,0);assert.equal(intersection,null);
+p=start(long);for(const ms of long.timingMs)tick(ms);assert.deepEqual(p.seen,[0,1,2,3,4,5,0]);p.dispose();
+p=start(hold);tick(450);tick(820);stopped(p,2);p.suspend(true);p.suspend(false);stopped(p,2);p.dispose();
+motion.matches=true;
+for(const [v,phase] of [[single,0],[loop,0],[long,0],[hold,2]]){p=start(v);stopped(p,phase);p.dispose();}
+p=start(hold,1);stopped(p,1);p.dispose();
+motion.matches=false;p=start(hold);motion.matches=true;motion.dispatchEvent(new Event('change'));stopped(p,2);p.dispose();
+for(const bad of [entry('still',[]),entry('loop',[900]),entry('hold',[200,900]),entry('still',[200,900]),entry('repeat',[900,900]),entry('loop',[99,500]),entry('loop',[200,3001]),entry('loop',[200,300],2),entry('loop',Array(maxFrames+1).fill(900)),{...loop,timingMs:[900]}])assert.throws(()=>format.playback(bad));
+const variant=candidateVersion(long.frames,long),hash=variant.fingerprint;
+assert.deepEqual(variant.frames.map(f=>f.durationMs),long.timingMs);
+assert.equal(hash,fingerprint(variant.frames,variant));
+assert.notEqual(hash,fingerprint(variant.frames,{playback:'hold',preview:{frame:5}}));
+assert.notEqual(hash,fingerprint(variant.frames,{playback:'loop',preview:{frame:3}}));
+assert.notEqual(hash,fingerprint(variant.frames.toReversed(),variant));
+assert.notEqual(hash,fingerprint(variant.frames.map((f,i)=>i?f:{...f,durationMs:160}),variant));
+assert.throws(()=>candidateVersion(variant.frames,{...long,timingMs:Array(6).fill(300)}));
+const seeds=JSON.parse(readFileSync(new URL('../exercise-guides/pose-review/seed.v1.json',import.meta.url)));
+for(const seed of seeds.exercises)validateRecord(seed);
+console.log('PASS playback, pause, visibility, disposal, still, timed repeat, longer sequence, hold, inspection, reduced motion and immutable versions');

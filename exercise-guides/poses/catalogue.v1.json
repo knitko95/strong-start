@@ -35,7 +35,15 @@
           192,
           857,
           823
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/barbell-bench-press-0.dde8334344b7.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 9806,
+          "sha256": "dde8334344b77d606ca7d68a45cc6fc755d2057e31609eba9eb6634b847c2cc8",
+          "sourceSha256": "5485f457a6e6ec2a6f4d7845d05c74c8b56d3655a023031e88b12376686ba40a"
+        }
       }
     },
     "goblet-squat": {
@@ -71,7 +79,15 @@
           217,
           590,
           871
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/goblet-squat-1.42fadbe48894.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 8038,
+          "sha256": "42fadbe488943909ca851325f969346118ce055fa2a8ea8a1b37622ca303e083",
+          "sourceSha256": "52b5a68a8581be16992ef8dc44d51c3b394c97efc80ae1cb9f22a89ccb545289"
+        }
       }
     },
     "dumbbell-romanian-deadlift": {
@@ -107,7 +123,15 @@
           203,
           650,
           864
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/dumbbell-romanian-deadlift-1.e998a040d810.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 8606,
+          "sha256": "e998a040d810346b2f648d13560b1b6d3dabf3e3fa95acd63e0f7697fdc62fd7",
+          "sourceSha256": "ebf0bde3883ec9596580e72fc20998816fe1516a37b3ed2acab252ae8e3f7173"
+        }
       }
     },
     "hammer-curl": {
@@ -143,7 +167,15 @@
           27,
           593,
           869
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/hammer-curl-1.179629aecc2c.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 6322,
+          "sha256": "179629aecc2c9651ed35823246e93a3b9b38f0727e0bbb4523d17bc78ccd4dc2",
+          "sourceSha256": "6c2f94a64460ce3ff45b46a44d970f1a9f17e6f1b682500330e4fafa8261b38c"
+        }
       }
     },
     "dumbbell-lateral-raise": {
@@ -179,7 +211,15 @@
           37,
           718,
           857
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/dumbbell-lateral-raise-1.2e6f1f550a57.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 7528,
+          "sha256": "2e6f1f550a5767850fda17f6dc88e73093b411eec15ee1fc3a84050f90db5780",
+          "sourceSha256": "07e88f57dbd07b0f35cc5bb2002544095fdbda5890d25fea57856240b36c766c"
+        }
       }
     },
     "dumbbell-glute-bridge": {
@@ -215,7 +255,15 @@
           423,
           819,
           753
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/dumbbell-glute-bridge-1.21c6361e22ee.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 5766,
+          "sha256": "21c6361e22eeb6fb8c5aa5a242bd38a5d4da5d26f26cbb0663ee93c479770bd4",
+          "sourceSha256": "6fd9b6cbe114a6721f1a6f3a83f0191443c03e72f6fd3e9b5335eaf74832eaf2"
+        }
       }
     },
     "standing-dumbbell-shoulder-press": {
@@ -251,7 +299,15 @@
           139,
           613,
           872
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/standing-dumbbell-shoulder-press-0.ad4d05c3cd7e.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 9462,
+          "sha256": "ad4d05c3cd7eb73f2081a7843c8be3793eb8051bc5dbdfab769dfc7d5cd14da0",
+          "sourceSha256": "42ba8bac43cb1ae75e5724fc3b5105cfc4d03be13270dd8f0f2c39ecb689af7f"
+        }
       }
     },
     "single-arm-dumbbell-row": {
@@ -287,7 +343,15 @@
           38,
           800,
           845
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/single-arm-dumbbell-row-1.5f7a58c77e70.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 11676,
+          "sha256": "5f7a58c77e709e6ecb5643f958101bad01602b201d6a2f119e83c970651c5b4c",
+          "sourceSha256": "b65c6fa2d74b25a0ca997f38961d63b1ceff9d5dd687476bdb7f81854292ded0"
+        }
       }
     },
     "kettlebell-goblet-reverse-lunge": {
@@ -323,7 +387,15 @@
           146,
           666,
           853
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/kettlebell-goblet-reverse-lunge-1.0a34dff66b31.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 7970,
+          "sha256": "0a34dff66b31f19aa9a3275d5717570bc3f1c32da9dd233649d3fed4c8ba365f",
+          "sourceSha256": "f0f6e09efcdbcd28540399cac1e1da31689ee1c9a7c4c8037b68cd21ea95fd4b"
+        }
       }
     },
     "dumbbell-overhead-triceps-extension": {
@@ -359,7 +431,15 @@
           115,
           559,
           873
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/dumbbell-overhead-triceps-extension-0.aa5ada3dc2d4.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 5850,
+          "sha256": "aa5ada3dc2d4b8fb1e3d6f0f69021d80f9f35cb41141b314c092f87642a94024",
+          "sourceSha256": "e1eb70cb58b8c4dd876ac1859e0ffe220ab46991d3a6008567efe679e9959247"
+        }
       }
     },
     "single-leg-dumbbell-calf-raise": {
@@ -395,7 +475,15 @@
           6,
           665,
           875
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/single-leg-dumbbell-calf-raise-1.75a9dfd0ce40.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 6790,
+          "sha256": "75a9dfd0ce40ba8564bdadd5d3859cfcdff2f33a43b6139d2a837ce71ab52a26",
+          "sourceSha256": "163c968aa65c5a5406e797e507878cea96cf16d6362edfba72b03dd082795a37"
+        }
       }
     },
     "dead-bug": {
@@ -431,7 +519,15 @@
           269,
           797,
           674
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/dead-bug-0.149b4e846fb5.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 7048,
+          "sha256": "149b4e846fb5db026948909be179311c7fcaaa28165fec5a72fe0e88b07e3526",
+          "sourceSha256": "7ca9da45e08247b11690355fba7be9d93e01f4c3889956dad8988b172dfe15b3"
+        }
       }
     },
     "lat-pulldown": {
@@ -467,7 +563,15 @@
           10,
           752,
           870
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/lat-pulldown-1.d50a894bc4e1.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 11412,
+          "sha256": "d50a894bc4e16d4cb9a4702715a8e803bec2e68fc028cece86ca9f8296e1cd40",
+          "sourceSha256": "9d7c3730d4573a3512ef514e923f43233617990dea01e30577de316229f78673"
+        }
       }
     },
     "seated-cable-row": {
@@ -503,7 +607,15 @@
           22,
           834,
           880
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/seated-cable-row-1.a410b7747e1f.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 12908,
+          "sha256": "a410b7747e1fd2e7194fb385845c0fa187d908fc135798a6552decf6280520ce",
+          "sourceSha256": "ab34a04caeb738cd69d7ec5254c5b789a4681b479b94a725c9421af536e281e1"
+        }
       }
     },
     "leg-press": {
@@ -539,7 +651,15 @@
           137,
           828,
           768
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/leg-press-0.d937a3370f83.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 13846,
+          "sha256": "d937a3370f830771303a1d629da0c0b9144b1faf6ba79f85ed29743b33d4aade",
+          "sourceSha256": "1e4632dd9a48ae039bc06c515563be7b1d34e9a7ffe60f49b4357307ead2e06d"
+        }
       }
     },
     "dumbbell-bench-press": {
@@ -575,7 +695,15 @@
           242,
           860,
           860
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/dumbbell-bench-press-0.9ed6d1aa60a5.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 9364,
+          "sha256": "9ed6d1aa60a5c9ef2088f5eefe80ab2de9c8c08c3aee9287d70d5b3f8a19208c",
+          "sourceSha256": "79002fdcaba06eaed80e7eea4b7acd501fedddc6c612163f956b6265dce4f4a8"
+        }
       }
     },
     "leg-extension": {
@@ -611,7 +739,15 @@
           18,
           820,
           870
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/leg-extension-1.35d751bf7953.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 13656,
+          "sha256": "35d751bf7953e2ea86dec2b8cd5a3c6b9b2db3effc2c6d8c5d161ae9c773d745",
+          "sourceSha256": "a9d4daf03545b3a8d6faca7eb646eb584a04405c4fa8861f0ac6087ec946c444"
+        }
       }
     },
     "seated-leg-curl": {
@@ -647,7 +783,15 @@
           20,
           884,
           880
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/seated-leg-curl-1.dbeade7cb247.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 13368,
+          "sha256": "dbeade7cb2473ce02fedaedc8b47045f060a255f6a2162e4431a5c6d9f2b9136",
+          "sourceSha256": "9a6277961403d84c33b0dbce7659ea746a2c3a61bd16f0d961023a4804a1239a"
+        }
       }
     }
   },
@@ -688,7 +832,15 @@
           48,
           826,
           914
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/smith-machine-bench-press-0.6caa0ac30dcc.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 10908,
+          "sha256": "6caa0ac30dcca7071c0d063232251a8480682dc48acec93f213c25a4e9ac26a1",
+          "sourceSha256": "de7a4b982161ba4378b1b2249f0e4e2a56c826499914a6259d363d0e915abdaa"
+        }
       }
     },
     "neutral-grip-pull-up": {
@@ -727,7 +879,15 @@
           25,
           546,
           956
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/neutral-grip-pull-up-0.e13d8e2dd904.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 5558,
+          "sha256": "e13d8e2dd90457cc9f77d3380c747fafa9745add678d2c522732decc9564e6ca",
+          "sourceSha256": "7f7c76b0d2543bc7f2a017b5b935cf6285c2d81f3713e82e5b933efab03427e5"
+        }
       }
     },
     "kettlebell-gorilla-row": {
@@ -784,7 +944,15 @@
           37,
           484,
           703
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/kettlebell-gorilla-row-0.22b18f633b12.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 6962,
+          "sha256": "22b18f633b123485094809c131b2a218893bb2a8d72600c98f2d2ca6467358a7",
+          "sourceSha256": "5d8e95a29ec573cb2898e1feac60bb18e47fa8fc607e14b0026222cff3d0eaf1"
+        }
       }
     },
     "machine-triceps-extension": {
@@ -823,7 +991,15 @@
           34,
           849,
           900
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/machine-triceps-extension-0.90b59b5da3a1.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 9630,
+          "sha256": "90b59b5da3a1fbfefa219590ec2c2fbafe3c9319f97500626074e9bf4a84e9b5",
+          "sourceSha256": "d42f4c1d55dfbc9401323f04c3de588b4340d6343958fc4a85c3b595c9cef898"
+        }
       }
     },
     "half-kneeling-single-arm-cable-press": {
@@ -862,7 +1038,15 @@
           13,
           824,
           855
-        ]
+        ],
+        "tile": {
+          "asset": "tiles/half-kneeling-single-arm-cable-press-0.280f001e6a04.webp",
+          "width": 192,
+          "height": 192,
+          "bytes": 8208,
+          "sha256": "280f001e6a04be11e85f89633fe1bfa0da0f2f3724817f5eb283ea38c3e3c5bf",
+          "sourceSha256": "06c7a158ef0f76c2fd7ef03b7c7107c5485a9f3dffda274a18dde48973fca82b"
+        }
       }
     }
   }

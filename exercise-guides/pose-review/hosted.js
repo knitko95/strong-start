@@ -17,10 +17,55 @@ window.poseHosted=(()=>{
   button.addEventListener('click',async()=>{const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});if(error)message(error.message);});return false;
  }
  function controls(api){
-  if($('#hosted-controls'))return;$('#import-trigger').hidden=true;const out=el('div'),agents=el('details'),summary=el('summary','Agent access'),name=el('input'),create=el('button','Create or replace 30-day credential'),list=el('div'),secret=el('textarea'),logout=el('button','Sign out');out.id='hosted-controls';out.className='file-actions';name.placeholder='Agent name, e.g. generator-1';name.setAttribute('aria-label','Agent name');secret.setAttribute('aria-label','New agent credential');secret.readOnly=true;secret.hidden=true;
-  const refresh=async()=>{try{const data=await api('agents');list.replaceChildren(...data.agents.map(a=>{const p=el('p',a.worker+' · expires '+new Date(a.expires).toLocaleDateString()+' '),revoke=el('button','Revoke '+a.worker);revoke.addEventListener('click',async()=>{try{await api('agent-revoke',{worker:a.worker});await refresh();}catch(e){message(e.message);}});p.append(revoke);return p;}));}catch(e){message(e.message);}};
-  create.addEventListener('click',async()=>{try{const data=await api('agent-create',{worker:name.value});secret.value=data.token;secret.hidden=false;message('Copy this credential into your agent’s private environment now. It can generate and audit, but cannot approve artwork. Replacing a credential revokes its predecessor.');await refresh();}catch(e){message(e.message);}});
-  logout.addEventListener('click',async()=>{try{await api('logout',{});location.reload();}catch(e){message(e.message);}});agents.append(summary,el('p','Use a distinct credential for each generator and auditor. Credentials cannot make owner review decisions.'),name,create,secret,list);agents.addEventListener('toggle',()=>{if(agents.open)refresh();else{secret.value='';secret.hidden=true;}});out.append(agents,logout);$('.page-header').append(out);
+  if($('#hosted-controls'))return;
+  $('#import-trigger').hidden=true;
+  const out=el('div'),agents=el('details'),name=el('input'),list=el('div'),logout=el('button','Sign out');
+  const create=el('button','Create 30-day credential'),save=el('button','Save credential file'),secret=el('textarea'),panel=el('div');
+  out.id='hosted-controls';out.className='file-actions';
+  name.placeholder='Agent name, e.g. generator-1';name.setAttribute('aria-label','Agent name');name.autocomplete='off';
+  secret.setAttribute('aria-label','New agent credential');secret.readOnly=true;secret.autocomplete='off';secret.spellcheck=false;
+  panel.append(secret,save);panel.hidden=true;
+  let filename,issuing=false;
+  const clear=()=>{secret.value='';filename='';panel.hidden=true;};
+  save.addEventListener('click',()=>{
+   if(!secret.value||!filename)return;
+   const link=el('a'),url=URL.createObjectURL(new Blob([secret.value+'\n'],{type:'text/plain'}));
+   link.href=url;link.download=filename;link.click();
+   setTimeout(()=>URL.revokeObjectURL(url),30000);
+  });
+  async function issue(worker,replaceCreated){
+   if(issuing)return;
+   if(replaceCreated!==undefined&&!window.confirm('Replace access for '+worker+'? The previous credential will stop working immediately.'))return;
+   issuing=true;create.disabled=true;
+   try{
+    const data=await api('agent-create',{worker,replaceCreated});
+    filename=data.worker+'.txt';secret.value=data.token;panel.hidden=false;agents.open=true;name.value='';
+    message('Save this one-time credential outside the repository before closing Agent access or creating another. Never paste it into chat.');
+    await refresh();
+   }catch(e){message(e.message);}
+   finally{issuing=false;create.disabled=false;}
+  }
+  async function refresh(){
+   try{
+    const data=await api('agents');
+    list.replaceChildren(...data.agents.map(a=>{
+     const row=el('p',a.worker+' · expires '+new Date(a.expires).toLocaleDateString()+' ');
+     const replace=el('button','Replace '+a.worker),revoke=el('button','Revoke '+a.worker);
+     replace.addEventListener('click',()=>issue(a.worker,a.created));
+     revoke.addEventListener('click',async()=>{
+      if(!window.confirm('Revoke access for '+a.worker+'?'))return;
+      try{await api('agent-revoke',{worker:a.worker});if(filename===a.worker+'.txt')clear();await refresh();}catch(e){message(e.message);}
+     });
+     row.append(replace,revoke);return row;
+    }));
+   }catch(e){message(e.message);}
+  }
+  create.addEventListener('click',()=>issue(name.value.trim()));
+  logout.addEventListener('click',async()=>{try{clear();await api('logout',{});location.reload();}catch(e){message(e.message);}});
+  agents.append(el('summary','Agent access'),el('p','Use a different, unused name for each generator and reviewer. Only the owner can approve artwork.'),name,create,panel,list);
+  agents.addEventListener('toggle',()=>{if(agents.open)refresh();else clear();});
+  window.addEventListener('pagehide',clear);
+  out.append(agents,logout);$('.page-header').append(out);
  }
  return {connect,controls};
 })();

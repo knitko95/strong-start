@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
+import {createHash,webcrypto} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 
 const source=readFileSync(new URL('../sw.js',import.meta.url),'utf8');
@@ -10,7 +11,7 @@ function worker(base='https://test.example/strong-start/') {
     if(!stores.has(k))stores.set(k,new Map());const data=stores.get(k);
     return {async match(k){return data.get(k)?.clone();},async put(k,v){data.set(k,v.clone());}};
   }};
-  const context=vm.createContext({URL,Request,Response,AbortController,Promise,Set,Map,setTimeout,clearTimeout,caches,
+  const context=vm.createContext({URL,Request,Response,crypto:webcrypto,AbortController,Promise,Set,Map,setTimeout,clearTimeout,caches,
     self:{location:{href:base+'sw.js'},clients:{async claim(){}},addEventListener(k,fn){handlers[k]=fn;}},
     async fetch(request){const url=typeof request==='string'?request:request.url;requests.push(url);if(offline||url.includes(failed||'not-a-file'))throw Error('offline');return new Response(url,{status:200,headers:{'Content-Type':url.endsWith('.webp')?'image/webp':'text/plain'}});}
   });
@@ -72,10 +73,20 @@ await test('activation removes only this app scope’s old shell and never force
 });
 await test('versioned public pose images cache after use without downloading the collection',async()=>{
  const w=worker();await w.fire('install');assert(!w.requests.some(u=>u.endsWith('.webp')));
- const url=w.base+'exercise-guides/poses/assets/dead-bug-0.0123456789ab.webp';
- await w.fire('fetch',{request:new Request(url)});const count=w.requests.length;w.offline(true);
- assert.equal(await (await w.fire('fetch',{request:new Request(url)})).text(),url);assert.equal(w.requests.length,count);
- for(const bad of [url+'?code=synthetic',url.replace('0123456789ab.',''),url.replace('test.example','other.example')])assert.equal(await w.fire('fetch',{request:new Request(bad)}),undefined);
+ const hash=createHash('sha256').update('sample').digest('hex').slice(0,12);
+ w.run("fetch=async()=>new Response('sample',{headers:{'Content-Type':'image/webp'}})");
+ for(const kind of ['assets','tiles']){
+  const url=w.base+'exercise-guides/poses/'+kind+'/dead-bug-0.'+hash+'.webp';
+  await w.fire('fetch',{request:new Request(url)});
+  w.run("fetch=async()=>{throw Error('offline')}");
+  assert.equal(await (await w.fire('fetch',{request:new Request(url)})).text(),'sample');
+  for(const bad of [url+'?code=synthetic',url.replace(hash+'.',''),url.replace('test.example','other.example'),url.replace('/poses/','/pose-review/'),url.replace('/'+kind+'/','/'+kind+'/private/')])assert.equal(await w.fire('fetch',{request:new Request(bad)}),undefined);
+  w.run("fetch=async()=>new Response('sample',{headers:{'Content-Type':'image/webp'}})");
+ }
+});
+await test('corrupt WebP bytes cannot enter the cache even with a correct media type',async()=>{
+ const w=worker();await w.fire('install');const url=w.base+'exercise-guides/poses/tiles/dead-bug-0.0123456789ab.webp';
+ await w.fire('fetch',{request:new Request(url)});assert.equal(await (await w.run('caches.open(CACHE)')).match(url),undefined);
 });
 await test('HTML and failed image responses are never stored as pose images',async()=>{
  const w=worker();await w.fire('install');const url=w.base+'exercise-guides/poses/assets/dead-bug-0.0123456789ab.webp';

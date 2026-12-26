@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file: data:; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Private pose inspection</title>
+<style>
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,sans-serif;max-width:1150px;margin:auto;padding:20px;background:#f2f7f6;color:#14332e}
+h1{font-size:1.6rem;margin:.1em 0}h2{font-size:1rem;margin:1em 0 .5em}p{margin:.3em 0;overflow-wrap:anywhere}
+button,select{font:inherit;background:#fff;color:inherit;border:1px solid #779990;padding:7px 12px;border-radius:10px;cursor:pointer}
+button[aria-pressed=true]{background:#145d52;color:white}label{display:inline-flex;align-items:center;gap:8px}
+.flex{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0}
+.light{background:white}.dark{background:#142028;color:#fff}.check{background:repeating-conic-gradient(#f8f8f8 0 25%,#d9dedd 25% 50%) center/28px 28px}
+#viewport{max-height:70vh;overflow:auto;border:1px solid #779990;border-radius:12px}
+#stage{position:relative;margin:auto;max-width:100%;width:fit-content}
+#stage img{display:block;max-width:100%;width:auto;max-height:68vh;object-fit:contain}
+#stage img[hidden]{display:none}#stage img.overlay{position:absolute;inset:0;height:100%;width:100%;opacity:.5}
+#stage.zoom{max-width:none;width:max-content}#stage.zoom img{max-width:none;max-height:none}
+#all{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px}
+#all img{display:block;max-width:100%;width:100%;max-height:350px;object-fit:contain}
+.tiles{border-radius:10px;padding:12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#state{font-weight:600}code{font-size:13px}
+</style>
+<main>
+<p>Private inspection · read only</p>
+<h1 id="heading"></h1><p><code id="digest"></code></p>
+<p id="spec"></p>
+<div class="flex">
+<button id="play" type="button">Play from start</button>
+<label>Surface <select id="background"><option value="check">Checker</option><option value="light">Light</option><option value="dark">Dark</option></select></label>
+<label>Zoom <select id="zoom"><option value="0">Fit</option><option value="1">100%</option><option value="2">200%</option><option value="4">400%</option></select></label>
+<label>Overlay <select id="overlay"><option value="">None</option></select></label>
+<label>Opacity <input type="range" id="opacity" min="0" max="100" value="50"></label>
+</div>
+<div id="viewport" class="check"><div id="stage"></div></div>
+<div class="flex" id="steps"></div><p id="state" role="status">Decoding images…</p>
+<h2>Selected tile · 46, 52 and 88 px</h2>
+<div class="flex"><div id="day" class="tiles light"></div><div id="night" class="tiles dark"></div></div>
+<h2>Ordered poses</h2>
+<div id="all"></div>
+</main>
+<script>
+/* FORMAT */
+const item=/* DATA */;
+(async()=>{
+ const by=id=>document.getElementById(id);
+ const format=StrongStartPoseFormat,stage=by('stage'),overlay=by('overlay'),controls=[];
+ by('heading').textContent=item.id;
+ by('digest').textContent=item.version+' · '+item.fingerprint;
+ by('spec').textContent=item.playback+' · '+item.timingMs.join(' / ')+' ms · tile from pose '+(1+item.preview.frame);
+ const images=await Promise.all(item.frames.map(async(f,i)=>{
+  const image=new Image();
+  image.alt='Pose '+(i+1);image.src=i===item.preview.frame?item.selected:f.src;await image.decode();
+  if(image.naturalWidth!==f.width||image.naturalHeight!==f.height)throw Error('Incorrect image dimensions');
+  return image;
+ }));
+ let player,ghost;
+ function setOverlay(){
+  ghost?.remove();ghost=null;
+  if(overlay.value==='')return;
+  ghost=images[Number(overlay.value)].cloneNode();ghost.hidden=false;ghost.alt='';ghost.className='overlay';
+  ghost.style.opacity=by('opacity').value/100;stage.append(ghost);
+ }
+ function show(inspect=null){
+  player?.dispose();
+  player=format.play(stage,item,(phase,{reduced,ended})=>{
+   images.forEach((image,i)=>{image.hidden=i!==phase;controls[i].setAttribute('aria-pressed',i===phase);});
+   by('state').textContent='Pose '+(phase+1)+' of '+images.length+(inspect!==null?' · inspecting':reduced?' · reduced motion':ended?' · stopped':'');
+  },{inspect});
+ }
+ for(const [i,image] of images.entries()){
+  stage.append(image);
+  overlay.add(new Option('Pose '+(i+1),i));
+  const button=document.createElement('button');
+  button.textContent='Pose '+(i+1);button.onclick=()=>show(i);
+  by('steps').append(button);controls.push(button);
+  const card=document.createElement('button');
+  card.textContent='Pose '+(i+1)+' · '+item.timingMs[i]+' ms';card.append(image.cloneNode());
+  card.onclick=()=>{show(i);by('viewport').scrollIntoView({block:'center'});};
+  by('all').append(card);
+ }
+ const {canvas}=format.tile(images[item.preview.frame]);
+ for(const surface of ['day','night'])for(const size of [46,52,88]){
+  const tile=new Image();tile.width=tile.height=size;tile.alt=size+' pixel tile';tile.src=canvas.toDataURL();by(surface).append(tile);
+ }
+ by('play').onclick=()=>show();
+ by('background').onchange=e=>{by('viewport').className=e.target.value;};
+ by('opacity').oninput=()=>{if(ghost)ghost.style.opacity=by('opacity').value/100;};
+ overlay.onchange=setOverlay;
+ by('zoom').onchange=e=>{
+  const factor=+e.target.value;stage.classList.toggle('zoom',!!factor);
+  images.forEach(image=>image.style.width=factor?image.naturalWidth*factor+'px':'');
+  setOverlay();
+ };
+ show();
+})().catch(e=>{document.getElementById('state').textContent='Inspection failed. '+e.message;});
+</script>
+</html>

@@ -1,34 +1,35 @@
-# Coordinator instructions
+# Coordinate and resume exercise artwork
 
-For shared hosted work, follow [remote workspace access](hosted-workspace.md). Use its current records and authenticated file manifest, not an archived local copy. The remote credential defines the worker identity; it cannot approve artwork or publish a release. Local paths in migrated provenance are retrievable private manifest keys.
+Use [the hosted workspace](hosted-workspace.md), [AGENTS.md](../../AGENTS.md) and the private feedback tracker. Check the current worktree and dev/main difference before editing. Keep personal details and private tracker links out of the public repository.
 
+## Reconcile
 
-Use this with the repository's `AGENTS.md` and the private feedback workflow. The current request defines the authorized scope; a queue status does not authorize new features or production publication.
+Run [the four preflight commands](astra.md#first-checkpoint). The inventory evaluates the app before boot using synthetic data. The private check reads the hosted records twice, once per credential. It requires different unexpired identities and the same record revisions in both responses. No records are created or claimed by these commands.
 
-1. Fetch and compare dev/main, preserve unrelated local changes and work from current dev in an isolated task worktree. Read the relevant tracker issue and comments; check for competing claims. Record the branch, workspace path, exact exercise IDs and next action in the claim.
-2. Read the current asset catalogue and workspace records. Preserve the eighteen imported approvals. Choose a bounded batch, usually six related common moves. Do not rename exercise IDs. Avoid assigning the same exercise to two generators.
-3. Give each generator [a filled handoff](templates/batch-handoff.md), [the visual spec](visual-spec.md), exact references, permitted output paths and the current record revision. Include the full exercise-specific technique entry and source limitations, existing source-register/visual-reference sections, app cue/guide, and supplied private form images. Require saved source-review evidence with exact sections/hashes, facts applied and media actually viewed; do not rely on a generic instruction to “use references.” Resolve source conflicts before generation. Set a concrete stopping point: candidate registered and source evidence saved, not owner approval.
-4. Claim assigned exercises with a worker and batch identifier. Workers read the shared workspace, but write only their assigned exercise records/assets. A stale revision means stop, reread and reconcile, not blind retry or force overwrite.
-5. Assign a different agent to audit the candidate. Supply the exact version ID/fingerprint and form notes. Do not call playback checks a form audit. Collect failed checks, close-ups and unresolved gaps before presenting the owner review.
-6. Ask the owner to review the exact candidate against the approved version. A requested correction becomes a new version; carry forward the specific change request and protected regions. Do not reinterpret silence, moving to the next exercise or an old audit as approval.
-7. After the authorized integration decision, copy only approved asset versions to the public delivery package, validate hashes and transparency, then test and deploy dev. Record which approved version is on dev; approval itself must not mutate runtime selection. Follow the separate production approval process in `AGENTS.md`.
-8. End with a saved handoff: completed IDs/versions, unresolved findings, current revisions, claims to release, local evidence paths, private tracker link and exact next action. Another fresh chat should be able to continue from these files without this conversation.
+Read each row’s independent fields. `integrated` describes the public catalogue. `matchedPublicVersion` compares frame or source hashes in order, playback, timing and any explicitly recorded preview. Legacy versions may lack tile metadata. `approvedVersion` may refer to an earlier version. Owner decisions, outstanding corrections and independent audits can differ from the latest candidate. A source checksum change calls for rechecking the queued artwork against the app.
 
-Suggested parallel arrangement: coordinator, two generators with separate batches, and one independent auditor. Rotate a finished generator into audit work when needed. Keep one integration writer for shared catalogues/build files so asset work does not cause overlapping edits.
+| Current record | Next action |
+| --- | --- |
+| Unmatched ID or changed name | Reconcile the source ID, variation and equipment before assigning. Preserve history. |
+| Claimed | Inspect the worker and batch. Resume only the authorized assignment. Resolve abandoned claims in the private tracker. Claims outlive credentials. |
+| Correction | Fetch the exact requested version and feedback. Protect unchanged parts and register a new candidate. |
+| Needs audit | Give the exact version, references and fingerprint to a separate reviewer. |
+| Owner review | Keep the candidate available in the dashboard. Advance other authorized work. |
+| Approved | Verify what was approved and what is integrated. Keep approved media intact pending separate integration instructions. |
+| Integrated | Preserve the artwork. Reconcile missing history separately. A newer correction or unfinished revision can still require work. |
+| Check variation | Resolve the named evidence or equipment issue first. Record the decision and its sources. |
+| Missing or queued | Check the current record and evidence, then claim the current revision if assigned. A new ID starts at 0. |
 
-## Representative CLI flow
+## Pilot and continuation
 
-Use `--workspace` consistently when the workspace is not the default. Consult command help for accepted flags.
+- Create the [reference sheet](athlete.md) privately. Use exactly the same sheet revision for the [six exercises](pilot.md). Keep the private pilot list with exact IDs and fingerprints. Skip busy, complete or unresolved examples. Preserve each test category if a substitute is necessary. Recheck equipment and technique before substitution.
+- Provide each generator the precise variation, equipment, fixed and moving areas, approved references, prior corrections, source register and verified writable locations. Give the auditor the exact version, fingerprint, all frames and evidence. Require a separate agent and identity. Never treat a technical pass as form clearance.
+- After independent checks, present the sheet, six loops or holds, every pose and the tile on light and dark backgrounds. Pause for explicit owner approval of the standard. Record the decision, exact versions and any requests privately. A correction invalidates the affected submission’s readiness for this checkpoint.
+- After approval, work continuously in manageable groups. Start with requested corrections and existing candidates to avoid duplicates, then fill remaining gaps by movement and equipment. Use the pinned reference every time. Keep a separate exception list for unresolved movements and continue elsewhere. The owner may review individual records asynchronously.
+- Finish each group with a fresh private reconciliation. Never mark a movement complete because another exercise looks similar. If a new app movement appears, update the [movement map](integration.md) before resuming.
 
-```powershell
-node scripts/pose-review.mjs list
-node scripts/pose-review.mjs claim --id dead-bug --worker generator-a --batch core-01 --expected-revision 0
-node scripts/pose-review.mjs candidate --id dead-bug --frames pose-0.png pose-1.png --brief brief.json --expected-revision 1
-node scripts/pose-review.mjs audit --id dead-bug --version VERSION_ID --file audit.json --expected-revision 2
-node scripts/pose-review.mjs release --id dead-bug --worker generator-a --expected-revision 3
-node scripts/pose-review.mjs export --out review-handoff.json
-```
+## Interruption or transfer
 
-Revision numbers above are examples. Always reread the record; do not assume a claim, candidate and audit each have the example revision. Generators and auditors must not invoke owner-decision UI actions on the owner's behalf.
+Save a [private checkpoint](templates/batch-handoff.md) after each meaningful state change. Keep the current checkpoint pointer in the private tracker. Upload an immutable copy with `pose-review-remote.mjs upload` and record its returned path and hash. Record what to do next, even when the choice is to wait for review.
 
-For a new known app exercise, claiming creates an empty queued record. Its first candidate must supply `--brief`; use [the brief template](templates/brief.json) for constraints, references and generation provenance. Set the same `--workspace PATH` on every command when different from the default. Do not select an ID solely because it appears in an example; use the assigned batch IDs.
+Read the hosted record again after a timeout. An uploaded file may exist without a candidate. Resubmitting the same bytes and brief resumes an interrupted upload. An already registered fingerprint is reported without a new revision. For stale revisions, compare the refreshed history, owner notes and references before proceeding. Retain abandoned private assets and original evidence. A correction, owner decision or competing claim always takes priority over a stale handoff.

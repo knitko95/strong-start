@@ -1,45 +1,45 @@
+// A file allowlist keeps retired renderers, workspaces and unapproved drafts out of both packages.
 import assert from 'node:assert/strict';
-import {readFileSync,readdirSync,statSync} from 'node:fs';
-import path from 'node:path';
+import {copyFileSync,lstatSync,mkdirSync,readFileSync,realpathSync,rmSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
-import {createHash} from 'node:crypto';
-import vm from 'node:vm';
-const root=fileURLToPath(new URL('../',import.meta.url)),directory=path.join(root,'exercise-guides');
-const data=JSON.parse(readFileSync(path.join(directory,'registry.v1.json'),'utf8'));
-const html=readFileSync(path.join(root,'index.html'),'utf8');
-const raw=html.match(/const LIB_RAW\s*=\s*`([\s\S]*?)`/)[1];
-const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
-const catalogue=new Map(raw.trim().split('\n').map(line=>{const fields=line.split('|'),name=fields[0].trim();return [fields[9]||slug(name),name];}));
-assert.equal(data.schemaVersion,1);assert.ok(data.revision);
-const assets=new Set();
-for(const [id,guide] of Object.entries(data.guides)){
-  assert(catalogue.has(id),`Unknown exercise ${id}`);assert.equal(guide.exerciseId,id);assert.equal(guide.name,catalogue.get(id));
-  assert.equal(guide.contentSource,'catalogue');assert.equal(guide.fallback.type,'existing-text-instructions');
-  assert(Array.isArray(guide.enabledEnvironments)&&guide.enabledEnvironments.every(e=>['development','production'].includes(e)));
-  const animation=data.animations[guide.animationId];assert(animation);assert(Number.isInteger(animation.version)&&animation.version>0);
-  assert.equal(guide.animationId,id,'Initial guide mappings must name their matching movement');
-  assert(data.characters[guide.defaultCharacter]);assert(animation.variants[guide.defaultCharacter]);
-  const p=guide.presentation;assert(['floor','standing'].includes(p.layout));
-  assert(/^[-\d.]+deg [\d.]+deg [\d.]+m$/.test(p.cameraOrbit));assert(/^[-\d.]+m [-\d.]+m [-\d.]+m$/.test(p.cameraTarget));
-  assert(Number.isFinite(p.radiusMetres)&&p.radiusMetres>=1&&p.radiusMetres<=5);assert([.5,1].includes(p.defaultSpeed));
-  for(const [character,variant] of Object.entries(animation.variants)){
-    assert(data.characters[character]);assert.equal(variant.review.status,'visually-accepted');assert(/^\d{4}-\d{2}-\d{2}$/.test(variant.review.date));
-    assert(/^models\/[a-z0-9-]+\.rose\.v\d+\.[a-f0-9]{12}\.glb$/.test(variant.asset));
-    assert(variant.asset.startsWith(`models/${id}.rose.`),'Asset filename must match the linked exercise');
-    const target=path.resolve(directory,variant.asset);assert(target.startsWith(directory+path.sep));const bytes=readFileSync(target);
-    assert.equal(bytes.length,variant.bytes);assert(bytes.length<25*1024*1024);assert.equal(createHash('sha256').update(bytes).digest('hex'),variant.sha256);
-    assert(variant.asset.includes(`.v${animation.version}.${variant.sha256.slice(0,12)}.`));
-    assert.equal(bytes.readUInt32LE(0),0x46546c67);assert.equal(bytes.readUInt32LE(4),2);assert.equal(bytes.readUInt32LE(8),bytes.length);
-    const gltf=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString());
-    assert(gltf.skins?.length);assert(gltf.animations?.some(a=>a.name===animation.clip));assert(gltf.images?.every(i=>!i.uri));assets.add(variant.asset);
-  }
+import path from 'node:path';
+import {publicDemos} from './lib/pose-inventory.mjs';
+import './pose-inventory.mjs';
+import './check-pose-guides.mjs';
+const root=realpathSync(fileURLToPath(new URL('../',import.meta.url)));
+const runtime=['guides.css','pose-format.js','pose-guides.js','shared-guides.js','poses/catalogue.v1.json'];
+const review=['index.html','review.css','review.js','hosted.js','seed.v1.json','briefs.v1.json'];
+const read=name=>readFileSync(path.join(root,name),'utf8');
+const shell=read('index.html'),worker=read('sw.js');
+for(const file of runtime){
+ assert(worker.includes("'exercise-guides/"+file+"'"),'Missing offline dependency '+file);
+ if(!file.endsWith('.json'))assert(shell.includes('"exercise-guides/'+file+'"'),'Missing app dependency '+file);
 }
-const reviewed=['dumbbell-romanian-deadlift','hammer-curl','standing-dumbbell-shoulder-press','dumbbell-bench-press','plank',
-  'goblet-squat','incline-dumbbell-press','dumbbell-floor-press','seated-dumbbell-shoulder-press','dumbbell-lateral-raise','single-arm-dumbbell-bench-press'];
-assert.deepEqual(Object.keys(data.guides).sort(),reviewed.sort(),'Only the eleven reviewed exercise mappings belong in this candidate');
-assert(!Object.hasOwn(data.guides,'squat'));assert.deepEqual(Object.keys(data.characters),['instructor-rose-v1']);
-assert(Object.values(data.guides).every(g=>JSON.stringify(g.enabledEnvironments)==='["development"]'),'This candidate is development-only');
-assert.deepEqual(new Set(readdirSync(path.join(directory,'models')).filter(p=>p.endsWith('.glb')).map(p=>'models/'+p)),assets);
-new vm.Script(readFileSync(path.join(directory,'guides.js'),'utf8'),{filename:'exercise-guides/guides.js'});
-assert(statSync(path.join(directory,'vendor/model-viewer-4.4.0.min.js')).size>100000);
-console.log('Exercise registry: eleven valid IDs, reviewed assets/versions/hashes, embedded GLBs, dev-only routing; bodyweight squat reference excluded.');
+for(const file of ['index.html','sw.js',...runtime.map(f=>'exercise-guides/'+f)]){
+ assert.doesNotMatch(read(file),/model-viewer|\.glb\b|exercise-guides\/(?:guides\.js|registry\.v1|shared\/|vendor\/|models\/)|animationgallery|three\.module|webglrenderer/i,'Retired viewer dependency in '+file);
+}
+export function packageGuides(out,{includeReview=false}={}){
+ const destination=realpathSync(out),target=path.resolve(destination,'exercise-guides');
+ assert(['dist','dist-production'].some(name=>path.join(root,name)===destination));
+ assert.equal(path.dirname(target),destination);
+ assert(!includeReview||destination===path.join(root,'dist'));
+ assert(!lstatSync(target,{throwIfNoEntry:false})?.isSymbolicLink());
+ rmSync(target,{recursive:true,force:true});
+ const allowed=new Set(runtime);
+ for(const entry of Object.values(publicDemos())){
+  for(const image of [...entry.frames,entry.preview.tile])allowed.add('poses/'+image.asset);
+ }
+ if(includeReview){
+  for(const name of review)allowed.add('pose-review/'+name);
+  const seed=JSON.parse(read('exercise-guides/pose-review/seed.v1.json'));
+  for(const record of seed.exercises)for(const frame of record.versions[0].frames)allowed.add(frame.url.slice('/exercise-guides/'.length));
+ }
+ for(const file of allowed){
+  const source=path.join(root,'exercise-guides',file),dest=path.join(target,file);
+  assert.equal(source,realpathSync(source));
+  assert(dest.startsWith(target+path.sep));
+  mkdirSync(path.dirname(dest),{recursive:true});
+  copyFileSync(source,dest);
+ }
+ console.log('PASS packaged',allowed.size,'allowed exercise files in',path.basename(out));
+}

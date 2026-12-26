@@ -127,13 +127,11 @@ Without IndexedDB, the existing localStorage/full-memory fallback remains.
 
 ## Exercise artwork authoring
 
-`exercise-guides/pose-review/` is a standalone development dashboard, with a sanitized immutable seed derived from the eighteen approved pose pairs. The production packager excludes this dashboard. It does not use member Auth, Supabase, plan state, logs or account sync. The hosted page stores browser-local drafts and transfers version-specific decisions through bounded JSON imports/exports. Private notes are never included in build inputs.
+The [private review workspace](pose-authoring/hosted-workspace.md) runs on development. The Worker validates owner access through trusted Google sign-in on development Supabase Auth. It serves private review records from D1 and hashed objects from private R2. Distinct owner-issued agent credentials identify generators and reviewers. They cannot manage access, make owner decisions or publish artwork. No exercise role changes member, coach or app-owner privileges.
 
-`scripts/serve-pose-review.mjs` binds only to `127.0.0.1` and serves the same UI with an optional disk-backed workspace. It validates Host/Origin plus a session token for mutations; no general file API is exposed. `scripts/pose-review.mjs` is the local coordinator/agent CLI. Per-exercise locks and expected revisions reject stale writers. Registered frame fingerprints are immutable; candidate creation preserves the approved version and resets only the candidate's review. Audits record their target fingerprint and generator identity remains attached after claim release. Review imports preserve canonical assets, audit evidence and deployment pointers; owner decisions append history and never publish. Workspace assets are contained by real paths and verified against registered hashes when served. Filesystem operators remain trusted; these controls are not staff/account authorization.
+Records preserve immutable versions and previous decisions. Revision comparisons reject stale updates. Owner decisions and independent audits refer to the exact version and fingerprint. A correction returns the new version to unreviewed. Original image files, additional guidance, private generation records and exports stay outside the public repository and both static packages. The old local workspace tools support recovery and isolated tests only. The hosted records are the sole active queue.
 
-Keep the private workspace under an ignored `output/pose-review-workspace` directory, never under static/runtime output. Local supplied references and generation records stay there. See [workflow and limits](pose-authoring/README.md). A browser draft is neither a shared review queue nor an authenticated owner decision until the coordinator reconciles it; release approval still follows AGENTS.md.
-
-Local review-image uploads use the same Host/Origin/session-token and expected-revision checks. A bounded JSON request carries one PNG/JPEG/WebP image, label, guidance and the viewed version fingerprint. Original bytes are content-addressed under the exercise's private `references/` directory; optional `reviewReferences` metadata and a history event are added to the exercise record. Existing records remain compatible. Uploads preserve versions, audits, approvals and deployment pointers. Additional references apply across revisions and cannot be changed through review import. Export archives metadata only; image backup requires the private workspace directory. The hosted preview directs uploads to the local server and has no public image-upload endpoint.
+The [Astra handoff](pose-authoring/astra.md) covers reconciliation, the private athlete sheet, six examples, the owner checkpoint, independent audits and subsequent work. The frozen public seed preserves the original approved pairs as historical review evidence. It never describes current queue progress.
 
 ## Development usage analytics
 
@@ -150,71 +148,21 @@ See [contract, privacy boundaries and checks](ANALYTICS-2026-11-14.md).
 
 `node scripts/test-dev2-demo.cjs [URL]` verifies real startup, navigation, workout/reload/history/reset, old account-cache preservation and absence of backend requests at desktop and narrow phone widths. Run after a dev2 build; an optional hosted URL must serve that exact build. Physical-device behavior and real-account features are outside this demo check.
 
-## Development character comparison
+## Exercise movement coverage
 
-`exercise-guides/shared/characters.json` describes optional character geometry
-and color textures independently of the accepted exercise library. The gallery
-selector and separate `exercise-guides/character-lab.html` use the existing
-renderer. The default anatomical character is unchanged. Selecting a model
-preserves paused time, camera and the existing skeleton/equipment node matrices.
-Model choice is page-session UI state and never enters profile or cloud state.
-Candidate geometry is fitted to each accepted bind frame from its source inverse
-binds; no animation, skeleton hierarchy or inverse bind is rewritten. Two fitted
-geometries are cached, and the original body loads only when needed. Candidate
-muscle highlighting is unavailable because the anatomical map is not validated
-for that surface. See [the dated comparison](CHARACTER-COMPARISON-2026-11-13.md).
-
-## Complete animation drafts on development
-
-Today and Other workouts development-only still thumbnails call `StrongStartPoseDemos.hydratePreviews()`
-after rendering the expanded plan. The public catalogue's explicit `preview.frame` and
-pixel `preview.bounds` select and frame one approved still inside an 88px button. A bounded
-24-image cache avoids re-decoding on rerender; detached rows cannot receive stale results.
-This route never mounts a player or reads/writes account state. Missing/failed artwork
-retains the neutral exercise-details button. Selection, bounds generation and validation
-are documented in [Exercise previews](EXERCISE-PREVIEWS.md).
-
-`renderWorkoutPlan()` shares numbered exercise rows and preparation dropdowns between
-Today and the Other workouts preview. The latter opens expanded, retains guarded Reorder,
-and starts/resumes only through its existing action. Collapse and section-open choices
-are page UI state, with separate section keys for the preview; they never save member data.
-
-`exercise-guides/shared-guides.js` owns the workout/modal media surfaces and
-lazily imports one persistent renderer from `shared/player.js`. Moving its DOM
-canvas between a workout and a swap/review sheet preserves the character,
-skeleton and GPU resources. Closing a media sheet restores the prior workout
-selection and its playback preference. Ordinary workout instructions continue
-to cover/pause the inline player. Media code handles public assets only; it
-does not read or write account/workout storage.
-
-`shared/manifest.json` includes all 320 strength IDs and the named guide/cardio/
-recovery set. Entries remain development-only. Earlier schema-1 scenes are
-retained; new schema-2 scenes reference one shared schema-1 rig setup plus
-compressed motion, appended equipment nodes and a shared role map. Attachments
-name an existing bone or become scene roots. All channels target the final node
-indices. The original character, two bind fits, inverse binds and 55 joint names
-are retained. Geometry/materials, downloaded bytes and bounded decoded maps are
-reused; the persistent public asset cache pins the current library/character.
-
-`animation-authoring/` holds editable recipes, frozen original setups, region
-fields and deterministic exporters. New shapes use five content-addressed unit
-geometries, instanced with transforms. `check-all-exercise-animations.mjs` checks
-coverage, transitive hashes, byte lengths, motion/timing, quaternion norms and
-original-asset preservation during the development build. See the
-[authoring workflow](../animation-authoring/README.md) and
-[scope and verification limits](COMPLETE-EXERCISE-ANIMATIONS-2026-11-13.md).
+The public [movement map](pose-authoring/coverage.md) comes from the app catalogue, workout generators and explicit variation lookups. The same extraction creates the development review catalogue including a separate private reference sheet entry. The build checks for inventory changes. The sheet is never a member-facing movement. Compare the live queue with this map using the read-only reconciliation tool. A missing integration can have a pending candidate, a claim, a correction or an approval already.
 
 Baseline review: November 11, 2026, production frontend commit `149f807bd8e67c7c95204157e07e33e1202763a7`. Environment operations below were updated after development setup at `2e4f071b7c4361cb387e5f14bfcbdd7ff76cd6b1`. Production database metadata came from `aybtxqsneywuqxzjwoek`; no production mutations were needed. Follow [AGENTS.md](../AGENTS.md) for the required dev-first workflow and explicit release approval.
 
 ## Runtime and deployment
 
-### Approved pose-pair demos (development)
+### Approved demonstrations
 
-`exercise-guides/pose-guides.js` reads the public `poses/catalogue.v1.json` keyed by existing exercise IDs. The shared loader routes the 18 approved pairs to this image renderer before importing the 3D runtime, retaining 3D/text fallback on missing or failed images. Both lossless WebP frames decode before mounting; swaps use fixed geometry and 900ms timing without crossfade. Per-mount controllers cancel timers/listeners/observers on replacement and suspend for hidden/offscreen/covered views and reduced motion. No play/pause controls are rendered. A bounded four-pair memory cache and next-slot preloading avoid a whole-library download. The service worker cache-first rule covers only same-origin, query-free, content-addressed public pose WebP files after first use; images are not precached. Original approved PNG masters and pixel-exact conversion verification remain in the local approved-artwork archive. No account state, exercise IDs, persistence schema or permissions change.
+`exercise-guides/poses/catalogue.v1.json` holds reviewed, public assets by movement ID. The classic script `pose-format.js` supplies the same tile framing, playback validation and timing to the member player and private reviewer. The shared loader uses only 2D poses. One still, repeating sequences and a setup that stops are supported. Each entry declares its environment, frame order and recognizable tile. [Tile authoring](EXERCISE-PREVIEWS.md) uses a transparent 192 px WebP derivative. Full poses load on demand. The service worker verifies immutable public image paths and content before caching. Private review requests bypass that cache.
 
 The browser runs one HTML page with inline CSS/JavaScript. Rendering builds HTML strings and assigns them to `#app`, `#tabs`, and modal/timer containers. Delegated document click/input/change listeners dispatch using `data-action`. The browser has no bundler, frontend dependencies or router package. On dev, a small Cloudflare Worker handles authenticated app-feedback delivery; static assets remain separately packaged. Development has a small Node build and checked-in syntax/environment checks; these do not replace application-flow tests.
 
-`index.html` loads Supabase JS v2 from jsDelivr's UMD path and fonts from Google Fonts. The SDK follows the v2 major rather than an exact patch. The manifest/mobile metadata provides standalone/Home Screen presentation. Development now includes the public-file service worker described below; it is separate from account sync. Legacy video/photo registries (`EX_PHOTOS`, `EX_MEDIA`) remain empty. The new versioned `exercise-guides/registry.v1.json` links eleven existing IDs to reviewed rose-top 3D demos, enabled in development only. Text instructions remain owned by the existing catalogue/`exHowTo()`. The isolated loader imports model-viewer and a hash/version-pinned GLB on demand, cleans up on modal replacement/close, and falls back to the unchanged written guide. No account state, persistence schema or permissions change. The small loader/CSS/registry join the offline shell; models and the viewer bundle are not precached. See [scope and verification](EXERCISE-GUIDES-2026-11-11.md).
+`index.html` loads Supabase JS v2 from jsDelivr's UMD path and fonts from Google Fonts. The SDK follows the v2 major rather than an exact patch. The manifest/mobile metadata provides standalone/Home Screen presentation. Development now includes the public-file service worker described below; it is separate from account sync. Legacy video/photo registries (`EX_PHOTOS`, `EX_MEDIA`) remain empty. Written instructions remain owned by the exercise catalogue and its how-to functions. Builds package an explicit list of public exercise assets. Only development contains the review dashboard.
 
 The public repository includes `.nojekyll`; no local `.github/workflows` directory exists. GitHub reports a successful generated **pages build and deployment** workflow (`dynamic/pages/pages-build-deployment`) for the reviewed `main` SHA: [run 42969162454](https://github.com/knitko95/strong-start/actions/runs/42969162454). This verifies the deployment route; the exact Pages settings screen was not inspected. Local/remote `main` matched during review.
 
@@ -573,9 +521,9 @@ Optional `draft.pathCurrent` snapshots the actual step before browsing, independ
 
 ### Demo-first workout and unrestricted swap picker — November 12, 2026
 
-Exercise/rest views render a transparent `workout-demo` above the logging/timer card. `setupWorkoutDemo()` retains the same mount during same-exercise rerenders, including button increments and rest transitions, so the animation and camera do not restart. Missing/unreviewed/offline media collapses to the ordinary How to entry point. The registry and original GLBs are unchanged and remain development-only. The character uses transparent rendering with no floor shadow.
+On exercise and rest screens, the same demo mount survives a same-exercise rerender. It remains independent of logging and rest timers. Exact movement and equipment choices determine the artwork. A missing or failed demo leaves the name and written guide available. A reconnect can retry a missing image.
 
-The media loader owns separate `workout` and `modal` surfaces. A modal pauses the underlying workout demo without changing its user-selected playback intent; closing restores that intent. Replacement/navigation cancels pending loads and removes the old viewer. How to retains the full instructions, muscle details and viewer controls. `scripts/test-workout-demos.mjs` validates lifecycle with synthetic model/DOM APIs; it does not validate WebGL or physical layout.
+The shared loader owns separate workout and modal surfaces. It suspends a covered demo and disposes pending work, timers and observers on replacement. Each player pauses when hidden or offscreen. Reduced motion shows the final position for a setup that stops, or the first pose otherwise. Browser tests cover the workout views, tile reuse, offline recovery and playback parity with private review.
 
 `ui.swap` holds transient picker state only. Suggestions share a movement and fit equipment/preferences; the next group shares primary muscles and excludes the movement group. Search and Browse all query the entire catalogue, with optional muscle/equipment filters, explicit detail/confirmation, existing pain cautions and equipment notices. The default in-workout scope is today only; Also update my plan makes it persistent. Coach preview uses the persistent-plan path and retains the existing save guards.
 
@@ -639,4 +587,4 @@ The profile entry opens a coaching-first hub. `SETTINGS_GROUPS` and `SETTINGS_PA
 
 ## Private authoring review sequences
 
-Review candidates accept two to four equal-size PNG/WebP frames. Optional per-frame `durationMs` is limited to 200–3000 ms and included in the content fingerprint; existing two-pose fingerprints without timing remain unchanged. The hosted store keeps old versions and publication pointers and sets a new candidate to unreviewed. The private viewer lists every pose, uses shared silhouette bounds and plays all frames with visibility/reduced-motion guards. This does not change member-app demonstration rendering, Auth, grants or workout persistence.
+The review workflow accepts 1 to 24 equal-size PNG or WebP frames with 100 to 3000 ms per pose. A still has one frame. A loop repeats. A hold stops on its final pose and uses that frame as its tile. The fingerprint binds ordered frame hashes, timing, playback and tile selection. Historical default loops retain their previous fingerprints. New audits include source evidence, athlete continuity, movement and tile readability. [Integration](pose-authoring/integration.md) and release are separate owner decisions.

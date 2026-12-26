@@ -1,54 +1,111 @@
-// Real how-to dialogs and public 3D assets with isolated synthetic member state.
-const {chromium}=require('playwright');
-const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
-const root=path.resolve(__dirname,'..'),dist=path.join(root,'dist');
-const registry=JSON.parse(fs.readFileSync(path.join(root,'exercise-guides/registry.v1.json'),'utf8'));
-const server=http.createServer((req,res)=>{try{const file=path.resolve(dist,'.'+decodeURIComponent(req.url.split('?')[0]==='/'?'/index.html':req.url.split('?')[0]));assert(file.startsWith(dist+path.sep));const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png'};res.setHeader('Content-Type',types[path.extname(file)]||'application/octet-stream');res.end(fs.readFileSync(file));}catch{res.writeHead(404);res.end();}});
-async function seed(p){await p.evaluate(()=>{closeModal();sb=null;AUTH.ready=true;AUTH.user=null;AUTH.coach=false;ui.qsLater=true;state=defaults();logs=[];state.setup=null;state.onboarded=true;state.settings.goals=['muscle'];state.settings.days=[1,3,5];state.settings.split='fb3';state.settings.theme='light';state.settings.sound=false;state.places=[{k:'gym',n:'Gym',eq:EQ_ALL}];state.curPlace='gym';newBlock();ui.libEasy=false;ui.libShowAll=true;ui.tab='library';render();});}
-async function open(p,id){await p.locator('#libq').fill(registry.guides[id]?.name||'Machine Chest Press');await p.locator(`[data-action="exinfo"][data-id="${id}"]`).click();}
-(async()=>{await new Promise(r=>server.listen(0,'127.0.0.1',r));const url=process.argv[2]||`http://127.0.0.1:${server.address().port}/`,origin=new URL(url).origin;const hosted=!!process.argv[2];const b=await chromium.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});const results=[];try{
- for(const width of [1280,390,320]){
-  const ctx=await b.newContext({viewport:{width,height:940},hasTouch:width<500,isMobile:width<500,serviceWorkers:'block',reducedMotion:'no-preference'}),p=await ctx.newPage(),errors=[],assetRequests=[],mutations=[];
-  p.on('pageerror',e=>errors.push(e.message));p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});p.on('request',r=>{if(/\.glb(?:\?|$)|model-viewer-4/.test(r.url()))assetRequests.push(r.url());if(new URL(r.url()).hostname.endsWith('.supabase.co')&&r.method()!=='GET')mutations.push(r.url());});
-  await p.route('**/*',r=>{const u=new URL(r.request().url());if(u.hostname.endsWith('.supabase.co')&&r.request().method()!=='GET')return r.abort();if(!hosted&&u.origin!==origin)return r.fulfill({status:200,body:''});return r.continue();});
-  const response=await p.goto(url);assert.equal(response.status(),200);await p.waitForFunction(()=>window.StrongStartExerciseGuides&&typeof defaults==='function');
-  assert.equal(await p.evaluate(()=>APP_ENV),'development');assert.equal(await p.evaluate(()=>SB_URL),'https://gvyfgqhgqnfmtoytqpeo.supabase.co');assert.match(await p.locator('#environment-banner').innerText(),/TESTING/);
-  assert.equal(assetRequests.length,0,'No heavy 3D files load at startup');await seed(p);
-  const baseline=await p.evaluate(()=>JSON.stringify({state,logs,SYNC}));
-  for(const id of Object.keys(registry.guides)){
-   await open(p,id);await p.waitForSelector('.eg-demo[data-guide-status="ready"]',{timeout:60000});
-   assert.equal(await p.locator('.eg-demo').getAttribute('data-exercise-guide'),id);
-   assert(await p.locator('#modal .howto li').count()>=2);assert.equal(await p.locator('#modal .bodybig').count(),2);
-   const model=p.locator('#modal model-viewer');assert(await model.evaluate(m=>m.loaded&&m.duration>=4.9));
-   assert((await model.evaluate(m=>m.src)).includes(registry.animations[id].variants['instructor-rose-v1'].asset));
-   await p.locator('.eg-play').click();await p.waitForTimeout(40);assert(await model.evaluate(m=>m.paused));
-   const paused=await model.evaluate(m=>m.currentTime);await p.waitForTimeout(100);assert(Math.abs((await model.evaluate(m=>m.currentTime))-paused)<.02);
-   await p.locator('.eg-speed').selectOption('0.5');assert.equal(await model.evaluate(m=>m.timeScale),.5);
-   await p.locator('[data-eg-angle="-90"]').click();assert(Math.abs((await model.evaluate(m=>m.getCameraOrbit().theta))+Math.PI/2)<.01);
-   assert.equal(await p.locator('#modal [role="dialog"]').count(),1,'Controls must not trigger the outer close action');
-   await p.locator('.eg-play').click();await model.scrollIntoViewIfNeeded();const box=await model.boundingBox(),x=box.x+box.width*.55,y=box.y+box.height*.5;
-   const before=await model.evaluate(m=>({time:m.currentTime,theta:m.getCameraOrbit().theta}));
-   if(width>=500){await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+100,y,{steps:12});await p.mouse.up();}
-   else{const c=await ctx.newCDPSession(p);await c.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:0}]});for(let i=1;i<=10;i++)await c.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-7*i,y,id:0}]});await c.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await c.detach();}
-   await p.waitForTimeout(160);const after=await model.evaluate(m=>({time:m.currentTime,theta:m.getCameraOrbit().theta}));assert(Math.abs(after.theta-before.theta)>.05,'Rotate during movement');assert(after.time>before.time||after.time<.1,'Animation clock advances or loops');
-   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   if(['dumbbell-bench-press','goblet-squat','incline-dumbbell-press','dumbbell-floor-press','seated-dumbbell-shoulder-press','dumbbell-lateral-raise','single-arm-dumbbell-bench-press'].includes(id)){fs.mkdirSync(path.join(root,'test-results'),{recursive:true});await p.screenshot({path:path.join(root,`test-results/exercise-guide-${id}-${hosted?'hosted':'local'}-${width}.png`)});}
-   const old=await model.elementHandle();await p.keyboard.press('Escape');assert.equal(await p.locator('#modal model-viewer').count(),0);assert(await old.evaluate(m=>m.paused));
-   assert.equal(await p.evaluate(()=>JSON.stringify({state,logs,SYNC})),baseline,'Viewing a demo must not change member data');
+// Public app only. Synthetic member, no saved account or API writes.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs');
+const root=path.resolve(__dirname,'..'),url=new URL(process.argv[2]||'http://127.0.0.1:8731/');
+assert(['localhost','127.0.0.1'].includes(url.hostname)||url.origin==='https://dev.strongstart.app');
+const dest=path.join(root,'test-results/2d');
+fs.mkdirSync(dest,{recursive:true});
+const catalogue=JSON.parse(fs.readFileSync(path.join(root,'exercise-guides/poses/catalogue.v1.json')));
+const publicEntries={...catalogue.exercises,...catalogue.sequences};
+const retired=/exercise-guides\/(?:shared\/|registry\.v1|models\/|vendor\/|guides\.js)|\.glb\b|three\.module|model-viewer/;
+(async()=>{
+ const {inventory}=await import('./lib/pose-inventory.mjs'),mapping=inventory().library,total=mapping.size;
+ const missing=[...mapping].find(([id,key])=>!id.startsWith('prep-')&&!publicEntries[key]);
+ const browser=await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'});
+ try{
+  for(const width of [1280,390,320])for(const theme of ['light','dark']){
+   const context=await browser.newContext({viewport:{width,height:width===320?640:900},hasTouch:width<400,serviceWorkers:'block',reducedMotion:'reduce'});
+   const page=await context.newPage(),errors=[],requests=[],writes=[];
+   page.setDefaultTimeout(12000);
+   page.on('pageerror',e=>errors.push(e.message));
+   page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
+   page.on('request',r=>requests.push(r.url()));
+   await context.route('**/*',route=>{
+    const r=route.request(),u=new URL(r.url());
+    if(!['GET','HEAD'].includes(r.method())){writes.push(u.pathname);return route.abort();}
+    return u.origin===url.origin&&!u.pathname.startsWith('/api/')?route.continue():route.fulfill({status:200,body:''});
+   });
+   await page.addInitScript(()=>localStorage.setItem('dev_strongstart_local_only','1'));
+   await page.goto(url.href);
+   await page.waitForFunction(()=>typeof state==='object'&&state&&document.querySelector('#app h1')&&!PAGE.flight&&!DEVICE.pending);
+   const info=await page.evaluate(()=>({testing:document.body.innerText.includes('TESTING'),environment:APP_ENV,backend:SB_URL,commit:APP_BUILD.commit}));
+   assert.equal(info.testing,true);assert.equal(info.environment,'development');
+   assert.equal(info.backend,'https://gvyfgqhgqnfmtoytqpeo.supabase.co');
+   if(process.env.EXPECTED_COMMIT)assert.equal(info.commit,process.env.EXPECTED_COMMIT);
+   await page.evaluate(theme=>{
+    closeModal();sb=null;AUTH.ready=true;AUTH.user=null;AUTH.coach=false;CLOUD.ok=false;ui.qsLater=true;
+    state=defaults();state.setup=null;state.onboarded=true;logs=[];
+    Object.assign(state.settings,{goals:['muscle'],days:[1,3,5],split:'fb3',mins:45,theme,sound:false});
+    state.places=[{k:'gym',n:'Synthetic',eq:EQ_ALL}];state.curPlace='gym';newBlock();
+    state.settings.pain=['shoulders'];
+    state.hidden=[{kind:'ex',key:weekKeys()[0],exId:'barbell-bench-press',name:'Barbell Bench Press'},
+     {kind:'warm',key:weekKeys()[0],name:'Dead bugs'}];
+    Object.assign(ui,{tab:'today',libEasy:false,libShowAll:true,libBody:'',libMove:'',libEq:'',libQ:''});
+    render();
+   },theme);
+   await page.locator('[data-action=tab][data-tab=library]').click();
+   const rows=page.locator('.lib-item'),first=rows.locator('[data-id=barbell-bench-press]');
+   await first.locator('.library-demo[data-preview-status=ready]').waitFor();
+   assert.equal(await page.evaluate(()=>document.documentElement.dataset.theme),theme);
+   assert.equal(await rows.count(),total);assert.equal(await rows.locator('.lt button').count(),0);
+   assert.equal(await rows.locator('.library-demo').count(),total);
+   assert.equal(await first.locator('.pain-warning-badge').count(),1);assert.match(await first.getAttribute('aria-label'),/Caution/i);
+   assert.equal(await first.locator('.hm-chip').innerText(),'Hidden');
+   assert.equal(await first.locator('img').getAttribute('alt'),'');
+   assert.equal((await first.locator('.library-demo').boundingBox()).width,46);
+   const initial=requests.filter(r=>r.includes('/poses/tiles/'));
+   assert(initial.length&&initial.length<Object.keys(publicEntries).length,'Load only tiles near the viewport');
+   assert(!requests.some(r=>r.includes('/poses/assets/')),'Library never requests full frames');
+   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+   const data=()=>page.evaluate(()=>JSON.stringify({state,logs}));
+   const before=await data();
+   await page.screenshot({path:path.join(dest,`library-${width}-${theme}.png`)});
+   await first.locator('.library-demo img').click();
+   await page.locator('#modal [data-exercise-guide=barbell-bench-press][data-guide-status=ready]').waitFor();
+   assert.equal(await page.locator('#modal .howto').count(),1);
+   assert.equal(await page.locator('#modal .sheet').count(),1);
+   await page.evaluate(()=>closeModal());
+   await page.locator('#libq').fill('Dead bug');
+   const prep=rows.locator('[data-id=prep-dead-bugs]');
+   await prep.locator('.library-demo[data-preview-status=ready]').waitFor();
+   assert.equal(await rows.count(),2);
+   const ref=await prep.locator('img').getAttribute('src');
+   assert.equal(ref,await rows.locator('[data-id=dead-bug] img').getAttribute('src'));
+   assert(ref.endsWith(publicEntries['dead-bug'].preview.tile.asset));
+   assert.equal(await prep.locator('.hm-chip').innerText(),'Hidden');
+   await page.locator('#libmove').selectOption('activation');
+   assert.equal(await rows.count(),1);
+   await prep.locator('.library-demo').click();
+   await page.locator('#modal [data-exercise-guide=dead-bug][data-guide-status=ready]').waitFor();
+   await page.evaluate(()=>closeModal());
+   assert.equal(await page.locator('#libmove').inputValue(),'activation');
+   assert.equal(await page.locator('#libq').inputValue(),'Dead bug');
+   await page.locator('#libmove').selectOption('');
+   await page.locator('#libq').fill('');
+   if(missing){
+    const row=rows.locator('[data-id="'+missing[0]+'"]');
+    await row.scrollIntoViewIfNeeded();
+    await row.locator('[data-preview-status=missing] .mthumb').waitFor();
+    await row.click();await page.locator('#modal .howto').waitFor();
+    assert.equal(await page.locator('#modal .eg-demo').count(),0);await page.evaluate(()=>closeModal());
+   }
+   await page.locator('#libeq').selectOption('db');
+   assert((await rows.count())>0&&(await rows.count())<total);
+   await page.locator('#libeq').selectOption('');
+   assert.equal(await rows.count(),total);
+   if(width===390&&theme==='light'){
+    for(const [id,key] of mapping){
+     const entry=publicEntries[key];
+     if(!entry)continue;
+     const thumb=rows.locator('[data-id="'+id+'"] .library-demo');
+     await thumb.scrollIntoViewIfNeeded();await thumb.locator('img').waitFor();
+     assert((await thumb.locator('img').getAttribute('src')).endsWith(entry.preview.tile.asset),id);
+    }
+   }
+   assert.equal(await data(),before,'Browsing exercises preserves plans, settings and history');
+   assert(!requests.some(r=>retired.test(r)),'No retired media');
+   assert.deepEqual(writes,[]);assert.deepEqual(errors,[]);
+   console.log('PASS library',width,theme,initial.length,'initial tile requests, no full poses before opening, search, filters, warnings, hidden labels and single-tap instructions');
+   await context.close();
   }
-  const count=assetRequests.length;await open(p,'machine-chest-press');await p.waitForTimeout(100);assert.equal(await p.locator('.eg-demo').count(),0);assert.equal(assetRequests.length,count,'Unreviewed exercises do not load a 3D asset');await p.keyboard.press('Escape');
-  // Production metadata gate without loading or mutating the live site.
-  await p.evaluate(()=>{exInfo('hammer-curl');window.StrongStartExerciseGuides.attach({exerciseId:'hammer-curl',mount:document.querySelector('.exercise-guide-mount'),environment:'production'});});await p.waitForTimeout(100);assert.equal(await p.locator('.eg-demo').count(),0);await p.keyboard.press('Escape');
-  // A real synthetic draft, coach preview and modal focus survive viewing the guide.
-  await p.evaluate(()=>{startWorkout(weekKeys()[0]);clearInterval(timerInt);clearInterval(gInt);ui.tab='library';render();});const draft=await p.evaluate(()=>JSON.stringify({state,logs,SYNC}));
-  await p.evaluate(()=>exInfo('single-arm-dumbbell-bench-press'));await p.waitForSelector('.eg-demo[data-guide-status="ready"]');await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>JSON.stringify({state,logs,SYNC})),draft);
-  await p.evaluate(()=>{coachMode={own:{state,logs},name:'Synthetic preview'};exInfo('plank');});await p.waitForSelector('.eg-demo[data-guide-status="ready"]');await p.keyboard.press('Escape');assert.equal(await p.evaluate(()=>JSON.stringify({state,logs,SYNC})),draft);await p.evaluate(()=>{coachMode=null;});
-  await ctx.setOffline(true);await p.evaluate(()=>exInfo('hammer-curl'));await p.waitForSelector('.eg-demo[data-guide-status="error"]');assert(await p.locator('#modal .howto').isVisible());await p.keyboard.press('Escape');await ctx.setOffline(false);
-  assert.deepEqual(errors,[]);assert.deepEqual(mutations,[]);results.push({width,reviewedGuideCount:Object.keys(registry.guides).length,mouseOrTouchRotation:true,pauseSpeedViews:true,stateAndDraftPreserved:true,coachPreview:true,offlineTextFallback:true,unrelatedAndProductionExcluded:true,consoleErrors:errors});await ctx.close();
- }
- // Component load failure and late load after closing cannot remove the written guide.
- const reduced=await b.newPage({reducedMotion:'reduce',serviceWorkers:'block'});if(!hosted)await reduced.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.fulfill({status:200,body:''}));await reduced.goto(url);await seed(reduced);await open(reduced,'hammer-curl');await reduced.waitForSelector('.eg-demo[data-guide-status="ready"]');assert(await reduced.locator('model-viewer').evaluate(m=>m.paused));await reduced.close();
- const fail=await b.newPage({serviceWorkers:'block'});if(!hosted)await fail.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.fulfill({status:200,body:''}));await fail.route('**/*.glb',r=>r.fulfill({status:200,contentType:'model/gltf-binary',body:'invalid model fixture'}));await fail.goto(url);await seed(fail);await open(fail,'hammer-curl');await fail.waitForSelector('.eg-demo[data-guide-status="error"]');assert(await fail.locator('#modal .howto').isVisible());await fail.close();
- const late=await b.newPage({serviceWorkers:'block'});if(!hosted)await late.route('**/*',r=>new URL(r.request().url()).origin===origin?r.continue():r.fulfill({status:200,body:''}));let release;const gate=new Promise(r=>release=r);await late.route('**/*.glb',async r=>{await gate;await r.continue().catch(()=>{});});await late.goto(url);await seed(late);const loading=late.waitForRequest(r=>r.url().endsWith('.glb'));await open(late,'hammer-curl');await loading;await late.keyboard.press('Escape');await late.evaluate(()=>exInfo('machine-chest-press'));release();await late.waitForTimeout(250);assert.equal(await late.locator('#modal model-viewer').count(),0);assert.equal(await late.locator('.eg-demo').count(),0);assert(await late.locator('#modal .howto').isVisible());await late.close();
- fs.mkdirSync(path.join(root,'test-results'),{recursive:true});fs.writeFileSync(path.join(root,`test-results/exercise-guides-${hosted?'hosted':'local'}.json`),JSON.stringify({url,results,reducedMotion:true,failedModelTextFallback:true,closeDuringLoad:true},null,2));console.log(JSON.stringify({url,results,reducedMotion:true,failedModelTextFallback:true,closeDuringLoad:true}));
-}finally{await b.close();await new Promise(r=>server.close(r));}})().catch(e=>{console.error(e);process.exitCode=1;server.close();});
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

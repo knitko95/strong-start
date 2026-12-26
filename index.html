@@ -16,7 +16,7 @@
 <script src="appearance.js"></script>
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="exercise-guides/guides.css">
-<link rel="stylesheet" href="exercise-guides/shared/player.css">
+<script defer src="exercise-guides/pose-format.js"></script>
 <script defer src="exercise-guides/pose-guides.js"></script>
 <script defer src="exercise-guides/shared-guides.js"></script>
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -450,8 +450,9 @@ body.in-setup .ob>.cta{position:sticky;bottom:calc(12px + var(--safe-bottom));z-
 .today-strength-row{grid-template-columns:24px minmax(0,1fr) auto;padding:14px 0;gap:10px}
 .today-strength-row.has-preview{grid-template-columns:24px 88px minmax(0,1fr) auto;gap:8px}
 .today-exercise-preview{position:relative;width:88px;height:88px;overflow:hidden;padding:0;border:0;border-radius:10px;background:var(--sunk);color:var(--muted);display:grid;place-items:center}
-.today-exercise-preview svg{width:26px;height:26px}
-.today-exercise-preview img{position:absolute;display:block;max-width:none;object-fit:fill}
+.today-exercise-preview.library-demo{width:46px;height:46px;flex:none}
+.today-exercise-preview:not(.library-demo):not(.plan-demo) svg{width:26px;height:26px}
+.today-exercise-preview img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain}
 @media(max-width:359px){.today-strength-row.has-preview{grid-template-columns:18px 88px minmax(0,1fr) auto;gap:6px}.today-strength-row.has-preview>.pnum{width:18px}.today-strength-row.has-preview>.btn{padding-left:6px;padding-right:6px}}
 .today-strength-row>div{min-width:0}
 .today-strength-row .today-strength-name{font-size:var(--text-md);font-weight:600}
@@ -620,7 +621,6 @@ body.in-focus #app{flex:1}
 .ss-card{border:1px solid var(--line);border-radius:16px;padding:12px}.ss-pair{display:flex;align-items:center;gap:10px}.ss-names{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;font-size:var(--text-sm)}.ss-plus{color:var(--accent);font-weight:800}.ss-save{font-size:12px;font-weight:700;color:var(--good)}
 .pm-bucket{display:flex;flex-direction:column}.pm-bucket>b{font-size:var(--text-sm);margin:10px 0 2px}.pm-row{display:flex;align-items:center;gap:6px;padding:8px 0;border-top:1px solid var(--line)}.pm-bucket>b+.pm-row{border-top:0}.pm-txt{flex:1;min-width:0;display:flex;flex-direction:column}.today-row-acts{display:flex;align-items:center;gap:2px;flex:none}.pm-x{border:0;background:none;color:var(--muted);font-size:20px;line-height:1;min-width:36px;min-height:40px;cursor:pointer}.pm-add{display:block;margin:8px 0 0;font-weight:650}.pm-hint{margin:2px 0 4px}.today-skipnext{margin:4px 0}.hm-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}.hm-row div{flex:1;min-width:0}.hm-row b{display:block}.hm-row span{font-size:12px;color:var(--muted)}.hm-note{background:var(--sunk);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:center}.hm-note div{flex:1;font-size:var(--text-sm)}.hm-chip{font-size:11px;font-weight:700;background:var(--sunk);color:var(--muted);border-radius:999px;padding:2px 8px;margin-left:6px;vertical-align:2px}.toast-undo{display:flex;align-items:center;gap:12px;justify-content:space-between}.toast-btn{border:0;background:none;color:inherit;font-weight:800;text-decoration:underline;font:inherit;cursor:pointer;white-space:nowrap}.roll-mode{margin:0 0 8px}.asteps.roll-passes{display:block}.roll-passes .fstep{width:100%;max-width:270px;margin:0 auto}.roll-passes .fstep .num.big{font-size:var(--title-lg,28px)}
 /* Workout demos: no play/pause control; How to sits in the bottom-left corner (owner, Nov 24, 2026) */
-.workout-demo #play,.workout-demo .eg-play{display:none!important}
 /* room for the selected-set outline at the edges of the set line (owner, Nov 24, 2026) */
 .path-scroll>.path-track{padding:4px 5px}
 /* warm-up and cool-down timers next to a demo use the same ring size as exercise rests */
@@ -877,7 +877,7 @@ body.has-cbub #app{padding-bottom:calc(200px + var(--safe-bottom))}
 /* Demo-first exercise layout: transparent media, compact logging and existing workout path. */
 .demo-first{gap:12px}.demo-first .ahead{padding-bottom:0}.exercise-hero{position:relative;min-height:44px;min-width:0}
 /* Demo media must never widen the page, even before or without the guide stylesheet. */
-:where(.exercise-hero) :where(img,canvas,model-viewer){max-width:100%;height:auto}
+:where(.exercise-hero) :where(img,canvas){max-width:100%;height:auto}
 .exercise-hero .hero-how{display:flex;margin:0 auto;min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 12px;position:relative;z-index:1;font-size:var(--text-sm)}
 .exercise-hero .hero-how svg{width:16px;height:16px}.exercise-hero.has-demo .hero-how{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0}
 .demo-first .acard{border-radius:24px;padding:18px}.demo-first .asteps{gap:12px}.demo-first .asteps .fstep{background:var(--sunk);border-radius:14px;padding:10px 8px}
@@ -982,7 +982,7 @@ html{scroll-padding-bottom:calc(var(--nav-height) + 12px)}
  .demo-first .exercise-hero{--compact-demo:clamp(92px,calc(100svh - 500px),220px)}
  .demo-first .exercise-hero:not(.has-demo):has(.workout-demo:empty:not([hidden])){min-height:calc(var(--compact-demo) - 36px)}
  .demo-first .exercise-hero .eg-inline:not(.expanded):not([data-guide-status]){min-height:var(--compact-demo)}
- .demo-first .exercise-hero .eg-inline:not(.expanded) :is(.pose-stage,.ss-stage,model-viewer){height:var(--compact-demo)}
+ .demo-first .exercise-hero .eg-inline:not(.expanded) .pose-stage{height:var(--compact-demo)}
  .demo-first .ahead{margin:6px 2px}
  .demo-first .acard{padding:12px;gap:8px}
  .demo-first .acard>.ffoot{margin-top:0}
@@ -1240,6 +1240,12 @@ const IS_PRODUCTION = (location.origin === 'https://strongstart.app' &&
 const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
+  {
+    "version": "0.54.0",
+    "date": "2026-12-26",
+    "title": "Exercise previews in the library",
+    "notes": ["The Exercises tab now shows the same preview images as Plan and Today where available.","How to uses 2D demonstrations and keeps the written steps available for every exercise."]
+  },
   {
     "version": "0.53.0",
     "date": "2026-12-26",
@@ -6335,20 +6341,20 @@ function suggOf(id){
 function suggTag(id){ const g=suggOf(id); return g?`<span class="coach-tag">Coach: try ${weightNumber(g.w)} ${g.u}</span>`:''; }
 // Small exercise picture: the approved demonstration's still when there is one, otherwise the muscle diagram.
 // Same in every view (member, coach, admin). Tap opens the how-to with the demo.
-function demoThumb(id,pk){ const ex=EX[id]; return `<button type="button" class="today-exercise-preview plan-demo" data-pose-id="${esc(id)}" data-action="exinfo" data-id="${esc(id)}" data-pk="${esc(pk||'')}" aria-label="How to do ${esc(ex.n)}" aria-haspopup="dialog">${musThumb(id,false)}</button>`; }
+function demoThumb(id,pk,slot){ const ex=EX[id]; return `<button type="button" class="today-exercise-preview plan-demo" data-pose-id="${esc(strengthPoseId(id,slot))}" data-action="exinfo" data-id="${esc(id)}" data-pk="${esc(pk||'')}" aria-label="How to do ${esc(ex.n)}" aria-haspopup="dialog">${musThumb(id,false)}</button>`; }
 function renderPlanExercises(slots, simple=false, opt={}){
   const wuPk=(slots.find(x=>EX[x.id]&&usesLoad(EX[x.id])&&EX[x.id].mode==='L')||{}).pk, wu=s=>s.pk===wuPk?'1 warm-up + ':'';
   if(opt.edit) return `<div class="ed-list" data-drop-list="x" data-k="${opt.key}">${slots.map((s,i)=>{ const ex=EX[s.id], tg=target(s), pair=s.cfg.ssLen>1;
-        return `<div class="slotrow mrow3 ed-row${pair?' ed-pair'+(s.cfg.ssPos===0?' first':' second'):''}" data-drag="x" data-k="${opt.key}" data-pk="${s.pk}">${gripBtn('x','Move '+ex.n)}${demoThumb(ex.id,s.pk)}<div><div style="font-weight:600"><span>${s.label}. ${esc(ex.n)}</span></div>${pair&&s.cfg.ssPos===0?'<div class="tiny ed-sslabel">Superset with the next move</div>':''}
+        return `<div class="slotrow mrow3 ed-row${pair?' ed-pair'+(s.cfg.ssPos===0?' first':' second'):''}" data-drag="x" data-k="${opt.key}" data-pk="${s.pk}">${gripBtn('x','Move '+ex.n)}${demoThumb(ex.id,s.pk,s)}<div><div style="font-weight:600"><span>${s.label}. ${esc(ex.n)}</span></div>${pair&&s.cfg.ssPos===0?'<div class="tiny ed-sslabel">Superset with the next move</div>':''}
         <p class="today-strength-meta plan-move-meta">${wu(s)}${tg.sets} × ${tg.unit==='sec'?esc(tg.r)+' sec':tg.lo+'–'+tg.hi}${ex.uni?' per side':''} · <span class="today-strength-muscle">${esc(mainMuscleLabel(ex.id))}</span></p>${suggTag(ex.id)}
         <div class="row plan-move-actions ed-actions"><button class="linkbtn plan-textbtn" data-action="adjust" data-pk="${s.pk}">Adjust</button>${s.placeFrom||s.pk.startsWith('mv.')?'':`<button class="linkbtn plan-textbtn" data-action="swap" data-pk="${s.pk}">Swap</button>`}<button class="linkbtn plan-textbtn" data-action="exmore" data-k="${opt.key}" data-pk="${s.pk}" aria-label="More options for ${esc(ex.n)}">More</button></div></div></div>`; }).join('')}</div>
     <div class="ed-addrow"><button class="linkbtn plan-textbtn ed-add" data-action="exadd" data-k="${opt.key}">+ Add exercise</button>${(()=>{ const ss=ssIdeas(slots); return ss.length?`<button class="linkbtn plan-textbtn ed-ss" data-action="ssideas" data-k="${opt.key}">⇄ Superset ideas</button>`:''; })()}</div>`;
   if(simple)return `<div>${slots.map((s,i)=>{const ex=EX[s.id],tg=target(s);
-    return `<div class="slotrow today-strength-row has-preview"><span class="pnum">${i+1}</span>${true?`<button type="button" class="today-exercise-preview" data-pose-id="${esc(ex.id)}" data-action="exinfo" data-id="${esc(ex.id)}" data-pk="${esc(s.pk)}" aria-label="View ${esc(ex.n)} demonstration" aria-haspopup="dialog">${ICON.play}</button>`:''}<div><div class="today-strength-name">${esc(ex.n)}</div><p class="today-strength-meta">${wu(s)}${tg.sets} × ${tg.unit==='sec'?esc(tg.r)+' sec':tg.lo+'–'+tg.hi}${ex.uni?' per side':''} · <span class="today-strength-muscle">${esc(mainMuscleLabel(ex.id))}</span></p>${suggTag(ex.id)}${s.placeFrom?`<div class="tiny muted">Instead of ${esc(EX[s.placeFrom].n)}, for ${esc(opt.adjusted?.placeName||curPlace().n)}</div>`:''}</div><span class="today-row-acts">${s.placeFrom||s.pk.startsWith('mv.')?'':`<button class="btn sm ghost" data-action="swap" data-pk="${s.pk}">Swap</button>`}${opt.today?`<button class="pm-x" data-action="tpremove" data-key="${opt.today}" data-g="ex" data-k="${s.pk}" aria-label="Remove ${esc(ex.n)}">×</button>`:''}</span></div>`;
+    return `<div class="slotrow today-strength-row has-preview"><span class="pnum">${i+1}</span><button type="button" class="today-exercise-preview" data-pose-id="${esc(strengthPoseId(ex.id,s))}" data-action="exinfo" data-id="${esc(ex.id)}" data-pk="${esc(s.pk)}" aria-label="View ${esc(ex.n)} demonstration" aria-haspopup="dialog">${ICON.play}</button><div><div class="today-strength-name">${esc(ex.n)}</div><p class="today-strength-meta">${wu(s)}${tg.sets} × ${tg.unit==='sec'?esc(tg.r)+' sec':tg.lo+'–'+tg.hi}${ex.uni?' per side':''} · <span class="today-strength-muscle">${esc(mainMuscleLabel(ex.id))}</span></p>${suggTag(ex.id)}${s.placeFrom?`<div class="tiny muted">Instead of ${esc(EX[s.placeFrom].n)}, for ${esc(opt.adjusted?.placeName||curPlace().n)}</div>`:''}</div><span class="today-row-acts">${s.placeFrom||s.pk.startsWith('mv.')?'':`<button class="btn sm ghost" data-action="swap" data-pk="${s.pk}">Swap</button>`}${opt.today?`<button class="pm-x" data-action="tpremove" data-key="${opt.today}" data-g="ex" data-k="${s.pk}" aria-label="Remove ${esc(ex.n)}">×</button>`:''}</span></div>`;
   }).join('')}</div>`;
   return `<div>${slots.map(s=>{ const ex=EX[s.id], tg=target(s), o=origId(s.pk);
         const sw = !s.placeFrom && o && s.id!==o, tw = state.adj[s.pk] && state.adj[s.pk].ex===s.id;
-        return `<div class="slotrow mrow3">${demoThumb(ex.id,s.pk)}<div><div ${simple?'class="today-exercise-name"':'style="font-weight:600"'}><span>${s.label}. ${esc(ex.n)}${sw?' <span class="chip warn">Swapped</span>':''}${s.placeFrom?` <span class="chip acc">${esc(curPlace().n)} swap</span>`:''}${tw?' <span class="chip">Tweaked</span>':''}</span>${simple?`<span class="today-muscle" aria-label="Main muscles: ${esc(mainMuscleLabel(ex.id))}">${esc(mainMuscleLabel(ex.id))}</span>`:''}</div>${sw?`<div class="tiny muted">Instead of ${esc(EX[o].n)}</div>`:''}${s.placeFrom?`<div class="tiny muted">Instead of ${esc(EX[s.placeFrom].n)}</div>`:''}
+        return `<div class="slotrow mrow3">${demoThumb(ex.id,s.pk,s)}<div><div ${simple?'class="today-exercise-name"':'style="font-weight:600"'}><span>${s.label}. ${esc(ex.n)}${sw?' <span class="chip warn">Swapped</span>':''}${s.placeFrom?` <span class="chip acc">${esc(curPlace().n)} swap</span>`:''}${tw?' <span class="chip">Tweaked</span>':''}</span>${simple?`<span class="today-muscle" aria-label="Main muscles: ${esc(mainMuscleLabel(ex.id))}">${esc(mainMuscleLabel(ex.id))}</span>`:''}</div>${sw?`<div class="tiny muted">Instead of ${esc(EX[o].n)}</div>`:''}${s.placeFrom?`<div class="tiny muted">Instead of ${esc(EX[s.placeFrom].n)}</div>`:''}
         <p class="today-strength-meta plan-move-meta">${wu(s)}${tg.sets} × ${tg.unit==='sec'?esc(tg.r)+' sec':tg.lo+'–'+tg.hi}${ex.uni?' per side':''} · <span class="today-strength-muscle">${esc(mainMuscleLabel(ex.id))}</span></p>${suggTag(ex.id)}</div>
         <div class="row plan-move-actions"><button class="linkbtn plan-textbtn" data-action="adjust" data-pk="${s.pk}">Adjust</button>${s.placeFrom||s.pk.startsWith('mv.')?'':`<button class="linkbtn plan-textbtn" data-action="swap" data-pk="${s.pk}">Swap</button>`}</div></div>`; }).join('')}</div>
     ${opt.key&&!coachMode&&hasCoach()&&(ssIdeas(slots).length||(state.memberPairs||[]).some(p=>p[0]===opt.key))?`<div class="ed-addrow"><button class="linkbtn plan-textbtn ed-ss" data-action="ssideas" data-k="${opt.key}">⇄ Superset ideas</button></div>`:''}`;
@@ -6500,11 +6506,12 @@ function renderLibrary(){
       ${sel('libbody','Body part','All body parts',optsHTML(bodyOpts,F.body))}
       ${sel('libeq','Equipment','All equipment',optsHTML([...LIB_EQ,...PREP_EQ],F.eq))}
       ${sel('libmove','Movement','All movement types',`<optgroup label="Warm-up and cool-down">${optsHTML(Object.entries(PREP_TYPE),F.move)}</optgroup><optgroup label="Strength">${optsHTML(Object.entries(LIB_MOVE).map(([k,v])=>[k,v[0]]),F.move)}</optgroup>`)}`;
+  const libraryTile=(id,fallback)=>`<span class="today-exercise-preview library-demo" aria-hidden="true" data-pose-id="${esc(id)}">${fallback}</span>`;
   const row=(cls,thumb,title,attrs)=>`<div class="lib-item"${cls}><button class="lt" ${attrs} aria-haspopup="dialog">
       <div class="row" style="flex-wrap:nowrap;gap:10px">${thumb}<div style="flex:1;min-width:0"><div class="ln pain-warning-title">${title}</div></div><span class="lib-arrow" aria-hidden="true">›</span></div></button></div>`;
   const rows=[
-    ...list.map(e=>row(available(e)?'':' style="opacity:.5"',musThumb(e.id,false),`${painWarningBubble(e)}<span>${esc(e.n)}</span>${hiddenFor(e.id).length?' <span class="hm-chip">Hidden</span>':''}`,`data-action="exinfo" data-id="${e.id}" aria-label="How to do ${esc(e.n)}${painConflicts(e).length?esc('. Caution: may aggravate your '+painAreas(painConflicts(e))):''}"`)),
-    ...prep.map(m=>row(prepAvailable(m)?'':' style="opacity:.5"',prepThumb(m),`<span>${esc(m.t)}</span>${hiddenFor(null,m.t).length?' <span class="hm-chip">Hidden</span>':''}`,`data-action="preplibinfo" data-id="${m.id}" aria-label="How to do ${esc(m.t)}"`))
+    ...list.map(e=>row(available(e)?'':' style="opacity:.5"',libraryTile(strengthPoseId(e.id),musThumb(e.id,false)),`${painWarningBubble(e)}<span>${esc(e.n)}</span>${hiddenFor(e.id).length?' <span class="hm-chip">Hidden</span>':''}`,`data-action="exinfo" data-id="${e.id}" aria-label="How to do ${esc(e.n)}${painConflicts(e).length?esc('. Caution: may aggravate your '+painAreas(painConflicts(e))):''}"`)),
+    ...prep.map(m=>row(prepAvailable(m)?'':' style="opacity:.5"',libraryTile(guideAnimationId(m),prepThumb(m)),`<span>${esc(m.t)}</span>${hiddenFor(null,m.t).length?' <span class="hm-chip">Hidden</span>':''}`,`data-action="preplibinfo" data-id="${m.id}" aria-label="How to do ${esc(m.t)}"`))
   ];
   return `<section class="stack"><div style="margin-bottom:4px"><div class="eyebrow">${ui.libShowAll?'All equipment':'Your equipment'} · ${ui.libEasy?'Your level':'All levels'}</div><h1 class="library-title">Exercise library</h1></div>
     <div class="filters">
@@ -7639,10 +7646,10 @@ function finBlock(d,s,tg,kk,load){
     return `<div class="fin-offer"><div class="small muted">${esc(q)} Do what you can, then ${esc(F.sugg)} for the rest.${F.how&&/negatives/.test(F.lab)?' '+esc(F.how):''}</div><button class="btn" data-action="ffinon" data-pk="${s.pk}" data-i="${kk}">＋ ${esc(F.btn)}</button></div>`; }
   return `<div class="asteps fin-steps">${stepper(s.pk,kk,'e',cur,'',F.lab)}</div>
     <div class="small muted fin-how">${F.how?esc(F.how)+' ':''}Only the ${esc(F.main)} count toward ${mvStep?'moving up':'your next target'}. The ${esc(F.easy)} are still saved.</div>
-    <div class="fin-off"><button class="linkbtn" data-action="ffinoff" data-pk="${s.pk}" data-i="${kk}">Remove</button></div>`;
+    <div class="fin-off"><button class="linkbtn" data-action="exinfo" data-id="${esc(F.f)}" aria-haspopup="dialog">How to do ${esc(EX[F.f].n)}</button> <button class="linkbtn" data-action="ffinoff" data-pk="${s.pk}" data-i="${kk}">Remove</button></div>`;
 }
-function workoutHero(ex,pk){
-  return `<div class="exercise-hero"><div class="workout-demo" data-exercise-id="${esc(ex.id)}"></div><button class="howbtn hero-how" data-action="exinfo" data-id="${esc(ex.id)}" data-pk="${esc(pk)}" aria-haspopup="dialog">${ICON.play}How to</button></div>`;
+function workoutHero(ex,pk,slot){
+  return `<div class="exercise-hero"><div class="workout-demo" data-exercise-id="${esc(strengthPoseId(ex.id,slot))}"></div><button class="howbtn hero-how" data-action="exinfo" data-id="${esc(ex.id)}" data-pk="${esc(pk)}" aria-haspopup="dialog">${ICON.play}How to</button></div>`;
 }
 function setupWorkoutDemo(previous){
   const mount=document.querySelector('#app .workout-demo'),guides=window.StrongStartExerciseGuides;
@@ -7655,10 +7662,14 @@ function setupWorkoutDemo(previous){
   Promise.resolve(guides?.attach({exerciseId:mount.dataset.exerciseId,mount,environment:APP_ENV,mode:'workout'})).then(()=>{
     if(!state.draft||!mount.isConnected)return;
     const slots=dSlots(),index=slots.findIndex(s=>s.pk===state.draft.step?.pk);
-    if(index>=0&&slots[index+1])guides?.preload?.(slots[index+1].id,APP_ENV);
+    if(index>=0&&slots[index+1])guides?.preload?.(strengthPoseId(slots[index+1].id,slots[index+1]),APP_ENV);
   });
 }
-document.addEventListener('exercise-guides-ready',()=>setupWorkoutDemo());
+function hydrateExercisePreviews(){
+  for(const root of ['#app','#modal'])window.StrongStartPoseDemos?.hydratePreviews(document.querySelector(root),APP_ENV);
+}
+document.addEventListener('exercise-guides-ready',()=>{setupWorkoutDemo();hydrateExercisePreviews();});
+window.addEventListener('online',hydrateExercisePreviews);
 function fLastSheet(pk){
   if(!state.draft) return;
   const s=dSlots().find(x=>x.pk===pk); if(!s) return;
@@ -7748,7 +7759,7 @@ function renderFocus(){
     const restHint=workoutSetHint(tg);
     return `<div class="focus demo-first rest-focus">${fTop(d,slots,pair?`${gi+1} of ${gs.length}`:undefined)}
       <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc((EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div></div>
-      ${workoutHero(ex,s.pk)}
+      ${workoutHero(ex,s.pk,s)}
       <section class="card acard"><div class="ach"><b>Rest</b></div>
         <div class="rest-entry-slot"><div class="rest-entry-base" aria-hidden="true"><span class="rest-entry-label">Weight</span></div>${restHint?`<div class="tiny muted rest-entry-hint" aria-hidden="true">${esc(restHint)}</div>`:''}
         <div class="atimer"><button class="aside" data-action="tadd" data-sec="-15" aria-label="15 seconds less"><b>−</b><span>15 s</span></button>
@@ -7805,7 +7816,7 @@ function renderFocus(){
   const secs = tg.unit==='sec', goal = (load?`${tg.lo}–${tg.hi} ${tg.unit}`:`${tg.r} ${tg.unit}`)+per;
   return `<div class="focus demo-first">${fTop(d,slots,label)}
     <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc(bwLabel(s)||(EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div>${s.placeFrom?`<div class="tiny muted">Instead of ${esc(EX[s.placeFrom].n)}, since you’re at ${esc(curPlace().n.toLowerCase())}</div>`:''}</div>
-    ${workoutHero(ex,s.pk)}
+    ${workoutHero(ex,s.pk,s)}
     <section class="card acard"><div class="ach"><b>Set ${setLabel} <span>of ${sets.length+wuN}</span></b><span class="goal">${goal}</span></div>
       <div class="asteps">${load?stepper(s.pk,kk,'w',cur,(ex.mode==='B'?'+':'')+state.settings.units+each,'Weight'):''}${stepper(s.pk,kk,'r',cur,secs?'sec':'',secs?'Seconds':cur.e!==undefined&&finOf(s,tg)?cap1(finOf(s,tg).main):'Reps')}</div>
       <div class="set-reading tiny">
@@ -8346,12 +8357,13 @@ function exInfo(id, pk){
   if(ui.tab==='workout' && state.draft){
     const steps=exHowTo(ex);
     modal(`<div class="workout-sheet-head"><h2>${esc(ex.n)}</h2><button class="ficon" data-action="closemodal" aria-label="Close instructions">${XICON}</button></div>
-      ${painWarningCard(ex)}<div><div class="eyebrow">How to</div><p class="small">${esc(steps[0])}</p></div>
+      ${painWarningCard(ex)}<div class="exercise-guide-mount"></div><div><div class="eyebrow">How to</div><p class="small">${esc(steps[0])}</p></div>
       <details class="workout-disclosure" open><summary>Form tips</summary><ol class="howto">${steps.slice(1).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>
       <details class="workout-disclosure"><summary>Exercise details</summary><div class="stack"><div class="small muted">${esc(eqLabelList(ex).join(', '))}${ex.uni?' · One side at a time':''}</div>
         ${tg?`<div class="small">${tg.sets} sets × ${usesLoad(ex)?`${tg.lo}–${tg.hi}`:tg.r} ${tg.unit}${usesLoad(ex)&&w!=null?' · '+fmtW(w):''}</div>`:''}
         ${m?`<div class="bodypair">${bodySVG('f',c,{cls:'bodybig'})}${bodySVG('b',c,{cls:'bodybig'})}</div><div class="small muted">${esc([...m.p,...m.s].map(k=>MUSCLES[k]).join(' · '))}</div>`:''}</div></details>
       <button class="btn primary block" data-action="closemodal">Back to workout</button>`,{sheetClass:'workout-info-sheet',scrimClass:'workout-overlay'});
+    window.StrongStartExerciseGuides?.attach({exerciseId:strengthPoseId(id,slot),mount:$('#modal .exercise-guide-mount'),environment:APP_ENV});
     return;
   }
   modal(`<div><div class="eyebrow">How to do it</div><h2>${esc(ex.n)}</h2>
@@ -8365,7 +8377,7 @@ function exInfo(id, pk){
     ${m?`<div><div class="eyebrow">Muscles worked</div><div class="bodypair">${bodySVG('f',c,{cls:'bodybig'})}${bodySVG('b',c,{cls:'bodybig'})}</div>
       <div class="row">${m.p.map(x=>`<span class="chip pchip">${MUSCLES[x]}</span>`).join('')}${m.s.map(x=>`<span class="chip schip">${MUSCLES[x]}</span>`).join('')}</div></div>`:''}
     <div class="fpair">${pk&&ui.tab==='preview'&&!pk.startsWith('mv.')?`<button class="btn" data-action="swap" data-pk="${pk}">Swap</button>`:''}<button class="btn primary" data-action="closemodal">Got it</button></div>`);
-  window.StrongStartExerciseGuides?.attach({exerciseId:id,mount:$('#modal .exercise-guide-mount'),environment:APP_ENV});
+  window.StrongStartExerciseGuides?.attach({exerciseId:strengthPoseId(id,slot),mount:$('#modal .exercise-guide-mount'),environment:APP_ENV});
 }
 function endSheet(menuPk,returnAction=''){
   const d=state.draft, done=workoutCompletion(d).completed;
@@ -8828,12 +8840,7 @@ const BW_MOVES={
 };
 const MV_ORDER=['pull','chin','push','dip','legraise','slsquat'];
 // New exercises that only belong in a body-weight progression (the plan never picks them on its own).
-// Library moves added Dec 9 2026 so no-equipment plans can train every major muscle (legs, calves, abs). Their demonstrations come later
-// (wall sit shows the warm-up's wall sit until then); the written steps work without one.
-const NO_DEMO_YET=new Set(['crunch','reverse-crunch','sit-up','bicycle-crunch','alternating-heel-touch','bodyweight-russian-twist','side-plank-hip-dip','flutter-kicks','v-up','bodyweight-reverse-lunge','wall-sit','bodyweight-calf-raise','single-leg-calf-raise-on-a-step','single-leg-glute-bridge','sliding-leg-curl']);
 const BW_ONLY=new Set(['dead-hang','scap-pull-ups','flexed-arm-hang','negative-pull-up','band-assisted-pull-up','pull-up','negative-chin-up','band-assisted-chin-up','wall-push-up','counter-push-up','bench-push-up','knee-push-up','negative-push-up','push-up','dip-support-hold','negative-dip','dip','lying-leg-raise','bodyweight-split-squat','bodyweight-step-up','single-leg-box-squat','assisted-single-leg-squat','single-leg-squat']);
-// Added without a demonstration; the owner adds 2D demonstrations later.
-const BW_NODEMO=new Set([...BW_ONLY].filter(id=>!['dead-hang','scap-pull-ups'].includes(id)));
 function mvOn(k){ return !!(state&&state.moves&&state.moves[k]&&BW_MOVES[k]); }
 function mvKeys(){ return MV_ORDER.filter(mvOn); }
 function bwCur(k){ const m=BW_MOVES[k], n=+(state.moves[k]||{}).step||1; return Math.max(1,Math.min(m.steps.length,n)); }
@@ -9831,13 +9838,82 @@ function rollOf(it){ if(!it) return null; if(it.roll) return it.roll; let m=(it.
 const ROLL_SEC=30, ROLL_PASSES=8;
 function rollMode(){ return state.settings.rollMode==='passes'?'passes':'timer'; }
 function rollPasses(k){ const v=state.draft?.rollPasses?.[k]; return Number.isFinite(+v)&&+v>0?+v:ROLL_PASSES; }
-function guideAnimationId(it){
-  if(it.ramp){const match=LIB.find(e=>it.t.endsWith(e.n));if(match)return match.id;}
-  if(/^Foam roll:|^Massage ball:/i.test(it.t)){const [tool,areas]=it.t.split(':');return slugify(tool+' '+areas.split(/,| and /)[0].trim());}
-  const title=it.t.toLowerCase();
-  if(MOVE_HOW[it.t]||ROLL_HOW[it.t])return slugify(it.t);
-  if(/air bike|airbike/.test(title))return 'air-bike';if(/elliptical/.test(title))return 'elliptical';if(/bike|cycl/.test(title))return 'stationary-bike';if(/rowing|row/.test(title))return 'rowing-machine';if(/stair/.test(title))return 'stair-climber';if(/jog|run/.test(title))return 'jog';if(/shadow/.test(title))return 'shadow-boxing';if(/jump rope|skipping/.test(title))return 'jump-rope';if(/jumping jacks/.test(title))return 'jumping-jacks';if(/march/.test(title))return 'easy-marching';if(/walk/.test(title))return 'easy-walk';
-  return slugify(it.t);
+// Only route exact, known movements. These media keys never replace the IDs in saved plans.
+const POSE_ALIASES={
+  'Wall sit':'wall-sit','Wall push-ups':'wall-push-up','Incline push-ups on a bench':'bench-push-up','Incline push-ups':'bench-push-up',
+  'Push-ups':'push-up','Band pull-aparts':'band-pull-apart','Band face pulls':'band-face-pull','Medicine ball chest pass':'medicine-ball-chest-pass',
+  'Scap pull-ups':'scap-pull-ups','Bodyweight squats':'bodyweight-squat','Reverse lunges in place':'bodyweight-reverse-lunge',
+  'Dead bugs':'dead-bug','Single-leg glute bridges':'single-leg-glute-bridge','Thoracic open books':'prep-open-books-lying-on-your-side',
+  'Banded lateral walks':'mini-band-lateral-walk','Lateral band walks':'mini-band-lateral-walk','Calf raises':'bodyweight-calf-raise',
+  'Bird dog':'prep-bird-dogs','Glute bridge':'prep-glute-bridges','Bodyweight good morning':'prep-bodyweight-good-mornings',
+  'Standing quad stretch, hold a rail':'prep-standing-quad-stretch',"Child's pose":'prep-child-s-pose',
+  'Wall push-up':'wall-push-up','Dead bug':'dead-bug','Incline push-up on a counter':'counter-push-up',
+  'Calf raises holding a wall':'bodyweight-calf-raise','Side-lying leg raise':'side-lying-hip-abduction'
+};
+const POSE_LIGHT={
+  '90/90 hip switches':'90-90-hip-switches',
+  'Chair squat':'chair-squat','Split squat holding a chair':'split-squat-holding-a-chair','Glute bridge march':'glute-bridge-march',
+  'Single-leg reach holding a chair':'single-leg-reach-holding-a-chair','Side step-outs':'side-step-outs',
+  'Wall push-up, elbows in':'wall-push-up-elbows-in','Prone Y raises':'prone-y-raises','Towel row on a door':'towel-row-on-a-door',
+  'Prone T raises':'prone-t-raises','Reverse snow angels':'reverse-snow-angels','Towel curl against your foot':'towel-curl-against-your-foot',
+  'Child’s pose with side reach':'child-s-pose-with-side-reach','Glute bridge hold':'glute-bridge-hold',
+  'Box breathing lying down':'box-breathing-lying-down'
+};
+const POSE_CARDIO={
+  'Easy treadmill walk':'treadmill-walk','Incline walk, picking up the pace':'incline-walk','Brisk incline walk':'incline-walk',
+  'Easy walk':'easy-walk','Easy bike':'stationary-bike','Bike, building the pace':'stationary-bike','Bike, sprint finish':'stationary-bike',
+  'Easy elliptical':'elliptical','Slow elliptical':'elliptical','Elliptical, building the pace':'elliptical','Elliptical, hard finish':'elliptical',
+  'March in place':'easy-marching','Brisk march with arm swings':'easy-marching','Rower, building the pace':'rowing-machine',
+  'Rower, hard finish':'rowing-machine','Stair climber':'stair-climber','Stair climber, fast finish':'stair-climber',
+  'Jog, hard the last minute':'jog','Jump rope':'jump-rope','Shadow boxing, fast finish':'shadow-boxing',
+  'Jumping jacks and marching':'jumping-jacks-and-marching','Jumping jacks and high knees':'jumping-jacks-and-high-knees'
+};
+const POSE_CARDIO_PHASES={
+  walk:{'Easy walk':'easy-walk','Brisk walk':'easy-walk','Brisk incline walk':'incline-walk','Fast incline walk':'incline-walk',
+    'Steeper and faster':'incline-walk','Steep and fast':'incline-walk','Cool off: easy walk':'easy-walk'},
+  jog:{'Brisk walk':'easy-walk','Walk':'easy-walk','Easy walk':'easy-walk','Cool off: easy walk':'easy-walk',
+    'Easy jog':'jog','Jog':'jog','Pick up the pace':'jog','Easy run':'jog','Faster':'jog','Run fast':'jog','Walk or jog':'walk-or-jog'}
+};
+function poseEquipment(){return placeEq(state.draft?.place||state.curPlace);}
+function strengthPoseId(id,slot,eq){
+  if(!Object.hasOwn(EX,id))return null;
+  id=EX[id].id; // Saved aliases share the canonical artwork without changing historical IDs.
+  if(slot?.cfg?.mv==='chin'&&!slot.sub){
+    if(id==='flexed-arm-hang')return 'chin-flexed-arm-hang';
+    if(id==='assisted-pull-up-machine')return 'assisted-chin-up-machine';
+  }
+  if(id==='barbell-curl'||id==='barbell-skull-crusher'){
+    eq=eq||poseEquipment();
+    if(!eq.has('bb')&&eq.has('ez'))return id==='barbell-curl'?'ez-bar-curl':'ez-bar-skull-crusher';
+  }
+  return id;
+}
+function guideAnimationId(it,segment=0,eq=poseEquipment()){
+  if(!it?.t)return null;
+  if(it.ramp)return strengthPoseId(LIB.find(e=>it.t==='Warm-up set: '+e.n)?.id,null,eq);
+  if(it.phases&&it.mode){
+    const label=it.phases[segment]?.label;
+    if(Object.hasOwn(POSE_CARDIO_PHASES,it.mode)){
+      const choices=POSE_CARDIO_PHASES[it.mode];
+      return Object.hasOwn(choices,label)?choices[label]:null;
+    }
+    if(it.mode==='bike')return eq.has('airbike')&&!eq.has('bike')?'air-bike':'stationary-bike';
+    if(it.mode==='row')return 'rowing-machine';
+    if(it.mode==='ellip')return 'elliptical';
+    if(it.mode==='stairs')return 'stair-climber';
+    return null;
+  }
+  const t=it.t;
+  if(Object.hasOwn(POSE_CARDIO,t)){
+    const id=POSE_CARDIO[t];
+    return id==='stationary-bike'&&eq.has('airbike')&&!eq.has('bike')?'air-bike':id;
+  }
+  if(t==='Thread the needle'&&it.stretch&&it.d===ltDur(MOBILITY_FLOW.find(([title])=>title===t)?.[1]||''))return 'thread-the-needle-reps';
+  if(t==='Goblet squat pry'&&!eq.has('db')&&eq.has('kb'))return 'kettlebell-goblet-squat-pry';
+  if(t==='Incline push-ups'&&!eq.has('bn')&&!eq.has('adjb'))return eq.has('bx')?'box-incline-push-up':'counter-push-up';
+  if(Object.hasOwn(POSE_LIGHT,t))return POSE_LIGHT[t];
+  if(Object.hasOwn(POSE_ALIASES,t))return POSE_ALIASES[t];
+  return PREP_BY_TITLE.get(t)||null;
 }
 // Warm-up and cool-down moves listed in the Exercise library alongside exercises (browse only; never changes a workout).
 const PREP_TYPE={mobility:'Mobility',activation:'Activation',dynamic:'Dynamic stretch',stretch:'Static stretch',power:'Power and footwork',roll:'Foam rolling',massage:'Massage ball'};
@@ -9886,6 +9962,7 @@ function buildPrepLibrary(){
   return [...moves.values()];
 }
 const PREP_LIB=buildPrepLibrary();
+const PREP_BY_TITLE=new Map(PREP_LIB.map(m=>[m.t,m.id]));
 const prepAvailable=m=>{ const eq=placeEq(state.curPlace||homeBase()); return [...m.gear].every(g=>!PREP_EQ_NEEDS[g]||PREP_EQ_NEEDS[g].some(k=>eq.has(k))); };
 function prepMatch(m,f){
   return (!f.body||m.body.has(f.body)) && (!f.eq||m.gear.has(f.eq)) && (!f.move||m.type===f.move)
@@ -9988,7 +10065,7 @@ function renderGuide(){
   const eitherSeg=S.either?`<div class="seg wide roll-mode" role="group" aria-label="Count by time or reps"><button data-action="gmovemode" data-v="timer" aria-pressed="${!!S.timer}">Timer · ${S.either[0]} s</button><button data-action="gmovemode" data-v="reps" aria-pressed="${!S.timer}">Reps · ${S.repsN}</button></div>`:'';
   const rollSeg=ro?`<div class="seg wide roll-mode" role="group" aria-label="Count by time or passes"><button data-action="grollmode" data-v="timer" aria-pressed="${!S.passes}">Timer · ${ROLL_SEC} s</button><button data-action="grollmode" data-v="passes" aria-pressed="${!!S.passes}">Passes · ${ROLL_PASSES}</button></div>`:'';
   // Demos show for every warm-up and cool-down move except cardio and the walk (owner, Nov 25, 2026).
-  const demoId=!it.phases&&it.k!=='w'?guideAnimationId(it):null;
+  const demoId=!it.phases&&it.k!=='w'?guideAnimationId(it,G.s):null;
   const hero=demoId?`<div class="exercise-hero"><div class="workout-demo" data-exercise-id="${esc(demoId)}"></div><button class="howbtn hero-how" data-action="ghowto" aria-haspopup="dialog">${ICON.play}How to</button></div>`:'';
   return `<div class="focus guide-focus grouped-guide${demoId?' demo-first':''}">${header}<div class="stack stage-body"><div class="ahead"><h1>${esc(moveTitle)}</h1><div class="guide-meta"><span class="small muted">${esc(goal)}</span>${demoId?'':`<button class="howbtn" data-action="ghowto">${ICON.play}How to</button>`}</div></div>${hero}
     <section class="card acard stage-details"><div class="ach"><b>${titleHtml}</b>${rsGoal?`<span class="goal">${esc(rsGoal)}</span>`:pause}</div>${rollSeg}${eitherSeg}${timer}
@@ -10032,7 +10109,7 @@ function gAction(a,b){
       else if(a==='gskip')gNextItem(false);else gChooseMove(Math.max(0,G.i-1));save();render();return true;}
     case 'gpause': gPauseMove();save();render();return true;
     case 'gresume': closeModal(); if(G.mode==='paused'){ G.mode=G.pmode; G.end=Date.now()+G.left; save(); } render(); return true;
-    case 'ghowto': { const it=gItems(G.ph)[G.i]; if(!it) return true; if(['run','gap'].includes(G.mode)){gPauseMove();save();render();}modal(gHowTo(it)); window.StrongStartExerciseGuides?.attach({exerciseId:guideAnimationId(it),mount:$('#modal .exercise-guide-mount'),environment:APP_ENV}); return true; }
+    case 'ghowto': { const it=gItems(G.ph)[G.i]; if(!it) return true; if(['run','gap'].includes(G.mode)){gPauseMove();save();render();}modal(gHowTo(it)); window.StrongStartExerciseGuides?.attach({exerciseId:guideAnimationId(it,G.s),mount:$('#modal .exercise-guide-mount'),environment:APP_ENV}); return true; }
     case 'grollmode': { const v=b.dataset.v==='passes'?'passes':'timer'; if(rollMode()===v) return true; state.settings.rollMode=v;
       if(G&&rollOf(gItems(G.ph)[G.i])){ G.s=0; G.end=null; delete G.pmode; delete G.left; delete G.gapLabel; G.mode=v==='passes'?'reps':'ready'; gPrepareMove(G); }
       save(); render(); return true; }
@@ -10074,7 +10151,7 @@ function renderRamp(d,s,X,label){
   const each=(primeEq(ex)==='db'||(primeEq(ex)==='kb'&&!ex.uni&&/Farmer|Double|Gorilla|Rack/.test(ex.n)))?' each':'';
   return `<div class="focus demo-first">${fTop(d,dSlots(),label||'Exercise 1')}
     <div class="ahead"><h1>${esc(ex.n)}</h1><div class="exercise-muscles">${esc((EXM[ex.id]?.p||[]).map(k=>MUSCLES[k]).join(' · '))}</div></div>
-    ${workoutHero(ex,s.pk)}
+    ${workoutHero(ex,s.pk,s)}
     <section class="card acard"><div class="ach"><b>Set ${k+1} <span>of ${total}</span> · Warm-up</b><span class="goal">${esc(m?m[2]:'')} reps, light</span></div>
       <div class="asteps">${stepper(s.pk,k,'w',row,state.settings.units+each,'Weight',true)}<div class="fstep fixed"><div class="fl">Reps</div><span class="num big">${esc(m?m[2]:'')}</span></div></div>
       ${row.w===''?`<div class="tiny muted" style="text-align:center">${esc(m?m[1]:r.d)}</div>`:''}
@@ -11273,7 +11350,7 @@ function swapExerciseDetail(id){
     :keep?'Completed sets stay logged. The swap applies to the remaining sets.'
     :L.pk.startsWith('mv.')?'Today only. Your body-weight step stays the same.':'Today only. This won’t change your plan.';
   modal(`<button class="linkbtn" data-action="swapback">‹ Back to exercises</button><div><div class="eyebrow">${sameMovement?'Similar movement':(EXM[id]?.p||[]).some(m=>(EXM[L.cur]?.p||[]).includes(m))?'Same muscles':'From the library'}</div><h2>${esc(ex.n)}</h2><p class="small muted">${esc(eqLabelList(ex).join(', ')||'Bodyweight')} · ${esc(ex.m)}</p></div>${painWarningCard(ex)}${!here?`<p class="small muted">Needs equipment not listed at ${esc(place.n)}.</p>`:!allowed(ex)&&!painConflicts(ex).length?'<p class="small muted">Outside your current plan preferences.</p>':''}${!sameMovement?`<p class="small muted">Different movement from ${esc(EX[L.cur].n)}.</p>`:''}<div class="exercise-guide-mount"></div><details open><summary>How to</summary><ol class="howto">${exHowTo(ex).map(t=>`<li>${esc(t)}</li>`).join('')}</ol></details>${L.inW&&keep?'<label class="toggle" for="swapkeep"><span>Also update my plan</span><input type="checkbox" id="swapkeep"></label>':''}<p class="tiny muted">${blocked.length?'Skipped for the selected limitations ('+esc(painAreas(blocked))+').':scope}</p><button class="btn primary block" data-action="swapapply" data-id="${id}" ${here&&!blocked.length&&(L.inW||keep)?'':'disabled'}>Use this exercise</button>`,{sheetClass:'swap-picker-sheet'});
-  window.StrongStartExerciseGuides?.attach({exerciseId:id,mount:$('#modal .exercise-guide-mount'),environment:APP_ENV});
+  window.StrongStartExerciseGuides?.attach({exerciseId:strengthPoseId(id,null,exerciseSwapEq()),mount:$('#modal .exercise-guide-mount'),environment:APP_ENV});
 }
 // Legacy library links enter the same searchable picker without restricting its scope.
 function libPickSheet(pk){if(pk)swapSheet(pk);if(ui.swap){ui.swap.browse=true;renderSwapPicker();}}
@@ -12601,7 +12678,7 @@ function ssIdeasSheet(scope,key){
   if(!ideas.length){ modal(`<div><div class="eyebrow">${esc(tplOf(key||d.key).name)}</div><h2>Superset ideas</h2></div><p class="small muted" style="margin:0">No good pairs right now. The moves left work the same muscles or need the same station.</p>${!live&&!coachMode&&hasCoach()&&(state.memberPairs||[]).some(p=>p[0]===key)?`<button class="btn block" data-action="ssundo" data-k="${key}">Undo my supersets in this workout</button>`:''}<button class="btn ghost block" data-action="${live?'flist':'closemodal'}">Back</button>`); return; }
   const total=ideas.reduce((n,p)=>n+p.save,0);
   modal(`<div><div class="eyebrow">${esc(tplOf(key||d.key).name)}</div><h2>Superset ideas</h2><p class="small muted" style="margin:4px 0 0">Moves that work different muscles, done back to back with rest after the pair. Each move keeps its sets and reps. Together these save about ${total} min.</p></div>
-    ${ideas.map((p,i)=>`<div class="ss-card"><div class="ss-pair">${demoThumb(p.a.id,p.a.pk)}<div class="ss-names"><b>${esc(EX[p.a.id].n)}</b><span class="ss-plus" aria-hidden="true">+</span><b>${esc(EX[p.b.id].n)}</b></div>${demoThumb(p.b.id,p.b.pk)}</div>
+    ${ideas.map((p,i)=>`<div class="ss-card"><div class="ss-pair">${demoThumb(p.a.id,p.a.pk,p.a)}<div class="ss-names"><b>${esc(EX[p.a.id].n)}</b><span class="ss-plus" aria-hidden="true">+</span><b>${esc(EX[p.b.id].n)}</b></div>${demoThumb(p.b.id,p.b.pk,p.b)}</div>
       <p class="tiny muted" style="margin:6px 0 8px">${esc(ssWhy(p))}</p>
       <div class="row between"><span class="ss-save">Saves about ${p.save} min</span><button class="btn sm${i===0?' primary':''}" data-action="${pfx}sspair" data-i="${i}">Pair them</button></div></div>`).join('')}
     ${ideas.length>1?`<button class="btn block" data-action="${pfx}sspairall">Pair all ${ideas.length} · saves about ${total} min</button>`:''}
@@ -13036,7 +13113,6 @@ document.addEventListener('click', async e=>{
       break;
     }
     case 'restartblock': confirmBox('Restart at week 1?','Week 1 starts today with the same plan. Your weights and history stay.','Restart',()=>{ if(programBlocked()){render();return;} state.block.start=dayStart(new Date()).toISOString(); state.block.sequenceResetAt=Date.now(); state.weekModes={}; delete state.weekPlan; save(); ui.tab='today'; render(); }); break;
-    case 'animationgallery': if(APP_ENV==='development'){modal('<div><div class="eyebrow">Exercise library</div><h2>All 3D demonstrations</h2><p class="small muted">New animations are drafts ready for your review.</p></div><div class="exercise-guide-mount"></div>');window.StrongStartExerciseGuides?.attach({mount:$('#modal .exercise-guide-mount'),environment:APP_ENV,gallery:true});} break;
     case 'preplibinfo': prepLibraryInfo(b.dataset.id); break;
     case 'libclear': Object.assign(ui,{libQ:'',libEq:'',libBody:'',libMove:'',libEasy:true,libShowAll:false});render();break;
     case 'libshowall': ui.libShowAll=!ui.libShowAll; render(); break;

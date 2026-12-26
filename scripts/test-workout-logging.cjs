@@ -28,7 +28,14 @@ const chrome='C:/Program Files/Google/Chrome/Application/chrome.exe';
       fClearTimer(); state=defaults(); state.setup=null; state.onboarded=true; logs=[];
       Object.assign(state.settings,{goals:['muscle'],days:[1,3,5],split:'fb3',level:'regular',mins:45,rest:{kind:'none',days:[]},sound:false,autoRest,betweenTimer:true});
       state.places=[{k:'gym',n:'Gym',eq:PLACE_TYPES.gym.eq.split(' ')}]; state.curPlace='gym'; newBlock();
-      startWorkout(weekKeys()[0]);
+      // The test measures an expanded approved demo. A randomized first exercise
+      // may correctly have only a muscle diagram and written instructions.
+      const key=weekKeys()[0];
+      const fixed=sessionSlots(key).filter(slot=>usesLoad(EX[slot.id])).slice(0,2);
+      for(const [index,slot] of fixed.entries()){
+        state.block.orig[slot.pk]=state.block.plan[slot.pk]=['leg-press','dumbbell-bench-press'][index];
+      }
+      startWorkout(key);
       const d=state.draft, [a,b]=dSlots().filter(s=>usesLoad(EX[s.id])).slice(0,2).map(s=>s.pk);
       d.shape=[[a,1],[b,pair?1:2]];
       for(const pk of [a,b]){

@@ -50,8 +50,24 @@ describe('private hosted exercise workspace',()=>{
   const store=new HostedPoseStore(base);const p='/archive/'+sha('original')+'/source.txt';await store.upload(p,Buffer.from('original'),'text/plain');expect((await store.bytes(p)).bytes.toString()).toBe('original');await expect(store.upload(p,Buffer.from('replacement'),'text/plain')).rejects.toThrow('immutable');
   const r=record();r.versions=[{id:'v-'+fingerprint([{sha256:sha('a')},{sha256:sha('b')}]).slice(0,16),fingerprint:fingerprint([{sha256:sha('a')},{sha256:sha('b')}]),frames:[0,1].map(i=>({url:'/exercise-guides/poses/assets/test.'+'a'.repeat(12)+'.webp',sha256:sha(i?'b':'a'),width:8,height:8})),constraints:[],references:[],audit:{status:'not-recorded',findings:[],checks:[]}}];r.review.versionId=r.versions[0].id;await expect(store.migrate(r)).rejects.toThrow('Upload all exact pose assets');
  });
+ it('keeps fresh credentials distinct and avoids overwriting an existing agent',async()=>{
+  const worker='another-reviewer';
+  const response=await call('agent-create',{worker});
+  expect(response.status).toBe(200);
+  const issued=await response.json();
+  expect(issued.expires).toBeGreaterThan(Date.now()+29*86400000);
+  expect((await call('agent-create',{worker})).status).toBe(409);
+  const state=await (await call('state',undefined,'agent',{Authorization:'Bearer '+issued.token})).json();
+  expect(state.worker).toBe(worker);
+  expect((await call('state',undefined,'agent')).status).toBe(200);
+ });
  it('revokes and rotates scoped agent credentials immediately',async()=>{
-  expect((await call('state',undefined,'agent')).status).toBe(200);expect((await call('agent-create',{worker:'generator-1'})).status).toBe(200);expect((await call('state',undefined,'agent')).status).toBe(401);
+  const worker='generator-1',created=(await (await call('agents')).json()).agents[0].created;
+  expect((await call('agent-create',{worker})).status).toBe(409);
+  expect((await call('agent-create',{worker,replaceCreated:created-1})).status).toBe(409);
+  expect((await call('state',undefined,'agent')).status).toBe(200);
+  expect((await call('agent-create',{worker,replaceCreated:created})).status).toBe(200);
+  expect((await call('state',undefined,'agent')).status).toBe(401);
   expect((await call('agent-revoke',{worker:'generator-1'})).status).toBe(200);expect((await env.POSE_DB.prepare('SELECT * FROM pose_agents').all()).results).toHaveLength(0);
  });
  it('candidates preserve approval/history, bind independent audits and accept only exact owner decisions',async()=>{
@@ -82,9 +98,74 @@ describe('private hosted exercise workspace',()=>{
   expect(r.versions).toHaveLength(2);expect(r.versions[0]).toEqual(approved);expect(r.approvedVersionId).toBe(approved.id);expect(r.review.status).toBe('unreviewed');
   const current=r.versions.at(-1);expect(current.frames.map(f=>f.durationMs)).toEqual([900,650,900,650]);expect(current.frames[1].sha256).toBe(current.frames[3].sha256);
   expect(fingerprint(current.frames)).not.toBe(fingerprint(current.frames.map(({durationMs,...f})=>f)));
-  await expect(store.candidate({id,expectedRevision:r.revision,frames:current.frames.concat(current.frames[0]),brief},'generator-1')).rejects.toThrow('Two to four');
+  await expect(store.candidate({id,expectedRevision:r.revision,frames:Array(25).fill(current.frames[0]),brief},'generator-1')).rejects.toThrow('Supply 1 to 24');
   const invalid=current.frames.map(f=>({...f,durationMs:1}));await expect(store.candidate({id,expectedRevision:r.revision,frames:invalid,brief},'generator-1')).rejects.toThrow();
   expect((await store.get(id)).revision).toBe(r.revision);
+ });
+
+ it('returns the credential identity, supports the extended catalogue and refuses inherited names',async()=>{
+  const state=await (await call('state',undefined,'agent')).json();
+  expect(state.worker).toBe('generator-1');expect(state.expires).toBeGreaterThan(Date.now());
+  expect((await call('claim',{id:'constructor',batch:'pilot',expectedRevision:0},'agent')).status).toBe(400);
+  for(const id of ['prep-bird-dogs','rowing-machine','glute-bridge-march','towel-row-on-a-door']){
+   expect((await call('claim',{id,batch:'pilot',expectedRevision:0},'agent')).status).toBe(200);
+   expect((await call('claim',{id,batch:'pilot',expectedRevision:0},'agent')).status).toBe(409);
+  }
+ });
+ it('resumes an incomplete upload and keeps earlier decisions after still, hold, longer sequence or tile corrections',async()=>{
+  const store=new HostedPoseStore(base),id='rowing-machine',generator='generator-1';
+  let r=await store.claim({id,expectedRevision:0,batch:'new-poses'},generator,{[id]:'Rowing machine'});
+  const make=n=>{const b=Buffer.alloc(32);Buffer.from([137,80,78,71,13,10,26,10]).copy(b);b.writeUInt32BE(8,16);b.writeUInt32BE(8,20);b[31]=n;return b;};
+  async function register(playback,frame,timingMs,interrupt=false){
+   const brief={playback,preview:{frame},timingMs,generation:{prompt:'Synthetic sequence',sourceReview:['test']}};
+   const raw=timingMs.map((_,i)=>({sha256:sha(make(i)),width:8,height:8}));
+   const version='v-'+fingerprint(raw,brief).slice(0,16);
+   const frames=raw.map((f,i)=>({...f,url:'/workspace/'+id+'/versions/'+version+'/frame-'+i+'.png'}));
+   const input={id,expectedRevision:r.revision,frames,brief};
+   for(let i=0;i<frames.length;i++){
+    if(interrupt&&i===1){
+     await expect(store.candidate(input,generator)).rejects.toThrow('File not registered');
+     expect((await store.get(id)).revision).toBe(r.revision);
+     await store.upload(frames[0].url,make(0),'image/png');
+    }
+    await store.upload(frames[i].url,make(i),'image/png');
+   }
+   r=await store.candidate(input,generator);
+   expect(r.versions.at(-1).frames.map(f=>f.durationMs)).toEqual(timingMs);
+   expect(r.versions.at(-1).playback).toBe(playback);
+   expect(r.versions.at(-1).preview.frame).toBe(frame);
+   expect(r.versions.at(-1).id).toBe(version);
+   expect(r.versions.at(-1).audit.status).toBe('not-recorded');
+   expect(r.review.status).toBe('unreviewed');
+   await expect(store.candidate(input,generator)).rejects.toThrow('Record changed');
+   await expect(store.candidate({...input,expectedRevision:r.revision},generator)).rejects.toThrow('already registered');
+   return r.versions.at(-1);
+  }
+  const single=await register('still',0,[900]);
+  const decide=async(v,status,note)=>{r=await store.mutate(id,r.revision,'owner:test',record=>store.decision(record,{versionId:v.id,fingerprint:v.fingerprint,status,note}));};
+  await decide(single,'approved','Synthetic');
+  const setup=await register('hold',1,[400,900],true);
+  await decide(setup,'needs-changes','Show the recovery');
+  const loop=await register('loop',0,[400,900]);
+  expect(loop.id).not.toBe(setup.id);
+  const timing=[400,500,320,300,250,400,400,500,400,500,300,600];
+  const first=await register('loop',2,timing),next=await register('loop',3,timing);
+  expect(first.id).not.toBe(next.id);
+  const changed=await register('loop',3,timing.map((n,i)=>i===3?n+50:n));
+  expect(changed.id).not.toBe(next.id);
+  expect(r.approvedVersionId).toBe(single.id);expect(r.versions[0]).toEqual(single);
+  expect(r.history.some(e=>e.note==='Show the recovery'&&e.versionId===setup.id)).toBe(true);
+  const auditor='auditor-1';
+  const checks=['variation','anatomy','grip','form','perspective','fixed-elements','transparency','readability'].map(id=>({id,label:id,result:'pass'}));
+  const input={id,expectedRevision:r.revision,versionId:changed.id,audit:{status:'passed',reviewer:auditor,checks,findings:[],versionId:changed.id,fingerprint:changed.fingerprint}};
+  await expect(store.audit(input,auditor)).rejects.toThrow('all checks');
+  checks.push(...['athlete','motion','tile','source'].map(id=>({id,label:id,result:'pass'})));
+  await expect(store.audit({...input,audit:{...input.audit,fingerprint:first.fingerprint}},auditor)).rejects.toThrow('Exact audit version');
+  r=await store.audit(input,auditor);
+  expect(r.versions.at(-1).audit.reviewer).toBe(auditor);
+  expect(r.review.status).toBe('unreviewed');
+  expect(r.approvedVersionId).toBe(single.id);
+  expect(r.versions).toHaveLength(6);
  });
 
 });

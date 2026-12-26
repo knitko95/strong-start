@@ -6,7 +6,7 @@ import {randomBytes} from 'node:crypto';
 import {PoseReviewStore,ReviewError,parseJSON} from './lib/pose-review-store.mjs';
 
 export const root=fileURLToPath(new URL('../',import.meta.url));
-export function appCatalogue(){const html=readFileSync(path.join(root,'index.html'),'utf8'),raw=html.match(/const LIB_RAW\s*=\s*`([\s\S]*?)`/)[1];return Object.fromEntries(raw.trim().split('\n').map(line=>{const fields=line.split('|'),name=fields[0].trim();return [fields[9]||name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),name];}));}
+export function appCatalogue(){return JSON.parse(readFileSync(path.join(root,'hosting/pose-review-catalogue.json'),'utf8'));}
 export function storeFor(workspace){const resolved=path.resolve(workspace);if(['exercise-guides','dist','hosting'].some(name=>resolved===path.join(root,name)||resolved.startsWith(path.join(root,name)+path.sep)))throw new ReviewError('Keep the private workspace outside public/runtime folders');const seed=JSON.parse(readFileSync(path.join(root,'exercise-guides/pose-review/seed.v1.json'),'utf8'));const store=new PoseReviewStore({workspace,seed,catalogue:appCatalogue()});store.initialize();return store;}
 export async function startReviewServer({workspace=path.join(root,'output/pose-review-workspace'),port=8734}={}){
  const store=storeFor(workspace),token=randomBytes(32).toString('hex');let origin;
@@ -37,7 +37,7 @@ export async function startReviewServer({workspace=path.join(root,'output/pose-r
    if(url.pathname.startsWith('/workspace/'))file=store.asset(url.pathname);
    else{
     const pathname=url.pathname==='/exercise-guides/pose-review/'?url.pathname+'index.html':url.pathname;
-    if(!/^\/exercise-guides\/pose-review\/(index\.html|review\.js|review\.css|seed\.v1\.json|briefs\.v1\.json)$/.test(pathname)&&!/^\/exercise-guides\/poses\/assets\/[a-z0-9-]+\.[a-f0-9]{12}\.webp$/.test(pathname))throw new ReviewError('Not found',404);
+    if(pathname!=='/exercise-guides/poses/catalogue.v1.json'&&pathname!=='/exercise-guides/pose-format.js'&&!/^\/exercise-guides\/pose-review\/(index\.html|hosted\.js|review\.js|review\.css|seed\.v1\.json|briefs\.v1\.json)$/.test(pathname)&&!/^\/exercise-guides\/poses\/assets\/[a-z0-9-]+\.[a-f0-9]{12}\.webp$/.test(pathname))throw new ReviewError('Not found',404);
     file=path.join(root,pathname);if(!existsSync(file))throw new ReviewError('Not found',404);file=realpathSync(file);if(!file.startsWith(realpathSync(root)+path.sep))throw new ReviewError('Invalid public asset',403);
    }
    const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg'};

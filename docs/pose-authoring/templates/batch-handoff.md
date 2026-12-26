@@ -1,47 +1,28 @@
-# Batch handoff
+# Private artwork checkpoint
 
-- Batch ID:
-- Assigned role / worker:
-- Private tracker issue and current claim:
-- Dev base SHA / task branch / worktree:
-- Absolute private workspace path:
-- Assigned exercise IDs (maximum bounded batch; no overlap):
-- Allowed output paths:
-- Current record revision per exercise:
-- Current approved version ID / fingerprint per exercise:
-- Target candidate version for audit, if any:
+Copy outside the repository. Include no credentials, session material or member data.
 
-## Scope and evidence
+- Timestamp, dev commit and source checksum
+- Private tracker claim, batch, assigned role and verified worker identity
+- Athlete sheet ID, version, fingerprint, archive path and original image hashes
+- Pilot stage, six exact IDs and any replacement reasons
+- Owner standard decision, date, affected fingerprints and private evidence, or pending
+- Private reconciliation timestamp and aggregate counts
 
-- Exact exercise variation / equipment / camera:
-- Current app form notes to check:
-- Full detailed technique entry and source-limitations sections (paths/anchors/hashes):
-- Existing source-register row and visual-reference entry (paths/anchors/hashes):
-- Supplied form reference files, distinct from identity/style anchors:
-- Media actually inspected / unavailable / not played:
-- Facts applied and conflicts resolved before generation:
-- Start and finish pose definitions:
-- Reference labels / exact URLs or local paths / dates / hashes:
-- Reference variation match and unresolved facts:
-- Approved identity/style anchor paths:
-- Requested correction (anatomical side **and** viewer side):
-- Editable region:
-- Protected regions and expected stable anchors:
-- Expected moving body parts / equipment mechanisms:
+| Artwork ID | Current revision | Assignment | Latest version and fingerprint | Audit | Owner decision | Integrated version | Next action |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Fill in | | | | | | | |
 
-## Acceptance and handoff
+## For each exercise
 
-- Candidate generation or independent audit requested:
-- Specific visual checks and evidence to return:
-- Existing owner decisions to preserve:
-- Current known failures / unreviewed checks:
-- Required source prompt/master files:
-- Candidate brief JSON path (`--brief` required for first candidate):
-- Generation payload path / tool / actual prompt / input source hashes:
-- Exact version ID / fingerprint returned:
-- Files changed and checks actually run:
-- New record revision:
-- Conflict or missing evidence:
-- Next action / next worker:
+- Exact variation, linked app labels and equipment
+- Checked sources, conflicts, actual media inspected and missing evidence
+- Private prompt, generation record, untouched outputs and ordered frame locations with hashes
+- Playback, timings, selected frame, fixed regions and moving regions
+- Correction target, affected pose and side, protected areas and acceptance criteria
+- Evidence for motion, tile, light and dark backgrounds, audit findings and review history
+- Last successful upload, failed operation if any and safe resume point
 
-Do not mark owner approval, change public runtime selection, publish to production, or edit another worker's exercise. A new candidate stays unreviewed. Read `README.md`, `visual-spec.md` and the instructions for your assigned role before starting.
+## Resume
+
+Refresh the hosted record and compare its revision, references, assignment and decisions before any write. Keep this checkpoint as private evidence. Upload a new copy and record its returned path and hash in the private tracker. Name the next unclaimed assignment and any blockers. Record authorization for integration separately from generation, pilot review and live release.

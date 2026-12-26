@@ -1,7 +1,9 @@
+> **Archived on December 26, 2026.** The app uses [approved 2D exercise demonstrations](../docs/pose-authoring/README.md). The following notes document the retired 3D workflow. Its commands and links refer to [the earlier development source](https://github.com/knitko95/strong-start/tree/e405516c2fe2a016012eebaacb1f3fdff42565fe). Keep its original sources and credits as historical evidence. Use [the current workflow](../docs/pose-authoring/astra.md) for new artwork and corrections.
+
 # Character comparison candidate
 
 The development gallery has a Character selector. The separate
-[`character-lab.html`](../exercise-guides/character-lab.html) page opens the Rose
+[`character-lab.html`](https://github.com/knitko95/strong-start/blob/e405516c2fe2a016012eebaacb1f3fdff42565fe/exercise-guides/character-lab.html) page opens the Rose
 athlete draft directly and uses the same application renderer and exercise assets.
 Selection lasts for that page session; no profile, plan or account data changes.
 The anatomical instructor remains the default in a fresh application session.
@@ -37,7 +39,7 @@ not runtime dependencies. The review directory needs `skin-source.png`, from
 The [official system assets register](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html)
 records the CC0 graphical assets. Runtime attribution and distinctions from the
 separate anatomical model are in
-[`CHARACTER-NOTICES.html`](../exercise-guides/shared/CHARACTER-NOTICES.html).
+[`CHARACTER-NOTICES.html`](credits/shared/CHARACTER-NOTICES.html).
 `rose-athlete-final.blend` is the self-contained editable output, with the color map
 packed. Run `finalize_source.py` in Blender after packaging to write the final source with the runtime atlas packed. The runtime uses `characters.json` and three content-addressed assets.
 

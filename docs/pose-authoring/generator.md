@@ -1,28 +1,40 @@
-# Generator instructions
+# Generate or repair one demonstration
 
-For shared hosted work, follow [remote workspace access](hosted-workspace.md). Use its current records and authenticated file manifest, not an archived local copy. The remote credential defines the worker identity; it cannot approve artwork or publish a release. Local paths in migrated provenance are retrievable private manifest keys.
+Use [the hosted workspace](hosted-workspace.md) with the assigned generator credential. Use only the named artwork ID from [coverage](coverage.md) or the dedicated [reference sheet](athlete.md). No live queue belongs on disk in this checkout.
 
+## Read the actual assignment
 
-Your output is an unapproved candidate for the assigned exercise IDs. Do not change other exercises, mark your own work owner-approved, alter the runtime catalogue or publish a release.
+Run the [access checks](astra.md#first-checkpoint) and fetch the current record. A missing record starts at revision zero only after the coordinator confirms the ID is absent from the hosted state. For an existing record, inspect the latest and last approved versions, review notes, references and prior failures. Read the entire app cue, how-to text, relevant technique and visual evidence entries, and the [source register](../EXERCISE-SOURCES.md). Check the exact variation and actual equipment. Record unresolved conflicts and defer that exercise when a material fact is uncertain.
 
-Inspect the exercise record's `reviewReferences` attachments (original image bytes and owner guidance), as well as references on the chosen version. Images attached during owner review apply across revisions even when they were added while viewing an older candidate. Record how each supplied reference affects the new brief; do not assume it was already considered by an earlier generator.
+```powershell
+node scripts/pose-evidence.mjs $id
+node scripts/pose-review-remote.mjs get --id $id --credential-file $env:POSE_GENERATOR_FILE
+node scripts/pose-review-remote.mjs claim --id $id --batch $batch --expected-revision $revision --credential-file $env:POSE_GENERATOR_FILE
+```
 
-## Before producing images
+If the record is absent, the initial get returns 404. Confirm its absence in the current reconciliation report before claiming revision zero. Use the returned revision for the next operation. If you already own an active claim, resume from that record. A different worker’s claim must be respected.
 
-1. Read the assigned handoff, current record, prior approved version, exact correction notes and [visual spec](visual-spec.md). Confirm your claim and expected revision. Check whether another worker has changed the record.
-2. Read the **full exercise entry** in `docs/exercise-technique/catalog-*.md`, its source limitations in `docs/exercise-technique/sources.md`, the exercise's `docs/EXERCISE-SOURCES.md` row, and its existing references in `docs/exercise-visuals/catalog.md` / `entries.json`. Also read the current app cue and any exact exercise-specific guide. The short catalogue cue and a newly found web page are insufficient substitutes. Inspect supplied private form images and available registered visual references; approved instructor artwork is an identity/style anchor, not a technique reference for a different move. Record which images/videos were actually viewed and which were unavailable.
-3. Match the references to the app's actual variation. Record start/finish poses, camera direction, grip and equipment. Save a `generation.sourceReview` list in the brief with exact document paths/sections, file hashes, facts applied, conflicts, and missing/unviewed references. Resolve conflicting cues before generation with the coordinator; do not silently choose one. A related reference does not validate the exact variation.
-4. Inspect the approved style anchors and every input image. Read the installed image-generation skill before generating or editing raster artwork and follow its current tool instructions. Do not reuse a stale tool recipe from a past chat.
-5. Write the fixed/moving-region brief. For a revision, name anatomical and viewer sides, exact editable regions and protected regions. Reuse the approved body/bench/machine where required; do not regenerate everything to fix a wrist.
+## Make the frames
 
-## Produce and register a candidate
+1. Copy [brief.json](templates/brief.json) to a private working folder and fill every field. Pin the athlete sheet ID, fingerprint and file hash. Keep the three [approved originals](athlete.md) as direct image references. Describe the exact stance, contact points, camera, framing and light. List the fixed regions, intended motion and checks for every pose.
+2. Read [the visual specification](visual-spec.md). Use the image generation or editing tool with the actual reference images. Start from the most informative full pose. Keep that pose as an additional reference for subsequent poses. Preserve the same canvas, camera and equipment. Use the original base file again for a return to an identical position. Never flip the whole picture to represent a side change.
+3. Preserve prompts, unmodified outputs, failed attempts, version history, per-frame masters, any alignment work, reviewer crops and source checks privately. Upload supporting files with `upload --file PRIVATE_FILE`. Cite the returned path and SHA-256 in the generation record. The candidate command uploads the final ordered frame files itself. Use ordinary PNG or WebP, true alpha and identical dimensions, at most 8192 px per axis and 25 MB per file. Prefer a practical mobile canvas. Keep landscape poses wide enough to retain hands, feet and equipment.
+4. Set `playback` to `still` for one frame, `loop` for repeated movement or `hold` for a sequence that stops. Use 1 to 24 ordered files. Set `timingMs` to one integer per frame between 100 and 3000 ms. Most pairs use 900 ms each. Set `preview.frame` to the zero-based recognizable pose. A hold requires its final pose. Frame order, durations, playback and tile participate in the version fingerprint.
+5. Inspect the result in order, at 100% and close up, overlaid, alternating, on light and dark surfaces, and at 46, 52 and 88 px. Check reduced motion. Resolve defects before sending it for independent review.
 
-Save the actual prompt, input/reference hashes, untouched generated source, separate pose masters, extraction/registration notes and tool provenance in your assigned local exercise/version folder. Keep an exact before copy. Do not copy supplied reference photos into public assets.
+```powershell
+node scripts/pose-review-remote.mjs upload --file $sourceFile --credential-file $env:POSE_GENERATOR_FILE
+node scripts/pose-review-remote.mjs candidate --id $id --frames $frame0 $frame1 --brief $privateBrief --expected-revision $revision --credential-file $env:POSE_GENERATOR_FILE
+```
 
-Before registration, inspect both poses at full size and as a direct 900ms loop. Check hands, dumbbell axes, joints, limb count, stable anchors, equipment size and alpha holes on light/dark backgrounds. Do not claim these self-checks are an independent audit.
+Pass only the first file for a still. Append additional files in order before `--brief` for longer sequences. Report the returned version ID, fingerprint and new revision privately. Send the independent agent the exact version and the [auditor checklist](auditor.md). Once the handoff is safely recorded, release only the generator’s own claim using the current revision.
 
-Register the requested two to four frame files using the CLI `candidate` command with the current expected revision and an active claim. The first candidate for a new exercise **must** supply `--brief FILE`, using [the brief template](templates/brief.json): constraints, references and a `generation` payload containing the actual tool, prompt, source hashes and provenance. Existing revisions may inherit constraints/references, but still supply generation provenance so the change can be reproduced. The store saves the generation payload privately under that version's `generation.json` and retains the supplied frame masters unchanged.
+```powershell
+node scripts/pose-review-remote.mjs release --id $id --expected-revision $revision --credential-file $env:POSE_GENERATOR_FILE
+```
 
-The store records the generating worker on the content-addressed version and preserves the prior approved one. Releasing your claim later does not remove your generator identity or make you an independent reviewer of that version. If the store rejects a revision conflict, reread and coordinate; never edit the record directly to bypass it. A new version starts unreviewed even when it was derived from approved artwork.
+## Correct a single pose
 
-Hand the coordinator the exact exercise ID, version ID/fingerprint, source/prompt paths, references, intended changes, protected regions, your observed gaps and the next independent audit action. Release your claim when the coordinator confirms the handoff. Extra review frames require an explicit owner request; the private reviewer accepts up to four frames, while the member runtime remains a separate integration decision.
+Run the [read-only inspection command](hosted-workspace.md#inspect-an-exact-version) to retrieve and verify each frame before editing. Also fetch `/workspace/ID/versions/VERSION/generation.json` with the remote CLI. Some imported versions instead have original manifest paths. Retrieve them by registered path and verify the hashes. If a legacy item lacks its generation record, record the gap and use the documented source and exact images. Read the current correction and any newer attached guidance. Identify the athlete’s side and the viewer’s side.
+
+For example, to correct the wrist in pose 2 of a four-pose sequence, preserve files 0, 2 and 3 byte for byte. Edit only the affected part of file 1 and its necessary contact area. Preserve camera, hand orientation, fixed regions and shadows. Inspect the revised contact at enlarged scale and both transitions around it. Record the parent fingerprint, change request, protected regions and acceptance evidence. Submit the full ordered sequence under its current claim. A tile-only or timing-only correction also requires a new submission and fresh independent review. Never overwrite a previous candidate or carry its approval forward.

@@ -56,7 +56,7 @@ try{
  });
  check('audit identity remains independent after a generator releases the claim, and every passed check is version-bound',()=>{
   let r=store.get(id),v=r.versions.at(-1);r=store.release(id,r.revision,'synthetic-generator');
-  const checks=['form','anatomy','grip','perspective','fixed-elements','transparency','readability','variation'].map(id=>({id,label:id,result:'pass'}));
+  const checks=['form','anatomy','grip','perspective','fixed-elements','transparency','readability','variation','athlete','motion','tile','source'].map(id=>({id,label:id,result:'pass'}));
   const audit={status:'passed',versionId:v.id,fingerprint:v.fingerprint,reviewer:'synthetic-generator',findings:[],checks};
   rejects(()=>store.audit(id,r.revision,v.id,audit));audit.reviewer='synthetic-independent-auditor';audit.fingerprint='e'.repeat(64);rejects(()=>store.audit(id,r.revision,v.id,audit),409);audit.fingerprint=v.fingerprint;
   const incomplete=clone(audit);incomplete.checks.pop();rejects(()=>store.audit(id,r.revision,v.id,incomplete));

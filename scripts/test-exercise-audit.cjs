@@ -6,7 +6,7 @@ const audit=JSON.parse(fs.readFileSync(path.join(root,'docs/exercise-audit-2026-
 const server=http.createServer((req,res)=>{try{
  const file=path.resolve(dist,'.'+(req.url.split('?')[0]==='/'?'/index.html':req.url.split('?')[0]));
  assert(file.startsWith(dist+path.sep));
- res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.glb':'model/gltf-binary','.png':'image/png'})[path.extname(file)]||'application/octet-stream');
+ res.setHeader('Content-Type',({'.html':'text/html','.js':'application/javascript','.css':'text/css','.json':'application/json','.webp':'image/webp','.png':'image/png'})[path.extname(file)]||'application/octet-stream');
  res.end(fs.readFileSync(file));
 }catch{res.writeHead(404);res.end();}});
 (async()=>{
@@ -31,16 +31,20 @@ const server=http.createServer((req,res)=>{try{
    closeModal();sb=null;AUTH.ready=true;AUTH.user=null;AUTH.coach=false;ui.qsLater=true;
    state=defaults();logs=[];state.setup=null;state.onboarded=true;state.settings.goals=['muscle'];state.settings.days=[1,3,5];state.settings.split='fb3';
    state.settings.sound=false;state.places=[{k:'gym',n:'Gym',eq:EQ_ALL}];state.curPlace='gym';newBlock();
-   // Text-only comparisons do not require loading 3D; the existing guide suite checks real demos.
-   window.StrongStartExerciseGuides.attach=()=>{};
    ui.libEasy=false;ui.libShowAll=true;ui.tab='library';render();
   });
   assert.equal(await page.evaluate(()=>APP_ENV),'development');
   assert.equal(await page.evaluate(()=>SB_URL),'https://gvyfgqhgqnfmtoytqpeo.supabase.co');
   assert.match(await page.locator('#environment-banner').innerText(),/TESTING/);
   const catalog=await page.evaluate(()=>LIB.map(e=>({id:e.id,name:e.n,steps:exHowTo(e),mode:e.mode})));
-  assert.equal(catalog.length,320);assert.deepEqual(catalog.map(e=>e.id),audit.exercises.map(e=>e.id));
-  assert.equal(await page.evaluate(()=>Object.keys(MOVE_HOW).length),audit.warmupAndStretchHowTos.length);
+  const {inventory}=await import('./lib/pose-inventory.mjs'),current=inventory();
+  assert.deepEqual(catalog.map(e=>e.id),[...current.library.keys()].slice(0,current.strength));
+  // Original evidence is dated. Preserve every historical route, including later merged IDs.
+  const historical=audit.exercises.map(e=>e.id);
+  const resolved=await page.evaluate(ids=>ids.map(id=>strengthPoseId(id)),historical);
+  for(const key of resolved)assert(current.library.has(key),'Missing historical exercise '+key);
+  const moves=await page.evaluate(()=>Object.keys(MOVE_HOW));
+  for(const e of audit.warmupAndStretchHowTos)assert(moves.includes(e.name),'Missing historical guide '+e.name);
   for(const e of catalog){assert(e.steps.length>=2);assert(e.steps.every(t=>typeof t==='string'&&t.length));}
   const byName=Object.fromEntries(catalog.map(e=>[e.name,e]));
   for(const name of ['Battle Rope Alternating Waves','Stir the Pot','TRX Body Saw','Sled Push','Sandbag Bear-Hug Carry','Pogo Hops','BOSU Mountain Climber'])
@@ -76,7 +80,7 @@ const server=http.createServer((req,res)=>{try{
   fs.mkdirSync(path.join(root,'test-results'),{recursive:true});
   if(width===390)await page.screenshot({path:path.join(root,`test-results/exercise-audit-${hosted?'hosted':'local'}-390.png`)});
   await page.keyboard.press('Escape');assert.deepEqual(errors,[]);assert.deepEqual(mutations,[]);
-  results.push({width,catalog:catalog.length,howTos:audit.warmupAndStretchHowTos.length,libraryDialogs:9,warmupDialogs:3,stateAndDraftPreserved:true,consoleErrors:errors});
+  results.push({width,catalog:catalog.length,howTos:moves.length,libraryDialogs:9,warmupDialogs:3,stateAndDraftPreserved:true,consoleErrors:errors});
   await context.close();
  }
  fs.writeFileSync(path.join(root,`test-results/exercise-audit-${hosted?'hosted':'local'}.json`),JSON.stringify({url,results},null,2));console.log(JSON.stringify({url,results}));

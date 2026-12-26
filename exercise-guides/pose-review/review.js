@@ -3,6 +3,7 @@
  'use strict';
  const STORAGE_KEY='strongstart_pose_review_v1',DRAFT_KEY='strongstart_pose_review_notes_v1';
  const $=selector=>document.querySelector(selector),statusNames={'unreviewed':'Unreviewed','approved':'Approved','needs-changes':'Needs changes'};
+ let publicDemos={};
  let hosted=false,exercises=[],mode='browser',token=null,selectedId=null,selectedVersionId=null,baseRevisions={},draftNotes={},disposeViewer=()=>{},busy=false,seedRevision='',background='light',viewMode='animation',compareOpen=false,storageSnapshot=null,referencePreviewURL=null;
  function node(tag,attributes={},...children){const e=document.createElement(tag);for(const [key,value] of Object.entries(attributes)){if(value===undefined||value===null)continue;if(key==='class')e.className=value;else if(key==='text')e.textContent=value;else if(key==='hidden')e.hidden=!!value;else e.setAttribute(key,String(value));}for(const child of children.flat()){if(child!==null&&child!==undefined)e.append(typeof child==='string'?document.createTextNode(child):child);}return e;}
  function message(text,error=false){const e=$('#message');e.textContent=text;e.hidden=!text;e.classList.toggle('error',error);}
@@ -27,7 +28,7 @@
   if(!bundle||bundle.schemaVersion!==1||!Array.isArray(bundle.exercises)||bundle.exercises.length>1000)throw Error('Choose a schema-version 1 review export.');const ids=new Set();
   for(const record of bundle.exercises){
    if(!record||!/^[-a-z0-9]+$/.test(record.id)||ids.has(record.id)||typeof record.name!=='string'||!Number.isSafeInteger(record.revision)||record.revision<0||!Array.isArray(record.versions)||record.versions.length>100)throw Error('Invalid or duplicate exercise record.');ids.add(record.id);
-   const versions=new Set();for(const version of record.versions){if(!version||typeof version.id!=='string'||versions.has(version.id)||!/^[a-f0-9]{64}$/.test(version.fingerprint)||!Array.isArray(version.frames)||version.frames.length<2||version.frames.length>4)throw Error('Invalid exercise version.');versions.add(version.id);for(const frame of version.frames){safeURL(frame.url,{image:true});if(!/^[a-f0-9]{64}$/.test(frame.sha256)||!Number.isInteger(frame.width)||!Number.isInteger(frame.height)||frame.width<1||frame.height<1||frame.width>8192||frame.height>8192||frame.durationMs!==undefined&&(!Number.isInteger(frame.durationMs)||frame.durationMs<200||frame.durationMs>3000))throw Error('Invalid pose frame.');}}
+   const versions=new Set();for(const version of record.versions){if(!version||typeof version.id!=='string'||versions.has(version.id)||!/^[a-f0-9]{64}$/.test(version.fingerprint)||!Array.isArray(version.frames))throw Error('Invalid exercise version.');window.StrongStartPoseFormat.playback(version);versions.add(version.id);for(const frame of version.frames){safeURL(frame.url,{image:true});if(!/^[a-f0-9]{64}$/.test(frame.sha256)||!Number.isInteger(frame.width)||!Number.isInteger(frame.height)||frame.width<1||frame.height<1||frame.width>8192||frame.height>8192||frame.durationMs!==undefined&&(!Number.isInteger(frame.durationMs)||frame.durationMs<100||frame.durationMs>3000))throw Error('Invalid pose frame.');}}
    if(!record.review||!Object.hasOwn(statusNames,record.review.status)||typeof record.review.note!=='string'||record.review.note.length>12000||record.review.versionId!==null&&!versions.has(record.review.versionId))throw Error('Invalid version-specific review.');
   }return bundle;
  }
@@ -56,6 +57,7 @@
   readDrafts();let data=await window.poseHosted?.connect();if(data===false)return;if(data){validateRecords(data);hosted=true;mode='workspace';token=data.token;}
   if(!data&&['127.0.0.1','localhost','[::1]'].includes(location.hostname)){try{const r=await fetch('/api/pose-review/state',{cache:'no-store'});if(r.ok&&r.headers.get('content-type')?.includes('application/json')){const candidate=await r.json();if(candidate.mode==='workspace'&&candidate.token){validateRecords(candidate);data=candidate;mode='workspace';token=candidate.token;}}}catch{}}
   if(!data){const r=await fetch('seed.v1.json',{cache:'no-cache'});if(!r.ok)throw Error('The exercise review library could not be loaded.');data=validateRecords(await r.json());}
+  try{const res=await fetch('../poses/catalogue.v1.json',{cache:'no-cache'});if(res.ok){const catalogue=await res.json();publicDemos={...catalogue.exercises,...catalogue.sequences};}}catch{/* Legacy versions can still be reviewed offline. */}
   exercises=clone(data.exercises);seedRevision=data.revision||'workspace';baseRevisions=Object.fromEntries(exercises.map(e=>[e.id,e.revision]));
   if(mode==='browser'){
    try{storageSnapshot=localStorage.getItem(STORAGE_KEY);const cached=JSON.parse(storageSnapshot||'null');if(cached){validateRecords(cached);let ignored=0;for(const saved of cached.exercises){const index=exercises.findIndex(e=>e.id===saved.id);if(index<0){ignored++;continue;}try{checkImmutable(saved,exercises[index]);exercises[index]={...exercises[index],revision:saved.revision,review:saved.review,approvedVersionId:saved.approvedVersionId,history:saved.history};if(Number.isSafeInteger(cached.baseRevisions?.[saved.id]))baseRevisions[saved.id]=cached.baseRevisions[saved.id];}catch{ignored++;}}if(ignored)message('Some older browser drafts no longer match registered versions. Their saved file has not been overwritten; export it before replacing those drafts.');}}
@@ -85,9 +87,9 @@
   const selector=node('select',{id:'version-select','aria-label':'Exercise version'});for(const v of [...exercise.versions].reverse()){const option=node('option',{value:v.id,text:v.id+(v.id===exercise.approvedVersionId?' · approved':'')});option.selected=v.id===version.id;selector.append(option);}selector.addEventListener('change',()=>{selectedVersionId=selector.value;viewMode='animation';renderDetail();});
   const switcher=node('div',{class:'segmented','aria-label':'Pose view'});for(const [value,label] of [['animation','Animation'],...version.frames.map((_,i)=>['pose'+i,'Pose '+(i+1)])]){const b=node('button',{type:'button','data-view':value,'aria-pressed':String(viewMode===value),text:label});b.addEventListener('click',()=>{viewMode=value;renderDetail();});switcher.append(b);}
   const stage=node('div',{id:'pose-stage',class:'viewer-stage surface-'+background,role:'img','aria-label':exercise.name+' '+(viewMode==='animation'?version.frames.length+'-pose demonstration':'pose '+(Number(viewMode.slice(4))+1))});const imgs=version.frames.map((frame,index)=>{const img=node('img',{src:safeURL(frame.url,{image:true}),alt:'',width:frame.width,height:frame.height});img.hidden=index!==0;img.addEventListener('error',()=>{if(!stage.querySelector('.load-error'))stage.append(node('p',{class:'load-error',text:'This pose image is unavailable here. Refresh the workspace to reload the registered candidate assets.'}));});stage.append(img);return img;});
-  const backgrounds=node('div',{class:'background-choice'},node('span',{text:'Background'}));for(const [value,label] of [['light','Light'],['dark','Dark'],['checker','Checkerboard']]){const b=node('button',{type:'button',class:'swatch surface-'+value,'aria-label':label+' background','aria-pressed':String(background===value)});b.addEventListener('click',()=>{background=value;stage.className='viewer-stage surface-'+background;detail.querySelectorAll('.swatch').forEach(s=>s.setAttribute('aria-pressed',String(s===b)));detail.querySelectorAll('.compare-poses').forEach(s=>s.className='compare-poses surface-'+background);});backgrounds.append(b);}
+  const backgrounds=node('div',{class:'background-choice'},node('span',{text:'Background'}));for(const [value,label] of [['light','Light'],['dark','Dark'],['checker','Checkerboard']]){const b=node('button',{type:'button',class:'swatch surface-'+value,'aria-label':label+' background','aria-pressed':String(background===value)});b.addEventListener('click',()=>{background=value;stage.className='viewer-stage surface-'+background;detail.querySelector('.review-tile').className='review-tile surface-'+background;detail.querySelectorAll('.swatch').forEach(s=>s.setAttribute('aria-pressed',String(s===b)));detail.querySelectorAll('.compare-poses').forEach(s=>s.className='compare-poses surface-'+background);});backgrounds.append(b);}
   detail.append(node('div',{class:'viewer-card'},node('div',{class:'viewer-toolbar'},node('label',{class:'version-label'},'Version',selector),switcher),stage,node('div',{class:'viewer-bottom'},node('p',{class:'viewer-note',id:'playback-note',text:'Automatic · 0.9 seconds per pose'}),backgrounds),node('div',{class:'fingerprint',text:'Exact version · '+version.fingerprint})));
-  setupViewer(stage,imgs,version.frames);
+  setupViewer(stage,imgs,version,exercise.id);
   const stopPlayback=disposeViewer,stopFraming=fitPosePair(stage,imgs);disposeViewer=()=>{stopPlayback();stopFraming();};
   renderReview(exercise,version);
   renderReferenceImages(exercise,version);
@@ -96,11 +98,44 @@
   renderHistory(exercise);
  }
  function collapsedPanel(panel,title,id){panel.querySelector('h3')?.remove();return node('details',{class:'panel secondary-panel',id},node('summary',{text:title}),node('div',{class:'disclosure-content'},...panel.childNodes));}
- function setupViewer(stage,imgs,frames){
-  const motion=matchMedia('(prefers-reduced-motion: reduce)'),controller=new AbortController();let timer,visible=true,disposed=false,phase=viewMode.startsWith('pose')?Math.min(Number(viewMode.slice(4)),imgs.length-1):0;const note=$('#playback-note');
-  const display=()=>{imgs.forEach((img,i)=>img.hidden=i!==phase);stage.dataset.pose=String(phase);};
-  function tick(){clearTimeout(timer);if(disposed)return;if(motion.matches&&viewMode==='animation')phase=0;display();const playing=viewMode==='animation'&&!motion.matches&&!document.hidden&&visible;stage.dataset.playing=String(playing);note.textContent=viewMode!=='animation'?'Still pose · inspect alignment and contact':motion.matches?'Reduced motion · first pose shown':(frames.some(f=>f.durationMs!==undefined)?'Automatic · '+frames.length+'-pose sequence':'Automatic · 0.9 seconds per pose');if(playing)timer=setTimeout(()=>{phase=(phase+1)%imgs.length;tick();},frames[phase].durationMs||900);}
-  const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{visible=entries[0].isIntersecting;tick();}):null;observer?.observe(stage);document.addEventListener('visibilitychange',tick,{signal:controller.signal});motion.addEventListener('change',tick,{signal:controller.signal});tick();disposeViewer=()=>{disposed=true;clearTimeout(timer);observer?.disconnect();controller.abort();};
+ function setupViewer(stage,imgs,version,exerciseId){
+  const format=window.StrongStartPoseFormat,note=$('#playback-note'),settings=format.playback(version);
+  const inspect=viewMode.startsWith('pose')?Math.min(Number(viewMode.slice(4)),imgs.length-1):null;
+  const tile=node('div',{class:'review-tile surface-'+background}),caption=node('p',{class:'viewer-note'});
+  const replay=node('button',{type:'button',class:'secondary',text:'Replay setup',hidden:settings.mode!=='hold'||inspect!==null});
+  const sizes=node('div',{class:'tile-examples'},tile,caption,replay);
+  stage.after(sizes);
+  let disposed=false,player;
+  const start=()=>{
+   player?.dispose();
+   player=format.play(stage,version,(phase,{mode,ended,reduced,timingMs})=>{
+    imgs.forEach((img,i)=>img.hidden=i!==phase);
+    replay.disabled=reduced;
+    const label=inspect!==null?'Inspect pose '+(phase+1):mode==='still'?'Still':reduced?'Reduced motion · pose '+(phase+1):
+     mode==='hold'?(ended?'Final position held':'Setup, then hold'):'Repeat';
+    note.textContent=label+(mode==='still'?'':' · '+timingMs.join(' / ')+' ms');
+   },{inspect});
+  };
+  replay.addEventListener('click',start);
+  const published=publicDemos[exerciseId];
+  const matches=published&&published.frames.length===version.frames.length&&published.frames.every((f,i)=>[f.sha256,f.sourceSha256].includes(version.frames[i].sha256));
+  const chosen=version.preview?.frame??(matches?published.preview.frame:settings.frame);
+  caption.textContent=(version.preview?'Proposed tile':matches?'App tile':'Suggested tile')+' · pose '+(chosen+1)+' · 46 px';
+  // Do not start a short setup while its later poses are still downloading.
+  note.textContent='Loading poses…';
+  Promise.all(imgs.map(image=>image.decode())).then(()=>{
+   if(disposed)return;
+   if(imgs.some((img,i)=>img.naturalWidth!==version.frames[i].width||img.naturalHeight!==version.frames[i].height)){
+    note.textContent='Pose dimensions differ from this version. Check the files before approval.';return;
+   }
+   start();
+   try{
+    const {canvas}=format.tile(imgs[chosen]);
+    canvas.setAttribute('role','img');canvas.setAttribute('aria-label','Exercise tile, pose '+(chosen+1));
+    tile.dataset.frame=String(chosen);tile.replaceChildren(canvas);
+   }catch{caption.textContent='Tile unavailable. Check the selected pose.';}
+  },()=>{if(!disposed)note.textContent='Check the pose files and refresh before reviewing.';});
+  disposeViewer=()=>{disposed=true;player?.dispose();};
  }
  // Fit the union of all silhouettes so animation keeps one camera and scale.
  function fitPosePair(stage,imgs){

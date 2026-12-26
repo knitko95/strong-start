@@ -1,32 +1,22 @@
-# Independent audit instructions
+# Independent visual and technique review
 
-For shared hosted work, follow [remote workspace access](hosted-workspace.md). Use its current records and authenticated file manifest, not an archived local copy. The remote credential defines the worker identity; it cannot approve artwork or publish a release. Local paths in migrated provenance are retrievable private manifest keys.
+Use your own named credential and [the private workspace](hosted-workspace.md). You must be a different agent from the generator and the current assignee. Never submit an audit under a generator’s credential, edit the owner’s decision or publish artwork.
 
+## Inspect the exact revision
 
-Audit another worker's exact candidate version. Your findings support owner review; they are not owner approval, integration authorization or professional technique clearance.
+1. Run `list --verify`. Fetch the latest record, then confirm the assigned `versionId`, fingerprint, generator, ordered frames, durations, playback and tile. Read the prior approved version, correction history and additional reference images. Fetch the private generation record and each registered source and frame. Use the [read-only inspection command](hosted-workspace.md#inspect-an-exact-version) to compare hashes and open a local visual proof. Compare the manifest with the assigned record before review. Stop if the assigned bytes or revision have changed.
+2. Check the athlete against the [originals and pinned sheet](athlete.md). Resolve the exact variation using the app, [source register](../EXERCISE-SOURCES.md), detailed notes and actual reference media. Record publisher, exact URL or private file hash, review date, match, checks, conflicts and missing material. A thumbnail or poster cannot verify a stroke or a machine mechanism.
+3. Apply the [visual specification](visual-spec.md) to each frame enlarged, side by side, overlaid, in order and in motion. Inspect the loop boundary or terminal hold. Check light, dark and checker backgrounds. Compare the selected tile at 46, 52 and 88 px. Inspect hands, wrists, face, joint alignment and equipment contacts at high magnification. Check both body sides. For holds, watch the setup finish and remain still. For the sheet, use the same checklist and describe the static, equipment-free scope in the applicable checks.
+4. Copy [audit.json](templates/audit.json) to a private folder and fill in all twelve checks, findings, evidence and limitations. A pass requires all checks to pass and no errors. Any unresolved form, identity, motion or clarity issue needs changes. Keep unverified checks visible. Identify the specific pose number, anatomical and viewer side, defect, minimal correction, protected regions and expected verification. The agent review is not professional clearance.
+5. Refresh the record immediately before submission. Update the expected revision after a claim release or new note only after reconciling it. If the owner or another agent changed the target, inspect the new evidence first. Audit one exact version at a time.
 
-Read and inspect the exercise record's `reviewReferences` images/guidance as well as references on the candidate version. These additional owner references persist across revisions. State which attachment hashes were checked and whether new guidance conflicts with the saved brief; do not silently inherit an older audit that predates an attachment.
+```powershell
+node scripts/pose-review-remote.mjs list --verify --credential-file $env:POSE_REVIEWER_FILE
+node scripts/pose-evidence.mjs $id
+node scripts/pose-review-remote.mjs get --id $id --credential-file $env:POSE_REVIEWER_FILE
+node scripts/pose-review-remote.mjs inspect --id $id --version $version --out $newPrivateFolder --credential-file $env:POSE_REVIEWER_FILE
+node scripts/pose-review-remote.mjs fetch --path $registeredPath --out $privateFile --credential-file $env:POSE_REVIEWER_FILE
+node scripts/pose-review-remote.mjs audit --id $id --version $version --file $privateAudit --expected-revision $revision --credential-file $env:POSE_REVIEWER_FILE
+```
 
-## Establish the evidence
-
-Read the exercise's current form notes, variation, references, previous approved version and requested correction. Confirm the candidate's two frame hashes and combined fingerprint. Record your reviewer/agent identifier and date. If you generated this candidate, ask the coordinator for a different reviewer. Independence is checked against the saved version generator, not just the current claim; a released or reassigned claim does not make the generator independent.
-
-Read the full matching `docs/exercise-technique/catalog-*.md` entry, its `sources.md` limitations, the `docs/EXERCISE-SOURCES.md` row and existing `docs/exercise-visuals/catalog.md` / `entries.json` references, alongside the app cue and any exercise-specific guide. Inspect supplied private form references and available registered visual references. Save exact paths/sections/hashes, applied facts, conflicts, and media actually viewed in the private audit evidence. Do not assume the generator read these documents or treat a page's text as proof that its image/video was inspected. Conflicting detailed notes and short cues must be explicit findings.
-
-For each reference, record the exact URL or private file identifier, review date, local hash where available, variation match, facts checked, source conflicts and remaining gaps. Use applicable credible primary exercise guidance; a related movement or a visible image alone does not validate all technique claims. If researching external guidance, verify it live and maintain the app's source register/evidence requirements. Keep source references and private reference images outside member-facing exercise instructions unless separately authorized.
-
-## Inspect each pose and the transition
-
-1. **Variation:** standing/seated, unilateral/bilateral, equipment and mechanism match the assigned exercise. The start and finish clearly explain it.
-2. **Anatomy:** trace each of two arms and two legs from origin to endpoint. Inspect shoulder attachment, elbow bend, wrist/hand connection, hip/knee/ankle alignment and occlusions. Check enlarged crops of both hands, not just the visible near hand.
-3. **Grip/contact:** fingers and opposing thumbs enclose the intended handle; weight axes and plate perspective match the camera. Feet touch the intended floor/platform, body contacts the bench/pads, cables connect to the correct attachment, and weights sit in the specified place.
-4. **Movement:** compare against the specific form notes and reference. Check intended range, which joints move, which supports stay fixed and whether the chosen viewpoint hides an essential action. Record uncertainty rather than passing a hidden joint.
-5. **Registration:** alternate frames and use overlays/difference views. Stable bench/machine/camera/body regions should remain fixed. Expected body or carriage motion must remain possible; do not confuse a legitimate squat/lunge/seat movement with image drift.
-6. **Image quality:** whole subject/equipment present, consistent identity and outfit, true transparency, no neck/skin pinholes, duplicate limbs, clipping, stretched machines or double contours. Check light, dark and checker backgrounds.
-7. **Delivery:** equal frame dimensions, correct hashes, supported two-frame timing, preserved masters, source/prompt provenance and no private reference artwork in public packaging.
-
-Use `pass`, `fail` or `not-checked` for each check. Findings need an exercise/version, severity, pose, anatomical/viewer side, observed defect, desired correction and evidence path. “Looks good” and a count of passed renders are not detailed audit evidence.
-
-Fill [the audit template](templates/audit.json), replacing its placeholders before submission. [The schema](templates/audit.schema.json) documents its interchange shape. Required pass-check IDs are `form`, `anatomy`, `grip`, `perspective`, `fixed-elements`, `transparency`, `readability` and `variation`. Mark overall `needs-changes` if a relevant check fails. Use `not-recorded` when the audit is incomplete; use `passed` only when the applicable checks are actually completed with evidence and remaining limits stated. Do not inherit audit results from an earlier fingerprint. Imported owner-approved seed assets intentionally start with no recorded new audit.
-
-Submit with the CLI `audit` command against the current revision and exact version. On conflict reread the latest version and coordinate. A new candidate requires a new audit. The audit does not alter approved/runtime version pointers. Finish by reporting the specific findings and unresolved checks to the coordinator for owner review.
+Record the returned revision and next action in the [private handoff](templates/batch-handoff.md). A failed submission stays in history. Recheck all poses and interactions after a correction, including unchanged neighbors. The owner reviews and decides on the exact version separately.

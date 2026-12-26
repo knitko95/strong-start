@@ -8,7 +8,7 @@ if(!command||['--help','help'].includes(command)){
   init | list
   claim --id ID --worker NAME --batch BATCH --expected-revision N
   release --id ID --worker NAME --expected-revision N
-  candidate --id ID --frames POSE0 POSE1 [POSE2 POSE3] --expected-revision N [--brief JSON] [--reference PNG]
+  candidate --id ID --frames POSE0 [POSE1 ... POSE23] --expected-revision N [--brief JSON] [--reference PNG]
   audit --id ID --version VERSION --file AUDIT_JSON --expected-revision N
   references --file PRIVATE_REFERENCE_MAP_JSON
   export --out JSON
