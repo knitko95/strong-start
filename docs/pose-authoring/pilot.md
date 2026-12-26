@@ -8,14 +8,14 @@ Use [the private workspace](hosted-workspace.md) and the [coordinator checklist]
 
 Each number below is a **zero-based frame index**. The dashboard labels index 0 as Pose 1. The times control illustration playback only. They prescribe neither exercise tempo nor hold duration. Start from the same approved reference images and sheet version. Follow [the visual specification](visual-spec.md) for every frame. Preserve an unmodified source and inspect visible contacts at full resolution. The source checks below used text. Linked videos, motion and exact machine geometry still need direct inspection before artwork approval.
 
-## Barbell Curl
+## EZ-Bar Curl
 
-`barbell-curl` · `loop` · `[900,900]` ms · tile **1**
+`ez-bar-curl` · `loop` · `[900,900]` ms · tile **1**
 
-- **Variation** — Standing, two hands on a straight bar, palms forward at the bottom. Use a front three-quarter view so both hands, the near elbow and the ends of the bar read separately. Use the same plain, balanced loading in both poses. The EZ-bar option has its own route.
-- **Motion** — 0 shows the bar near the thighs with arms long and elbows soft. In 1 the forearms turn around the elbows, bringing the bar toward the shoulders. The return retraces the path. Keep hands wrapped around one continuous shaft.
-- **Fixed** — Camera, feet, hips, trunk, head, shoulder position and upper arms. Reject a lifted elbow, hip swing, bent wrist, tilted bar, swapped grip or changing plates. At 46 px the raised bar should still be distinct from the shirt.
-- **Evidence** — Same movement in [NASM’s Barbell Bicep Curl](https://www.nasm.org/resource-center/exercise-library/barbell-bicep-curl) and [PureGym’s Barbell Bicep Curls](https://www.puregym.com/exercises/arms-and-shoulders/bicep-curl/barbell-bicep-curls/). Both support a supinated grip, stable elbows and controlled return. The low position should avoid a forced end range. See [technique](../exercise-technique/catalog-pulls.md#barbell-curl) and [visual reference limits](../exercise-visuals/catalog.md#barbell-curl). A related poster cannot verify joint motion.
+- **Variation** — Standing bilateral curl with an EZ bar. Use a slightly offset front view to see both hands, elbows, angled grips and ends. Show the same underhand grip on corresponding angled sections at approximately shoulder width. Keep the bends in the shaft visible between the hands. Use a symmetrical load and grip.
+- **Motion** — In 0 the bar is in front of the thighs with the arms long. In 1 both elbows bend, lifting the bar toward the chest. Show the forearms and bar changing position together. Leave room between the wrists and shoulders. Reverse the same path. At 46 px the identifying bend and lifted bar should remain distinct from the top.
+- **Fixed** — Camera, feet, hips, torso, head, shoulders, upper arms, grip spacing and bar geometry. Reject hip or elbow swing, hand sliding, a bent wrist, changing bends, a bar passing through the torso or plates changing diameter. Inspect the thumb and all fingers on the far hand. Return the exact starting file.
+- **Evidence** — [StrengthLog’s EZ curl](https://www.strengthlog.com/ez-curl/) and [Muscle & Strength’s EZ Bar Curl](https://www.muscleandstrength.com/node/3560) describe the angled underhand grip, stationary torso, elbow path and controlled lowering. Reviewed December 26, 2026 using written instructions. The two sources agree on the stable upper arm. Match the chosen implement to an actual EZ bar before visual approval. The [original technique notes](../exercise-technique/catalog-pulls.md#ez-bar-curl) and [historical visual findings](../exercise-visuals/catalog.md#ez-bar-curl) retain the limited straight-bar comparison. Use the [straight-bar reference](straight-bar-curl.md) only for the distinct Barbell Curl movement.
 
 ## Machine Chest Press
 

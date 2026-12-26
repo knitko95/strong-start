@@ -2,7 +2,7 @@ import {inventory,publicDemos,referenceId} from './pose-inventory.mjs';
 import {validateRecord,validId} from './pose-review-core.mjs';
 import assert from 'node:assert/strict';
 
-export const pilotIds=['barbell-curl','machine-chest-press','plank','wall-sit','prep-bird-dogs','rowing-machine'];
+export const pilotIds=['ez-bar-curl','machine-chest-press','plank','wall-sit','prep-bird-dogs','rowing-machine'];
 export function verifyAgents(generator,reviewer,now=Date.now()){
  for(const state of [generator,reviewer]){
   assert(state?.role==='agent'&&state.hosted===true&&validId(state.worker),'An owner-issued hosted agent credential is required');
@@ -26,7 +26,7 @@ function describe(row,record,entry){
  const bound=latest&&decision?.versionId===latest.id;
  const assigned=record?.assignment;
  const approved=record?.versions.find(v=>v.id===record.approvedVersionId);
- const match=entry&&record?.versions.find(v=>exactPublicVersion(v,entry));
+ const match=entry&&record?.versions.findLast(v=>exactPublicVersion(v,entry));
  const corrected=bound&&decision.status==='needs-changes'||latest?.audit.status==='needs-changes';
  const passed=latest?.audit.status==='passed'&&latest.audit.reviewer!==latest.generator&&!!latest.audit.reviewer;
  const existing=record?.versions.length||0;
@@ -70,9 +70,19 @@ export function reconcile(records,{demos=publicDemos(),app=inventory({demos})}={
   const eligible=['missing','queued'].includes(row.status)&&!row.integrated&&!row.versions&&!row.assignment&&!row.question;
   return {id,status:row.status,revision:row.revision,eligible,next:eligible?'Eligible for the pilot after source checks.':row.next};
  });
- const counts={};
- for(const row of rows)counts[row.status]=(counts[row.status]||0)+1;
- return {asOf:new Date().toISOString(),counts,total:rows.length,integrated:rows.filter(r=>r.integrated).length,
+ // Count each movement once. Private review and integration are separate dimensions.
+ const counts={},coverage={integrated:0,approvedOutsideApp:0,correctionsOutsideApp:0,otherPrivateWork:0,noVersionOrDemo:0};
+ for(const row of rows){
+  counts[row.status]=(counts[row.status]||0)+1;
+  if(row.integrated)coverage.integrated++;
+  else if(!row.versions)coverage.noVersionOrDemo++;
+  else if(row.needsCorrection)coverage.correctionsOutsideApp++;
+  else if(row.status==='approved')coverage.approvedOutsideApp++;
+  else coverage.otherPrivateWork++;
+ }
+ return {asOf:new Date().toISOString(),counts,coverage,total:rows.length,integrated:coverage.integrated,
+  integratedWithDifferentApproval:rows.filter(r=>r.integrated&&r.approvedVersion&&r.approvedVersion!==r.matchedPublicVersion).length,
+  variationChecks:rows.filter(r=>r.question).length,
   claimed:rows.filter(r=>r.assignment).length,corrections:rows.filter(r=>r.needsCorrection).length,
   approvedWithoutPublicMatch:rows.filter(r=>r.approvedVersion&&r.approvedVersion!==r.matchedPublicVersion).length,
   unmatched,reference,pilot,rows};

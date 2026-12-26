@@ -20,5 +20,5 @@ try{
  if(out)writeFileSync(out,JSON.stringify(report,null,2)+'\n',{mode:0o600,flag:'wx'});
  console.log(JSON.stringify({...summary,distinctAgents:true,unmatched:unmatched.length,reference:reference.status,
   pilot:pilot.map(({id,status,eligible})=>({id,status,eligible})),privateReportSaved:!!out},null,2));
- if(unmatched.length||rows.some(r=>r.status==='name-conflict'))throw Error('Resolve unmatched records or naming conflicts before assigning work');
+ if(unmatched.length||reference.status==='name-conflict'||rows.some(r=>r.status==='name-conflict'))throw Error('Resolve unmatched records or naming conflicts before assigning work');
 }catch(error){console.error(error.message);process.exitCode=1;}

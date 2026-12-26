@@ -29,7 +29,7 @@ node scripts/pose-reconcile.mjs --generator-file $env:POSE_GENERATOR_FILE --revi
 
 Check both identities and expiry dates. The signed-in owner issues replacements if a credential has expired. A fresh queue read supersedes the report. The report contains a private assignment snapshot, never a writable queue.
 
-1. Find the separate `reference` record and the six `pilot` rows. Inspect `unmatched` and any `name-conflict` before assigning work.
+1. Run `node scripts/pose-evidence.mjs --check` to confirm all current movements have source records. Read the individual evidence for each assignment. Find the separate `reference` record and the six `pilot` rows. Inspect `unmatched` and any `name-conflict` before assigning work.
 2. Read [the coordinator checklist](coordinator.md), then [athlete.md](athlete.md) and [pilot.md](pilot.md). The sheet and each exercise have their own exact review history.
 3. If a revision was already submitted, fetch it, its generation record and the corrections. Continue from the last verified state. The [generator](generator.md) and [auditor](auditor.md) instructions explain the different credentials and outputs.
 4. If pilot approval has already been recorded privately, verify that the sheet and six approved fingerprints match the checkpoint. Resume the larger batch from the [private handoff](templates/batch-handoff.md).

@@ -7,6 +7,7 @@ Start with [the Astra handoff](astra.md). The [movement map](coverage.md) covers
 | Work | Instructions |
 | --- | --- |
 | Verify access and compare current records | [Hosted workspace](hosted-workspace.md) and [coordination](coordinator.md) |
+| Find the sources and unresolved checks for a movement | [Source register](../EXERCISE-SOURCES.md) and [49 additional written comparisons](evidence-2026-12-26.md) |
 | Establish the athlete and demonstrate the standard | [Pinned reference images](athlete.md) and [six pilot briefs](pilot.md) |
 | Generate a new exercise or repair an existing one | [Generator](generator.md), [visual specification](visual-spec.md) and [brief template](templates/brief.json) |
 | Independently inspect an exact revision | [Auditor](auditor.md), [audit template](templates/audit.json) and [schema](templates/audit.schema.json) |
@@ -17,7 +18,7 @@ Use current **dev**. Read [AGENTS.md](../../AGENTS.md) and the private tracker b
 
 ## Look up one movement
 
-Run `node scripts/pose-evidence.mjs wall-sit` from the root, substituting any artwork ID from the [map](coverage.md). The read-only result gathers each in-app use, its cue and equipment where supplied, historical technique and visual leads, source limitations, open variation checks and the pilot brief if available. A library alias can resolve to a shared artwork ID. Review the displayed ID before claiming. An empty result for prior evidence means further source work is needed. No web pages or media are fetched by this lookup.
+Run `node scripts/pose-evidence.mjs wall-sit` from the root, substituting any artwork ID from the [map](coverage.md). The read-only result gathers each in-app use, its cue and equipment where supplied, historical technique and visual leads, source limitations, open variation checks and the pilot brief if available. A library alias can resolve to a shared artwork ID. Review the displayed ID before claiming. Use `node scripts/pose-evidence.mjs --check` to find missing records across the whole map. A partial comparison needs further checking. Keep unresolved variations off the generation list. No web pages or media are fetched by this lookup.
 
 ## What counts as complete
 

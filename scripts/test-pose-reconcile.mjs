@@ -1,11 +1,16 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {candidateVersion} from './lib/pose-review-core.mjs';
 import {inventory,referenceId} from './lib/pose-inventory.mjs';
 import {pilotIds,reconcile,verifyAgents,exactPublicVersion} from './lib/pose-reconcile.mjs';
 const seeds=JSON.parse(readFileSync(new URL('../exercise-guides/pose-review/seed.v1.json',import.meta.url))).exercises;
 // Simulate the historical seed even after a pilot item has reached the app.
 const demos=Object.fromEntries(seeds.map(r=>[r.id,{frames:r.versions[0].frames,preview:{frame:0}}]));
 const app=inventory({demos});
+const pilot=readFileSync(new URL('../docs/pose-authoring/pilot.md',import.meta.url),'utf8');
+const listed=[...pilot.matchAll(/^\x60([a-z0-9-]+)\x60 [^\n]+?\x60(loop|still|hold)\x60/gm)];
+assert.deepEqual(listed.map(m=>m[1]),pilotIds,'Private eligibility check must use the six documented assignments');
+assert.equal(new Set(pilotIds).size,6);
 for(const row of app.rows)if(pilotIds.includes(row.id))row.question=null;
 const credentials={role:'agent',hosted:true,worker:'one',expires:Date.now()+60000,exercises:seeds};
 const reviewer={...credentials,worker:'two'};
@@ -18,6 +23,10 @@ const seeded=reconcile(seeds,{app,demos});
 assert.equal(seeded.total,app.rows.length);
 assert.equal(seeded.integrated,Object.keys(demos).length);
 assert.equal(seeded.reference.status,'missing');
+assert.equal(seeded.coverage.noVersionOrDemo,app.rows.length-seeds.length);
+assert.equal(seeded.coverage.integrated,seeds.length);
+assert.equal(seeded.integratedWithDifferentApproval,0);
+assert.equal(seeded.variationChecks,app.rows.filter(r=>r.question).length);
 assert.equal(seeded.pilot.filter(r=>r.eligible).length,6);
 assert.equal(seeded.rows.filter(r=>r.matchedPublicVersion).length,seeds.length);
 const make=id=>{
@@ -38,6 +47,26 @@ assert.deepEqual(report.pilot.map(p=>p.eligible),[false,false,false,false,false,
 assert.equal(report.reference.status,'needs-audit');assert.equal(report.claimed,1);
 assert.deepEqual(report.unmatched,['unexpected-exercise']);assert(!JSON.stringify(report).includes('private fixture'));
 assert.equal(report.corrections,1);assert.equal(report.approvedWithoutPublicMatch,1);
+assert.equal(report.coverage.approvedOutsideApp,1);
+assert.equal(report.coverage.correctionsOutsideApp,1);
+assert.equal(report.coverage.otherPrivateWork,3);
+assert.equal(Object.values(report.coverage).reduce((total,n)=>total+n,0),report.total);
+// An independent objection still needs correction even when the owner approved the same version.
+const disputed=structuredClone(approved);
+disputed.versions[0].audit={...disputed.versions[0].audit,status:'needs-changes',reviewer:'two'};
+const update=structuredClone(seeds[0]),start=update.versions[0];
+const variant={...start,...candidateVersion(start.frames,{playback:'loop',preview:{frame:1}})};
+update.versions.push(variant);
+update.approvedVersionId=update.review.versionId=variant.id;
+const changesOnly=reconcile([disputed,update],{app,demos});
+assert.equal(changesOnly.integratedWithDifferentApproval,1);
+assert.equal(changesOnly.coverage.approvedOutsideApp,0);
+assert.equal(changesOnly.coverage.correctionsOutsideApp,1);
+assert.equal(changesOnly.rows.find(r=>r.id===update.id).matchedPublicVersion,start.id);
+const updatedDemos={...demos,[update.id]:{...demos[update.id],preview:{frame:1}}};
+const after=reconcile([update],{app,demos:updatedDemos});
+assert.equal(after.integratedWithDifferentApproval,0);
+assert.equal(after.rows.find(r=>r.id===update.id).matchedPublicVersion,variant.id);
 assert.throws(()=>reconcile([audit,audit],{app,demos}),/Duplicate/);
 const original=seeds[0].versions[0],entry=demos[seeds[0].id];
 assert(exactPublicVersion(original,entry));
