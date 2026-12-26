@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import {privatePath} from './lib/pose-private-path.mjs';
+import {fetchGeneration} from './lib/pose-generation.mjs';
 import {inspectVersion} from './lib/pose-inspect.mjs';
 import {remoteClient} from './lib/pose-remote-client.mjs';
 import {sha,candidateVersion,maxFrames,validId,imageInfo,parseJSON} from './lib/pose-review-core.mjs';
@@ -8,6 +9,7 @@ const args=process.argv.slice(2),cmd=args[0],value=(flag,fallback)=>args.include
 if(!cmd||cmd==='--help'){console.log(`Shared private pose workspace CLI. Supply --url HTTPS_URL --credential-file PRIVATE_FILE.
  list [--verify] | get --id ID | export --out PRIVATE_JSON
  inspect --id ID --version VERSION --out NEW_PRIVATE_DIRECTORY
+ generation --id ID --version VERSION [--out NEW_PRIVATE_JSON]
  claim --id ID --batch NAME --expected-revision N
  release --id ID --expected-revision N
  candidate --id ID --frames POSE0 [POSE1 ... POSE23] --brief PRIVATE_JSON --expected-revision N
@@ -20,6 +22,7 @@ try{
  const api=remoteClient(value('--url','https://dev.strongstart.app'),privatePath(value('--credential-file'))),id=value('--id'),expectedRevision=Number(value('--expected-revision','-1'));let result;
  if(cmd==='list'||cmd==='export'){result=await api('state');if(cmd==='export'){fs.writeFileSync(privatePath(value('--out'),true),JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'});result={exported:value('--out')};}else if(args.includes('--verify')){if(result.role!=='agent'||!result.hosted||!validId(result.worker)||!(result.expires>Date.now()))throw Error('Valid, unexpired agent identity required');result={worker:result.worker,expires:result.expires,records:result.exercises.length};}else result=result.exercises.map(r=>({id:r.id,name:r.name,revision:r.revision,review:r.review,assignment:r.assignment,version:r.versions.at(-1)?.id}));}
  else if(cmd==='inspect')result=await inspectVersion(api,id,value('--version'),value('--out'));
+ else if(cmd==='generation')result=await fetchGeneration(api,id,value('--version'),args.includes('--out')?value('--out',null):undefined);
  else if(cmd==='get'){if(!validId(id))throw Error('Exercise ID required');result=(await api('record',undefined,{id})).record;}
  else if(cmd==='claim'||cmd==='release')result=await api(cmd,{id,expectedRevision,...(cmd==='claim'?{batch:value('--batch')}:{})});
  else if(cmd==='candidate'){

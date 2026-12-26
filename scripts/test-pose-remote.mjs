@@ -32,6 +32,7 @@ const server=createServer(async(req,res)=>{
   events.push(req.method+' '+action);
   if(action==='state')return reply({role:'agent',hosted:true,worker,expires:issued+3600000,exercises:[record]});
   if(action==='record'){assert.equal(url.searchParams.get('id'),id);return reply({record});}
+  if(action==='files')return reply({files:[...files].map(([path,b])=>({path,size:b.length,digest:sha(b)}))});
   if(action==='file'){
    const key=url.searchParams.get('path');
    if(req.method==='PUT'){
@@ -102,6 +103,43 @@ try{
  assert(!fs.existsSync(local('bad-hash/inspect.html')));
  changed=true;await assert.rejects(inspect(local('stale')),/Review changed/);
  assert(!fs.existsSync(local('stale/inspect.html')));
+ // Restore only exact, fingerprint-bound generation history. Never print private prompts or import paths.
+ const historyStart=events.length;
+ const source=(out,version=registered.version)=>cli('reviewer','generation','--id',id,'--version',version,...(out?['--out',out]:[]));
+ const suffix='/'+id+'/versions/'+registered.version+'/generation.json';
+ const hosted='/workspace'+suffix,imported='C:/private/previous-workspace/exercises'+suffix;
+ const target=local('generation.json'),original=Buffer.from(JSON.stringify(brief.generation));
+ files.set('/archive/abc/exercises'+suffix,original);
+ files.set(imported.replace('/'+id+'/', '/other-exercise/'),original);
+ await assert.rejects(source(target),/No versioned/);
+ await assert.rejects(source(target,'not-a-version'),/Unknown version/);
+ assert(!fs.existsSync(target));
+ files.set(imported,original);
+ const previous=await source(target);
+ assert.equal(previous.source,'imported');
+ assert(previous.hasPrompt&&previous.hasSourceReview&&previous.saved);
+ assert.equal(previous.fingerprint,registered.fingerprint);
+ assert.deepEqual(fs.readFileSync(target),original);
+ assert(!JSON.stringify(previous).includes('synthetic prompt'));
+ assert(!JSON.stringify(previous).includes('previous-workspace'));
+ await assert.rejects(source(target),/new private output/);
+ await assert.rejects(source(path.join(root,'test-results','private.json')),/outside source checkouts/);
+ files.set(hosted,original);
+ assert.equal((await source()).source,'hosted');
+ files.set(hosted,Buffer.from('{"prompt":"other"}'));
+ await assert.rejects(source(),/Conflicting generation/);
+ files.delete(imported);
+ const partial=await source();
+ assert.equal(partial.saved,false);
+ assert.equal(partial.hasSourceReview,false);
+ corrupt=true;await assert.rejects(source(),/SHA-256/);corrupt=false;
+ changed=true;await assert.rejects(source(),/Review changed/);
+ files.set(hosted,Buffer.from('{"versionId":"different"}'));
+ await assert.rejects(source(),/does not match/);
+ files.set(hosted,Buffer.from('incomplete'));
+ await assert.rejects(source(),/Invalid generation file/);
+ assert(events.slice(historyStart).every(event=>event.startsWith('GET ')));
+ console.log('PASS private prompt retrieval, original imports, incomplete evidence, conflicts, stale reads and integrity checks');
  const a={versionId:registered.version,fingerprint:registered.fingerprint,reviewer:'reviewer',status:'passed',checks:auditChecks.map(id=>({id,label:id,result:'pass'})),findings:[]};
  json('audit.json',a);
  const audit=role=>cli(role,'audit','--id',id,'--version',registered.version,'--expected-revision',String(record.revision),'--file',local('audit.json'));

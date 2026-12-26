@@ -8,6 +8,8 @@ Run [the four preflight commands](astra.md#first-checkpoint). The inventory eval
 
 Read each row’s independent fields. `integrated` describes the public catalogue. `matchedPublicVersion` compares frame or source hashes in order, playback, timing and any explicitly recorded preview. Legacy versions may lack tile metadata. `approvedVersion` may refer to an earlier version. Owner decisions, outstanding corrections and independent audits can differ from the latest candidate. A source checksum change calls for rechecking the queued artwork against the app.
 
+The `generationRecord` field locates the latest version in the private manifest. It distinguishes `hosted`, `imported`, `not-recorded` and `conflict`. Counts cover current versions, including the sheet once it exists. Check [the actual generation file](hosted-workspace.md#recover-generation-history) and confirm which fields are present before editing or auditing. Older approval imports can lack a prompt or a source review.
+
 The five `coverage` totals count each movement once. Read them separately from the latest review status. Items with no version or demo can still have a claim, an open question or missing form evidence. The number of movements never predicts a frame count. `integratedWithDifferentApproval` flags public demos requiring comparison with an approved version. The broader `approvedWithoutPublicMatch` also counts approvals with an outstanding correction. Check the exact record before planning work.
 
 Run `node scripts/pose-evidence.mjs --check` to check indexing, then use an individual ID for the actual sources. Check the [dated comparisons](evidence-2026-12-26.md) and later source updates. Where a variation is unresolved, record the exception and continue with other eligible movements.
