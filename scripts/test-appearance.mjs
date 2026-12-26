@@ -26,8 +26,8 @@ assert.deepEqual(run(source,'http://localhost:8731/privacy.html',{values:{[dev]:
 const d=run(source.replace("const BUILD_ENV = 'auto';","const BUILD_ENV = 'demo';"),'https://dev2.strongstart.app/privacy.html');d.appearance.set({color:'green',theme:'dark'});assert(d.data.has(demo));assert(!d.data.has(dev));
 a.data.set(dev,JSON.stringify({theme:'dark',color:'green'}));a.listeners.storage({key:dev});assert.deepEqual(a.dataset,{theme:'dark',color:'green'});
 a.data.delete(dev);a.listeners.pageshow();assert.deepEqual(a.dataset,{});
-// Style-only policy work must preserve the reviewed headings/body copy (profile photo disclosure updated Dec 12, 2026).
-for(const [file,expected] of [['privacy.html','130b93044e3d7085b03913ea246d58a581c4188a4b8ba461fdd048ecf916552e'],['terms.html','b59240f74f06551433a134e5ce64786fdb05abb577e5d2a10fd88222283ba514']]){
+// Style-only policy work must preserve the reviewed headings/body copy (setup and coach request disclosures updated Dec 26, 2026).
+for(const [file,expected] of [['privacy.html','718351119398b37b4618ae2dd2a2af9169e8b3b391bce8fc550b5ddf426a4404'],['terms.html','b59240f74f06551433a134e5ce64786fdb05abb577e5d2a10fd88222283ba514']]){
   const html=readFileSync(new URL('../'+file,import.meta.url),'utf8');
   const text=[...html.matchAll(/<(h1|h2|p|li)(?:\s[^>]*)?>[\s\S]*?<\/\1>/g)].map(m=>m[0].replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim());
   assert.equal(createHash('sha256').update(JSON.stringify(text)).digest('hex'),expected,file+' policy wording changed');

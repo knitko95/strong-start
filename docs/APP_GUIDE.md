@@ -170,9 +170,13 @@ The full check-in opens in the member's app (also from **Check-in** in the coach
 
 ## Setup
 
-The eight core screens cover optional profile details, goals, training places, equipment confirmation, experience and equipment comfort, limitations, schedule and a first-week preview. Open the workout list to review each day. Equipment gaps and paused goals stay visible above the list. Equipment presets show a compact selected list with **Change equipment** for the full checklist; every selected place must be confirmed. Age, body weight, and gender are behind an optional disclosure. Colors and detailed exercise/cardio preferences can be changed later in Settings. New plans initially use suitable exercises for the available equipment, a walking warm-up, and no additional cardio after lifting. Today offers a first-workout guide and a choice of rest-day activities. Choose **Just rest** to skip scheduling.
+New members enter their first name, age, body weight and height. Gender is optional. Choose up to two goals. If you have an invite, you’ll see the coach who invited you and any setup path they picked. Otherwise you can look up a coach by code or continue without one if you already have access.
 
-Saved answers carry over. Older setups retain their longer question flow, and a checkpoint on the previous movement selection screen can still be completed. Pausing a new setup before plan review saves the checkpoint without generating an unchecked plan.
+**Send request and continue** shares your name and current setup answers with that coach immediately. Finishing setup sends the rest, including any limitations. A coach can review your answers before deciding. If you’re waiting for access, keep using the same device until your coach accepts. That’s where your workouts are saved while you wait.
+
+Choose quick setup, a detailed plan built around you or **I have my own plan**. In the last option you can set a program length or decide later. Create your first workout now or return to Today. Open **Saved workouts** on Plan to start a workout or use it in your schedule when you have permission to edit. You can change paths under **How you use Strong Start** in Settings.
+
+The coach button opens messages, check-ins and shared notes. You and your coaching team can edit shared notes. A coach’s private notes stay separate. During a workout, use **Ask your coach** in the exercise menu.
 
 If you pause setup and update your information in Settings, those saved changes carry into the paused answers. Once you have a plan, goals, training places, experience/comfort, and a valid schedule saved, a Settings change clears **Finish setting up** without rebuilding your plan or resetting progress. If setup is still incomplete, Continue keeps your saved information and unfinished answers.
 

@@ -1241,6 +1241,17 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.53.0",
+    "date": "2026-12-26",
+    "title": "Saved workouts, your own plan and coaching",
+    "notes": [
+      "Choose quick or detailed setup, or bring your own plan. Create workouts, save them and put them in your week.",
+      "Connect with a coach using a code, ask about an exercise and keep shared notes. Coaches can review requests and see new messages on Today.",
+      "See personal records in your recap, compare sets and get clearer confirmation when your workout saves.",
+      "Before you send a coaching request, you can see which setup details the coach will receive."
+    ]
+  },
+  {
     "version": "0.52.8",
     "date": "2026-12-26",
     "title": "Simpler workouts, progress and check-ins",
@@ -4205,7 +4216,7 @@ function inviteCodeForm(){
     <button class="btn primary block" data-action="authcode" ${AUTH.busy?'disabled':''}>${AUTH.busy?'Checking…':'Use invite'}</button></div>`;
 }
 function gateCoachForm(){
-  return `<div class="card stack" style="gap:8px"><b>Working with a Strong Start coach?</b><span class="small muted">Enter their coach code. You can set up now, and your coach approves you.</span>
+  return `<div class="card stack" style="gap:8px"><b>Working with a Strong Start coach?</b><span class="small muted">Enter their code to start setup. You’ll see what the coach receives before you send a request.</span>
     <label class="field2" for="au-coach"><span class="flabel">Coach code</span><input class="in" id="au-coach" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. CoachBrenda"></label>
     ${AUTH.coachErr?`<p class="small" role="alert" style="margin:0;color:var(--warn,#b3261e)">${AUTH.coachErr}</p>`:''}
     <button class="btn block" data-action="authcoach" ${AUTH.busy?'disabled':''}>Use coach code</button></div>`; }
@@ -6669,12 +6680,12 @@ function setupCoachStep(a){
       <section class="card row" style="gap:12px;flex-wrap:nowrap;align-items:center">${photoAv(inv.coach_name,null,'cm-avatar')}<span style="flex:1;min-width:0"><b style="font-size:var(--text-lg);display:block">${esc(inv.coach_name)}</b><span class="small muted">Your coach · Joined with their invite</span></span></section>
       ${m&&MEMBER_START[m]?`<section class="card stack" style="gap:6px"><b>${esc(inv.coach_name.split(' ')[0])} picked your setup</b><p class="small" style="margin:0">${MEMBER_START[m]}</p></section>`:''}`+setupNextBtn('Continue'); }
   const c=a.coach;
-  if(c&&c.name) return `<div><div class="eyebrow">Your coach</div><h1>Working with a coach?</h1></div><p class="lead">If your coach uses Strong Start, add their coach code so they can see your setup and workouts.</p>
+  if(c&&c.name) return `<div><div class="eyebrow">Your coach</div><h1>Working with a coach?</h1></div><p class="lead">Enter your coach’s code to find them. You choose whether to send a request.</p>
       <label class="field2"><span class="flabel">Coach code</span><input class="in" value="${esc(c.code)}" readonly style="border-color:var(--accent)"></label>
       <section class="card row" style="gap:12px;flex-wrap:nowrap;align-items:center">${photoAv(c.name,c.id||null,'cm-avatar')}<span style="flex:1;min-width:0"><b style="font-size:var(--text-lg);display:block">${esc(c.name)}</b><span class="small muted">Strong Start coach · ${esc(c.code)}</span></span></section>
-      <section class="card stack" style="gap:6px"><b>What happens next</b><ul class="small" style="margin:0;padding-left:18px"><li>${esc(c.mock?c.name:c.name.split(' ')[0])} gets a request to coach you.</li><li>Once they accept, they can see your setup answers, plan and workouts.</li><li>Keep setting up now. Your plan works right away.</li></ul>${c.practice?`<p class="tiny muted" style="margin:0">Practice page: this goes to ${esc(c.name.split(' ')[0])}’s People page on the test app as a practice request. No account is made.</p>`:''}</section>
+      <section class="card stack" style="gap:6px"><b>What happens next</b><ul class="small" style="margin:0;padding-left:18px"><li>${esc(c.mock?c.name:c.name.split(' ')[0])} can review your name and setup answers before accepting. These include your age, height, weight and goals.</li><li>When you finish setup, we send your remaining answers, including any pain or limitations you marked.</li><li>Once they accept, they can also see your plan and workouts.</li></ul>${c.practice?`<p class="tiny muted" style="margin:0">Practice page: this goes to ${esc(c.name.split(' ')[0])}’s People page on the test app as a practice request. No account is made.</p>`:''}</section>
       <button class="linkbtn plan-textbtn" style="align-self:flex-start" data-action="sucoachclear">Not your coach? Use a different code</button>`+setupNextBtn(c.sent?'Continue':'Send request and continue');
-  return `<div><div class="eyebrow">Your coach</div><h1>Working with a coach?</h1></div><p class="lead">If your coach uses Strong Start, add their coach code so they can see your setup and workouts.</p>
+  return `<div><div class="eyebrow">Your coach</div><h1>Working with a coach?</h1></div><p class="lead">Enter your coach’s code to find them. You choose whether to send a request.</p>
     <label class="field2" for="su-coachcode"><span class="flabel">Coach code</span><input class="in" id="su-coachcode" placeholder="e.g. CoachBrenda" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(a.coachTry||'')}" ${a.coachErr?'style="border-color:var(--warn,#b3261e)" aria-invalid="true"':''}></label>
     ${a.coachErr?`<p class="small" role="alert" style="margin:0;color:var(--warn,#b3261e)">${a.coachErr}</p>`:''}
     <button class="btn block" data-action="sucoachfind">${a.coachErr?'Try again':'Add my coach'}</button>

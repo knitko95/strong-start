@@ -1,5 +1,11 @@
 # Strong Start architecture and operations
 
+## Signed-in setup and coaching for 0.53.0
+
+The production package uses the signed-in setup, saved workouts, own plans and coaching flow. The practice page, separate practice storage, sample requests and mock coaching stay on development. Authenticated requests use the coach’s code. The request includes a snapshot at submission and an updated snapshot on setup completion. Coaches can see it before acceptance. Pending members keep workouts on the device. Shared notes use a separate access-checked function and table from private notes.
+
+Apply the coach note and queued edit migration from December 12 together with the existing December 14 pause patch in the same transaction when the target already supports pauses. Then apply the client grant restrictions, coach codes and requests, and shared coaching notes. Do not install either attention summary migration or the development practice functions on production.
+
 ## Private exercise authoring on development — November 16, 2026
 
 The development Worker adds a private authoring API with D1 revision-checked records/history and immutable private R2 objects. Browser owner sign-in uses verified Google identities from development Auth and an independent allowlist; no app staff roles change. Named agent credentials can generate/audit but cannot make owner decisions. Private images/sources require authentication. The public review seed and workout runtime remain separate. Production does not import or bind the authoring backend. See [operations, remote agents and recovery](pose-authoring/hosted-workspace.md).

@@ -12,6 +12,7 @@ The private migration archive preserves committed dev and local snapshots, unnum
 | # | Item | Status | Decision / notes |
 |---|---|---|---|
 | 99 | Remove the unreleased workout flexibility, progress tracking, adaptive training and coach management changes | On the test app | Version 0.52.8 returns to planned sessions, the original progress score and target rules, and ordinary coach check-ins. Members can finish previously adjusted drafts. Personal records, logging safeguards, saved workouts, coach codes, client coaching and shared notes remain. The development-only attention summary is retired. |
+| 100 | Release the real-account features and explain setup data sharing | On the test app | Version 0.53.0 includes new setup paths, saved workouts and own plans, coach codes and requests, the coaching dashboard and shared notes. The request screen and privacy policy explain which answers are shared before the coach accepts. Practice and mock coaching stay on development. |
 
 ## November 13 animation request
 
