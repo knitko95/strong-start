@@ -1241,6 +1241,15 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.55.0",
+    "date": "2026-12-27",
+    "title": "28 more exercises",
+    "notes": [
+      "The library now has the 45-degree leg press and 27 other common machine, Smith machine, cable, dumbbell, barbell and body-weight moves.",
+      "Places & equipment has new checkboxes for the T-bar row, high row, decline chest press, seated dip, glute kickback, captain’s chair, preacher bench and decline bench."
+    ]
+  },
+  {
     "version": "0.53.0",
     "date": "2026-12-26",
     "title": "Saved workouts, your own plan and coaching",
@@ -2123,11 +2132,16 @@ Weighted Push-Up|bw|push_h,push_2|S|Chest, triceps, core|2|B|0|Plate on upper ba
 TRX Chest Press|trx|push_h,push_2|S|Chest, core|2|R|0|Walk your feet closer to the anchor to make it harder.
 Incline Dumbbell Press|db,bn|push_2,push_h|S|Upper chest, front delts|1|L|0|Bench at about 30 degrees; elbows slightly tucked.
 Incline Barbell Bench Press|bb,bn|push_2,push_h|S|Upper chest, front delts|1|L|0|Bar touches just below the collarbone.
+Smith Machine Incline Press|mc,bn|push_2,push_h|S|Upper chest, front delts|2|L|0|Bench at about 30 degrees, lined up so the bar comes down just below the collarbone. Lower with control, then press up.
+Decline Bench Press|bb,bn|push_2,push_h|S|Lower chest, triceps|1|L|0|Hook your feet in before you unrack, and use a spotter if you can. Lower the bar to your lower chest, then press straight up.
 Incline Machine Press|mc|push_2|S|Upper chest|2|L|0|Drive through the palms, don't shrug.
+Decline Chest Press Machine|mc|push_2|S|Lower chest, triceps|2|L|0|Shoulder blades back against the pad. Press down and forward, then return until your hands are level with your lower chest.
 Weighted Dip|dp|push_2,tri|S|Lower chest, triceps|1|B|0|Slight forward lean; go to about shoulder-below-elbow depth.
 Cable Fly High to Low|cb|push_2|T|Lower chest|2|L|0|Soft elbows; hug a barrel down toward your hips.
 Cable Fly Low to High|cb|push_2|T|Upper chest|2|L|0|Scoop up to eye level, squeeze the hands together.
+Cable Fly|cb|push_2|T|Chest|2|L|0|Set the cables at chest height with one foot forward. Keep your elbows soft and bring your hands together in front of your chest.
 Pec Deck|mc|push_2|T|Chest|2|L|0|Pause one second with the handles together.
+Dumbbell Fly|db,bn|push_2|T|Chest|2|L|0|Lie on a bench with the dumbbells above your chest and elbows slightly bent. Open your arms until you feel a light stretch, then bring them back together.
 Dumbbell Fly on Stability Ball|db,sb|push_2|T|Chest, glutes|2|L|0|Head and shoulders on the ball, hips bridged high.
 TRX Fly|trx|push_2|T|Chest, core|2|R|0|Arms nearly straight; keep the plank rigid.
 Deficit Push-Up|bw|push_2|S|Chest, triceps|2|B|0|Hands on plates or handles, chest sinks below hand level.
@@ -2140,6 +2154,7 @@ Z Press|bb|push_v|S|Front delts, side delts, core|1|L|0|Sit on the floor, legs s
 Seated Dumbbell Shoulder Press|db,bn|push_v|S|Front delts, side delts, triceps|1|L|0|Back on the bench, lower to ear level.
 Standing Dumbbell Shoulder Press|db|push_v|S|Front delts, side delts, core|2|L|0|Ribs down, no back arch.
 Machine Shoulder Press|mc|push_v|S|Front delts, side delts, triceps|2|L|0|Handles start at ear level.
+Smith Machine Shoulder Press|mc,bn|push_v|S|Front delts, side delts, triceps|2|L|0|Sit upright on the bench with the bar just in front of your face. Lower to about chin level, then press up without arching your back.
 Half-Kneeling Landmine Press|bb,lm|push_v|S|Front delts, upper chest, core|2|L|1|Press up and forward in an arc; don't lean back.
 Single-Arm Kettlebell Overhead Press|kb|push_v|S|Front delts, side delts, core|2|L|1|Bell in the rack, lats tight, punch to the ceiling.
 Bottoms-Up Kettlebell Press|kb|push_v|S|Front delts, side delts, grip, rotator cuff|2|L|1|Crush the handle; bell stays upside-down and upright.
@@ -2151,11 +2166,14 @@ Cable Lateral Raise|cb|shoulder_iso|F|Side delts|2|L|1|Cable crosses behind your
 Machine Lateral Raise|mc|shoulder_iso|F|Side delts|2|L|0|Pads on the forearms, raise to shoulder height.
 Leaning Single-Arm Lateral Raise|db|shoulder_iso|F|Side delts|2|L|1|Hold a post and lean away for a longer range.
 Lu Raise|db|shoulder_iso|F|Delts, upper traps|2|L|0|Thumbs up, raise all the way overhead with light weight.
+Upright Row|bb|shoulder_iso,traps|F|Side delts, traps|2|L|0|Hands at least shoulder-width. Lead with your elbows, stop when they reach shoulder height, then lower slowly. Skip it if it pinches your shoulders.
 Cable Y-Raise|cb|shoulder_iso|F|Delts, lower traps|2|L|0|Cross the cables and raise into a Y.
 Y-Raise on Stability Ball|db,sb|shoulder_iso,rear|F|Lower traps, delts|2|L|0|Chest on the ball, thumbs up, arms in a Y.
 Dumbbell Front Raise|db|shoulder_aux|S|Front delts|2|L|0|Raise to eye level, no swing.
 Kettlebell Halo|kb|shoulder_aux,rot|T|Shoulder mobility, core|2|L|0|Circle the bell close around your head, ribs down.
 Cable Rope Pushdown|cb|tri|S|Triceps|2|L|0|Elbows pinned; spread the rope at the bottom.
+Straight-Bar Triceps Pushdown|cb|tri|S|Triceps|2|L|0|Elbows pinned to your sides, palms down. Press the bar to your thighs, then let it rise until your elbows reach about 90 degrees.
+Single-Arm Triceps Pushdown|cb|tri|S|Triceps|2|L|1|One handle, elbow pinned to your side. Press down until your arm is straight, then return slowly.
 Overhead Cable Triceps Extension|cb|tri|S|Triceps long head|2|L|0|Face away from the stack, stretch fully behind the head.
 Single-Arm Cable Kickback|cb|tri|S|Triceps|2|L|1|Hinge forward, upper arm parallel to the floor.
 Dumbbell Skull Crusher|db,bn|tri|S|Triceps|2|L|0|Lower beside the head, elbows pointing up.
@@ -2163,6 +2181,7 @@ Barbell Skull Crusher|bb,bn|tri|S|Triceps|2|L|0|Lower behind the forehead to str
 Dumbbell Overhead Triceps Extension|db|tri|S|Triceps long head|2|L|0|One heavy dumbbell held in both hands, elbows narrow.
 Tate Press|db,bn|tri|S|Triceps|2|L|0|Elbows flare out, dumbbells lower to the chest.
 Machine Triceps Extension|mc|tri|S|Triceps|2|L|0|Full lockout each rep.
+Seated Dip Machine|mc|tri,push_2|S|Triceps, lower chest|2|L|0|Sit tall with your back on the pad. Start with your elbows bent about 90 degrees and pointing back, press the handles down, then let them rise slowly.
 Bench Dip|bn|tri|S|Triceps|2|B|0|Hands on the bench behind you; plate on lap to load.
 Diamond Push-Up|bw|tri|S|Triceps, chest|2|B|0|Hands together under the chest, elbows back.
 TRX Triceps Extension|trx|tri|S|Triceps, core|2|R|0|Lean into the straps, bend only at the elbows.
@@ -2205,6 +2224,7 @@ Side Plank Hip Dip|bw|rot|S|Obliques|2|R|1|Side plank on your elbow. Lower your 
 Flutter Kicks|bw|core|S|Lower abs, hip flexors|2|T|0|Lower back pressed into the floor, legs straight and low. Kick your legs up and down in small, quick movements.
 V-Up|bw|core|S|Abs|2|R|0|Lie flat with arms overhead. Lift your arms and legs together to meet over your hips, then lower with control.
 Plank|bw|core|S|Core|2|T|0|Elbows under shoulders, body in one straight line. Squeeze glutes and quads without letting your hips sag.
+Mountain Climber|bw|core|S|Abs, hip flexors|2|T|0|Start at the top of a push-up. Drive one knee at a time toward your chest and keep your hips level.
 Side Plank|bw|core|F|Obliques, glute med|2|T|1|Elbow under shoulder, feet stacked or staggered. Lift your hips into a straight line without rolling forward or back.
 Copenhagen Plank|bn|core,adab|F|Adductors, obliques|2|T|1|Top leg on the bench, bottom leg off the floor.
 Hollow Body Hold|bw|core|S|Abs|2|T|0|Low back glued down, arms and legs long.
@@ -2220,6 +2240,7 @@ Neutral-Grip Pull-Up|pu|pull_v|S|Lats, biceps|1|B|0|Palms facing, drive elbows t
 L-Sit Pull-Up|pu|pull_v,core|S|Lats, abs|2|B|0|Hold legs out straight the whole set.
 Lat Pulldown|cb|pull_v|F|Lats|2|L|0|Chest up, pull the bar to the upper chest.
 Close-Grip Lat Pulldown|cb|pull_v|S|Lats, biceps|2|L|0|V-handle, pull to the sternum.
+Reverse-Grip Lat Pulldown|cb|pull_v|S|Lats, biceps|2|L|0|Palms facing you, hands about shoulder-width. Pull the bar to your upper chest with your elbows close to your sides.
 Single-Arm Lat Pulldown|cb|pull_v|F|Lats|2|L|1|Reach long at the top, elbow to the hip.
 Machine Pulldown|mc|pull_v|F|Lats|2|L|0|Control the stretch at the top.
 Barbell Bent-Over Row|bb|pull_h|S|Upper back, lats|1|L|0|Hinge to about 45 degrees, pull to the belly button.
@@ -2229,6 +2250,8 @@ Chest-Supported Dumbbell Row|db,bn|pull_h|S|Upper back, lats|1|L|0|Chest on an i
 Landmine T-Bar Row|bb,lm|pull_h|S|Upper back, lats|1|L|0|Straddle the bar, V-handle under the plates.
 Seated Cable Row|cb|pull_h|S|Upper back, lats|2|L|0|Sit tall, pull to the stomach, no rocking.
 Machine Row|mc|pull_h|S|Upper back|2|L|0|Chest on the pad, elbows drive back.
+T-Bar Row Machine|mc|pull_h|S|Upper back, lats|2|L|0|Chest on the pad and feet on the platform. Pull the handles toward your chest, squeeze your shoulder blades, then lower until your arms are long.
+High Row Machine|mc|pull_h|S|Upper back, lats|2|L|0|Set the seat so you can just reach the handles overhead with your chest on the pad. Pull your elbows down and back, then return slowly.
 Inverted Row|bb|pull_h|S|Upper back, biceps|2|B|0|Bar in a rack; body straight, chest to the bar.
 TRX Row|trx|pull_h|S|Upper back, biceps|2|R|0|Walk feet forward to make it harder.
 Kettlebell Gorilla Row|kb|pull_h|S|Lats, upper back|2|L|0|Wide stance, two bells, alternate rows.
@@ -2252,10 +2275,14 @@ TRX Y-T-W|trx|rear|F|Lower traps, rear delts|2|R|0|Do one rep of each letter as 
 Ball Prone Y-T-W|sb|rear|F|Lower traps, rear delts|2|R|0|Chest on the ball, thumbs up.
 Cable External Rotation|cb|rear|T|Rotator cuff|2|L|1|Elbow pinned to the side, rotate out.
 Dumbbell Shrug|db|traps|S|Upper traps|2|L|0|Straight up, pause at the top.
+Barbell Shrug|bb|traps|S|Upper traps|2|L|0|Hold the bar in front of your thighs with straight arms. Lift your shoulders straight up, pause, then lower slowly.
 Barbell Curl|bb|bi|S|Biceps|2|L|0|Elbows still, no swing.
+Dumbbell Curl|db|bi|S|Biceps|2|L|0|Palms up, elbows at your sides. Curl without swinging, then lower all the way down.
+EZ-Bar Preacher Curl|bb,bn|bi|S|Biceps|2|L|0|Upper arms flat on the pad. Curl up, then lower slowly and stop just before your elbows are fully straight.
 Incline Dumbbell Curl|db,bn|bi|S|Biceps long head|2|L|0|Arms hang behind the body for a big stretch.
 Hammer Curl|db|bi|S|Brachialis, forearms|2|L|0|Neutral grip, curl across or straight up.
 Cable Curl|cb|bi|S|Biceps|2|L|0|Constant tension; squeeze at the top.
+Rope Hammer Curl|cb|bi|S|Brachialis, forearms|2|L|0|Rope on the low pulley, palms facing each other. Curl up with your elbows still, then lower slowly.
 Bayesian Cable Curl|cb|bi|S|Biceps long head|2|L|1|Face away from the stack, arm behind you.
 Machine Preacher Curl|mc|bi|S|Biceps|2|L|0|Slow on the way down.
 Concentration Curl|db,bn|bi|S|Biceps|2|L|1|Elbow braced on the inner thigh.
@@ -2269,8 +2296,10 @@ Zercher Squat|bb|squat|S|Quads, glutes, core|1|L|0|Bar in the elbow crooks, ches
 Box Squat|bb,bn|squat|S|Glutes, hamstrings, quads|1|L|0|Sit back to the box, pause, drive up.
 Hack Squat|mc|squat|S|Quads|1|L|0|Feet mid-platform, go deep with control.
 Leg Press|mc|squat|S|Quads, glutes|1|L|0|Keep your hips and back against the pad. Lower only as far as they stay still, then press without snapping your knees straight.
+45-Degree Leg Press|mc|squat|S|Quads, glutes|1|L|0|Feet about shoulder-width on the plate, hips and back flat on the pad. Release the safety handles, lower only as far as your hips stay down, then press without snapping your knees straight.
 Smith Machine Squat|mc|squat|S|Quads, glutes|2|L|0|Feet slightly forward of the bar.
 Goblet Squat|kb|squat|S|Quads, glutes, core|2|L|0|Bell at the chest, elbows inside the knees.
+Dumbbell Goblet Squat|db|squat|S|Quads, glutes, core|2|L|0|Hold one dumbbell upright at your chest. Sit down between your knees with your chest tall, then stand.
 Double Kettlebell Front Squat|kb|squat|S|Quads, core|2|L|0|Bells racked, sit straight down.
 Heel-Elevated Dumbbell Squat|db|squat|S|Quads|2|L|0|Heels on a plate, knees travel forward.
 Stability Ball Wall Squat|sb,db|squat|S|Quads, glutes|2|L|0|Ball between your back and the wall, roll down to parallel.
@@ -2278,6 +2307,7 @@ Conventional Deadlift|bb|hinge|S|Hamstrings, glutes, back|1|L|0|Bar over mid-foo
 Sumo Deadlift|bb|hinge|F|Glutes, adductors, hamstrings|1|L|0|Wide stance, knees out, chest up.
 Romanian Deadlift|bb|hinge|S|Hamstrings, glutes|1|L|0|Soft knees, push the hips back until the hamstrings stop you.
 Dumbbell Romanian Deadlift|db|hinge|S|Hamstrings, glutes|2|L|0|Soft knees, push your hips back with the dumbbells close to your legs. Stop before your back rounds, then stand tall.
+Dumbbell Deadlift|db|hinge|S|Glutes, hamstrings, quads|2|L|0|Dumbbells beside your feet or on a low step. Push your hips back, bend your knees and keep your back flat, then stand up by pushing the floor away.
 Double Kettlebell Deadlift|kb|hinge|S|Glutes, hamstrings|2|L|0|Bells between the feet, hinge and stand tall.
 Kettlebell Swing|kb|hinge|S|Glutes, hamstrings, power|2|L|0|Hike, then snap the hips; the arms only guide.
 Good Morning|bb|hinge|S|Hamstrings, low back|2|L|0|Bar on the back, hinge with a flat spine.
@@ -2290,12 +2320,15 @@ Glute Drive Machine|mc|glute|S|Glutes|2|L|0|Ribs down, full hip extension.
 Single-Leg Hip Thrust|bn|glute|S|Glutes|2|B|1|Opposite knee pulled to the chest.
 Stability Ball Single-Leg Bridge|sb|glute|S|Glutes, hamstrings|2|R|1|Heel on the ball, hips stay level.
 Cable Glute Kickback|cb|glute|S|Glutes|2|L|1|Hinge slightly, kick back and up.
+Glute Kickback Machine|mc|glute|S|Glutes|2|L|1|Chest or forearms on the pad and one foot on the plate. Push the plate back until your hip is straight, without arching your lower back.
 Bulgarian Split Squat|db,bn|sl_knee|S|Quads, glutes|1|L|1|Rear foot on the bench; drop the back knee straight down.
 Forward-Lean Bulgarian Split Squat|db,bn|sl_knee|S|Glutes, quads|1|L|1|Rear foot on the bench, front foot a long step out; lean your chest slightly forward and sink the hips back and down.
 Barbell Reverse Lunge|bb|sl_knee|S|Quads, glutes|1|L|1|Long step back, front shin near vertical.
 Forward-Lean Reverse Lunge|db|sl_knee|S|Glutes, quads|1|L|1|Take a long step back and lean your chest slightly forward over the front foot; drive through the front heel to stand.
 Dumbbell Walking Lunge|db|sl_knee|S|Quads, glutes|2|L|0|Count each leg as one rep; stay tall.
 Front-Foot-Elevated Split Squat|db|sl_knee|S|Quads, glutes|2|L|1|Front foot on a plate for extra depth.
+Dumbbell Split Squat|db|sl_knee|S|Quads, glutes|2|L|1|Long stance with a dumbbell in each hand. Lower your back knee straight down, then push through your front foot.
+Dumbbell Reverse Lunge|db|sl_knee|S|Quads, glutes|2|L|1|Stand tall with a dumbbell in each hand. Step one foot back, lower your back knee toward the floor, then push through your front foot to stand.
 Kettlebell Goblet Reverse Lunge|kb|sl_knee|S|Quads, glutes, core|2|L|1|Bell at the chest, step back softly.
 Step-Up|db,bn|sl_knee,sl_hip|S|Quads, glutes|2|L|1|Drive through the top heel, don't push off the bottom foot.
 Smith Machine Split Squat|mc|sl_knee|S|Quads, glutes|2|L|1|Stable bar path lets you load heavy.
@@ -2339,6 +2372,7 @@ Cable Hip Adduction|cb|adab|F|Adductors|2|L|1|Ankle strap, sweep the leg across.
 Stability Ball Squeeze Bridge|sb|adab|F|Adductors, glutes|2|R|0|Ball between the knees, squeeze hard as you bridge.
 Side-Lying Hip Abduction|bw|adab|F|Glute med|2|B|1|Toe points slightly down, leg slightly behind you.
 Standing Calf Raise Machine|mc|calf|S|Calves|2|L|0|Pause 1 s at the bottom stretch.
+Smith Machine Calf Raise|mc|calf|S|Calves|2|L|0|Bar across your upper back, balls of your feet on a sturdy plate or step. Let your heels sink, then rise as high as you can.
 Seated Calf Raise|mc|calf|S|Soleus|2|L|0|Full range, no bouncing.
 Leg Press Calf Raise|mc|calf|S|Calves|2|L|0|Balls of the feet on the plate edge.
 Single-Leg Dumbbell Calf Raise|db|calf|S|Calves|2|L|1|Stand on a step, hold a post for balance.
@@ -2370,6 +2404,7 @@ Pogo Hops|bw|jump|S|Calves, ankle stiffness|2|T|0|Stiff ankles, quick bounces on
 Dumbbell Jump Squat|db|jump|S|Quads, glutes, power|2|L|0|Light dumbbells only, about 10 to 20 percent of bodyweight.
 Side Step Lunge to Balance|bw|lateral|F|Glutes, adductors, balance|2|R|1|Step out, push back and finish balanced on one leg with the knee high.
 Hanging Knee Raise|pu|core|S|Abs, hip flexors|2|B|0|Knees to chest without swinging; lower slowly.
+Captain's Chair Knee Raise|mc|core|S|Abs, hip flexors|2|B|0|Back against the pad, forearms on the armrests. Lift your knees toward your chest, curl your hips up slightly, then lower without swinging.
 Band Pull-Apart|bd|rear|T|Rear delts, upper back|2|R|0|Arms straight at shoulder height, pull the band to your chest.
 Band Face Pull|bd|rear|T|Rear delts, rotator cuff|2|R|0|Anchor the band at eye level, pull to the forehead, thumbs back.
 Band-Assisted Archer Pull-Up|pu,bd|pull_v|F|Lats, biceps|2|R|1|Band under one foot; pull toward one hand while the other arm straightens.
@@ -2389,6 +2424,7 @@ Mini-Band Monster Walk|bd|adab|F|Glute med, glutes|2|R|0|Walk forward and out on
 Banded Clamshell|bd|adab|T|Glute med, hip rotators|2|R|1|Side-lying, feet together, open the top knee.
 Banded Glute Bridge|bd|glute|S|Glutes|2|R|0|Band above the knees, push them out as you bridge.
 Single-Leg Glute Bridge|bw|glute|S|Glutes, hamstrings|2|R|1|Lie on your back with one foot planted and the other leg straight. Push through the planted heel and lift your hips level, then lower slowly.
+Glute Bridge|bw|glute|S|Glutes, hamstrings|2|R|0|Lie on your back with your knees bent and feet flat. Push through your heels to lift your hips, squeeze your glutes, then lower slowly.
 Sliding Leg Curl|bw|ham_iso|S|Hamstrings, glutes|2|R|0|Lie on your back with your heels on a towel on a smooth floor. Lift your hips, slide your heels out slowly, then pull them back in with your hips up.
 Band Pull-Through|bd|hinge,glute|S|Glutes, hamstrings|2|R|0|Anchor low behind you, hinge and snap the hips forward.
 Band Good Morning|bd|hinge|S|Hamstrings, low back|2|R|0|Band under the feet and across the upper back, not the neck. Soft knees, push your hips back with your spine steady.
@@ -2444,6 +2480,7 @@ Ab Wheel Rollout|abwheel|core|S|Abs, anti-extension|2|R|0|Start on knees, ribs d
 Ankle-Weight Glute Kickback|ankle|glute|S|Glutes, hamstrings|2|R|1|On hands and knees, press the heel up and back without arching your lower back.
 Ankle-Weight Side-Lying Leg Raise|ankle|adab|F|Glute med|2|R|1|Lie on your side, toes slightly down, lift the top leg slowly.
 Back Extension|mc|hinge,glute|S|Glutes, spinal erectors, hamstrings|2|R|0|Hinge at the hips over the pad, squeeze glutes to come up to a straight line.
+Superman|bw|lowback|S|Lower back, glutes|2|R|0|Lie face down with your arms overhead. Lift your arms and legs a few inches, look at the floor, pause, then lower. Stop if your lower back pinches.
 Dead Hang|pu|pull_v|S|Grip, lats, shoulders|2|T|0|Hang with straight arms; pull your shoulders down away from your ears.
 Scap Pull-Ups|pu|pull_v|S|Lower traps, lats|2|R|0|From a dead hang, pull your shoulder blades down and back without bending your elbows.
 Flexed-Arm Hang|pu|pull_v|S|Lats, biceps, grip|2|T|0|Step or jump up so your chin is over the bar, then hold with your shoulders down.
@@ -2471,7 +2508,7 @@ Assisted Single-Leg Squat|bw|sl_knee|S|Quads, glutes, balance|2|R|1|Hold a post 
 Single-Leg Squat|bw|sl_knee|S|Quads, glutes, balance|1|B|1|Free leg out in front; lower slowly and stand up without touching down.
 `;
 
-const SLOT_NAMES = {push_h:'Horizontal press',push_v:'Vertical press',push_2:'Chest accessory',shoulder_iso:'Shoulder isolation',shoulder_aux:'Shoulder accessory',traps:'Traps',tri:'Triceps',rot:'Rotation / anti-rotation',core:'Core',carry:'Loaded carry',pull_v:'Vertical pull',pull_h:'Horizontal row',pull_2:'Row / lat accessory',rear:'Rear delts and upper back',bi:'Biceps',squat:'Squat',hinge:'Hinge',glute:'Glute bridge / thrust',sl_knee:'Single-leg squat / lunge',sl_hip:'Single-leg hinge',lateral:'Lateral / rotational legs',ham_iso:'Hamstring curl',quad_iso:'Quad isolation',adab:'Adductors / abductors',calf:'Calves and shins',jump:'Jumps and plyometrics'};
+const SLOT_NAMES = {push_h:'Horizontal press',push_v:'Vertical press',push_2:'Chest accessory',shoulder_iso:'Shoulder isolation',shoulder_aux:'Shoulder accessory',traps:'Traps',tri:'Triceps',rot:'Rotation / anti-rotation',core:'Core',carry:'Loaded carry',pull_v:'Vertical pull',pull_h:'Horizontal row',pull_2:'Row / lat accessory',rear:'Rear delts and upper back',bi:'Biceps',squat:'Squat',hinge:'Hinge',glute:'Glute bridge / thrust',sl_knee:'Single-leg squat / lunge',sl_hip:'Single-leg hinge',lateral:'Lateral / rotational legs',ham_iso:'Hamstring curl',quad_iso:'Quad isolation',adab:'Adductors / abductors',calf:'Calves and shins',jump:'Jumps and plyometrics',lowback:'Lower back'};
 const EQUIP = {bb:'Barbell',lm:'Landmine',db:'Dumbbells',kb:'Kettlebells',cb:'Cable machine',mc:'Machines',bn:'Bench',pu:'Pull-up bar',dp:'Dip bars',sb:'Stability ball',trx:'TRX',bx:'Plyo box',bd:'Resistance bands and tubes',rp:'Battle ropes',mb:'Medicine and slam balls',bs:'BOSU ball',pl:'Weight plates',bw:'Bodyweight'};
 const EQ_SHORT = {bb:'Barbell',lm:'Landmine',db:'DB',kb:'KB',cb:'Cable',mc:'Machine',bn:'Bench',pu:'Pull-up bar',dp:'Dip bars',sb:'Ball',trx:'TRX',bx:'Box',bd:'Band',rp:'Ropes',mb:'Med ball',bs:'BOSU',pl:'Plate',bw:'Bodyweight'};
 const PLANES = {S:'Forward & back',F:'Side to side',T:'Twisting'};
@@ -2483,19 +2520,20 @@ const LIB = LIB_RAW.trim().split('\n').map(line => {
 });
 const EX = Object.fromEntries(LIB.map(e => [e.id, e]));
 // Beginner-friendly moves: stable, easy to learn, easy to load lightly. The plan only picks from these unless "harder moves" is on.
-const STARTER = new Set(`Bodyweight Squat|Bodyweight Reverse Lunge|Wall Sit|Bodyweight Calf Raise|Single-Leg Glute Bridge|Crunch|Reverse Crunch|Bicycle Crunch|Alternating Heel Touch|Machine Chest Press|Dumbbell Bench Press|Dumbbell Floor Press|Standing Cable Chest Press|Smith Machine Bench Press|Anchored Band Chest Press|TRX Chest Press|Machine Shoulder Press|Seated Dumbbell Shoulder Press|Standing Dumbbell Shoulder Press|Band Overhead Press|Half-Kneeling Single-Arm Cable Chest Press|Incline Machine Press|Pec Deck|Cable Fly Low to High|Cable Fly High to Low|Incline Dumbbell Press|Dumbbell Squeeze Press|Dumbbell Lateral Raise|Machine Lateral Raise|Cable Lateral Raise|Band Lateral Raise|Dumbbell Front Raise|Plate Front Raise|Cable Rope Pushdown|Machine Triceps Extension|Dumbbell Overhead Triceps Extension|Band Triceps Pushdown|Overhead Cable Triceps Extension|Single-Arm Cable Kickback|Dumbbell Skull Crusher|Pallof Press|Half-Kneeling Pallof Press|Band Pallof Press|Cable Woodchop High to Low|Cable Lift Low to High|Band Woodchop|Machine Torso Rotation|Medicine Ball Woodchop|TRX Anti-Rotation Press|Dead Bug|Plank|Side Plank|Ball Crunch|Machine Ab Crunch|Cable Crunch|Dumbbell Farmer\'s Carry|Kettlebell Farmer\'s Carry|Suitcase Carry|Lat Pulldown|Machine Pulldown|Close-Grip Lat Pulldown|Kneeling Band Lat Pulldown|Single-Arm Lat Pulldown|Seated Cable Row|Machine Row|Chest-Supported Dumbbell Row|TRX Row|Band Seated Row|Single-Arm Dumbbell Row|Half-Kneeling Single-Arm Cable Row|Straight-Arm Cable Pulldown|Tube Single-Arm Row|Kettlebell Single-Arm Row|Ball-Supported Dumbbell Row|Reverse Pec Deck|Cable Face Pull|Band Face Pull|Band Pull-Apart|Bent-Over Dumbbell Reverse Fly|Cable Reverse Fly|TRX Face Pull|Cable Curl|Hammer Curl|Machine Preacher Curl|Band Biceps Curl|Concentration Curl|Incline Dumbbell Curl|Kettlebell Hammer Curl|TRX Biceps Curl|Leg Press|Goblet Squat|Heel-Elevated Dumbbell Squat|Smith Machine Squat|Stability Ball Wall Squat|Dumbbell Romanian Deadlift|Cable Pull-Through|Band Pull-Through|Double Kettlebell Deadlift|Weighted Back Extension|Band Good Morning|Smith Machine Hip Thrust|Dumbbell Glute Bridge|Dumbbell Hip Thrust|Banded Glute Bridge|Cable Glute Kickback|Step-Up|Box Step-Up|Single-Leg Leg Press|Kettlebell Goblet Reverse Lunge|Smith Machine Split Squat|Dumbbell Walking Lunge|B-Stance Romanian Deadlift|Lateral Lunge|Lateral Step-Up|Side Step Lunge|TRX Lateral Lunge|Seated Leg Curl|Lying Leg Curl|Stability Ball Hamstring Curl|Standing Cable Leg Curl|Prone Band Hamstring Curl|Leg Extension|Single-Leg Extension|Hip Abduction Machine|Hip Adduction Machine|Mini-Band Lateral Walk|Banded Clamshell|Side-Lying Hip Abduction|Cable Hip Abduction|Stability Ball Squeeze Bridge|Mini-Band Monster Walk|Standing Calf Raise Machine|Seated Calf Raise|Leg Press Calf Raise|Single-Leg Dumbbell Calf Raise|Assisted Pull-Up Machine|Assisted Dip Machine|EZ-Bar Curl|Ankle-Weight Glute Kickback|Ankle-Weight Side-Lying Leg Raise|Back Extension`.split('|').map(name=>LIB.find(e=>e.n===name)?.id||slugify(name)));
+const STARTER = new Set(`Bodyweight Squat|Bodyweight Reverse Lunge|Wall Sit|Bodyweight Calf Raise|Single-Leg Glute Bridge|Crunch|Reverse Crunch|Bicycle Crunch|Alternating Heel Touch|Machine Chest Press|Dumbbell Bench Press|Dumbbell Floor Press|Standing Cable Chest Press|Smith Machine Bench Press|Anchored Band Chest Press|TRX Chest Press|Machine Shoulder Press|Seated Dumbbell Shoulder Press|Standing Dumbbell Shoulder Press|Band Overhead Press|Half-Kneeling Single-Arm Cable Chest Press|Incline Machine Press|Pec Deck|Cable Fly Low to High|Cable Fly High to Low|Incline Dumbbell Press|Dumbbell Squeeze Press|Dumbbell Lateral Raise|Machine Lateral Raise|Cable Lateral Raise|Band Lateral Raise|Dumbbell Front Raise|Plate Front Raise|Cable Rope Pushdown|Machine Triceps Extension|Dumbbell Overhead Triceps Extension|Band Triceps Pushdown|Overhead Cable Triceps Extension|Single-Arm Cable Kickback|Dumbbell Skull Crusher|Pallof Press|Half-Kneeling Pallof Press|Band Pallof Press|Cable Woodchop High to Low|Cable Lift Low to High|Band Woodchop|Machine Torso Rotation|Medicine Ball Woodchop|TRX Anti-Rotation Press|Dead Bug|Plank|Side Plank|Ball Crunch|Machine Ab Crunch|Cable Crunch|Dumbbell Farmer\'s Carry|Kettlebell Farmer\'s Carry|Suitcase Carry|Lat Pulldown|Machine Pulldown|Close-Grip Lat Pulldown|Kneeling Band Lat Pulldown|Single-Arm Lat Pulldown|Seated Cable Row|Machine Row|Chest-Supported Dumbbell Row|TRX Row|Band Seated Row|Single-Arm Dumbbell Row|Half-Kneeling Single-Arm Cable Row|Straight-Arm Cable Pulldown|Tube Single-Arm Row|Kettlebell Single-Arm Row|Ball-Supported Dumbbell Row|Reverse Pec Deck|Cable Face Pull|Band Face Pull|Band Pull-Apart|Bent-Over Dumbbell Reverse Fly|Cable Reverse Fly|TRX Face Pull|Cable Curl|Hammer Curl|Machine Preacher Curl|Band Biceps Curl|Concentration Curl|Incline Dumbbell Curl|Kettlebell Hammer Curl|TRX Biceps Curl|Leg Press|Goblet Squat|Heel-Elevated Dumbbell Squat|Smith Machine Squat|Stability Ball Wall Squat|Dumbbell Romanian Deadlift|Cable Pull-Through|Band Pull-Through|Double Kettlebell Deadlift|Weighted Back Extension|Band Good Morning|Smith Machine Hip Thrust|Dumbbell Glute Bridge|Dumbbell Hip Thrust|Banded Glute Bridge|Cable Glute Kickback|Step-Up|Box Step-Up|Single-Leg Leg Press|Kettlebell Goblet Reverse Lunge|Smith Machine Split Squat|Dumbbell Walking Lunge|B-Stance Romanian Deadlift|Lateral Lunge|Lateral Step-Up|Side Step Lunge|TRX Lateral Lunge|Seated Leg Curl|Lying Leg Curl|Stability Ball Hamstring Curl|Standing Cable Leg Curl|Prone Band Hamstring Curl|Leg Extension|Single-Leg Extension|Hip Abduction Machine|Hip Adduction Machine|Mini-Band Lateral Walk|Banded Clamshell|Side-Lying Hip Abduction|Cable Hip Abduction|Stability Ball Squeeze Bridge|Mini-Band Monster Walk|Standing Calf Raise Machine|Seated Calf Raise|Leg Press Calf Raise|Single-Leg Dumbbell Calf Raise|Assisted Pull-Up Machine|Assisted Dip Machine|EZ-Bar Curl|Ankle-Weight Glute Kickback|Ankle-Weight Side-Lying Leg Raise|Back Extension|45-Degree Leg Press|T-Bar Row Machine|High Row Machine|Decline Chest Press Machine|Smith Machine Incline Press|Seated Dip Machine|Glute Kickback Machine|Smith Machine Shoulder Press|Smith Machine Calf Raise|Cable Fly|Straight-Bar Triceps Pushdown|Single-Arm Triceps Pushdown|Rope Hammer Curl|Dumbbell Curl|EZ-Bar Preacher Curl|Dumbbell Fly|Dumbbell Goblet Squat|Dumbbell Split Squat|Dumbbell Reverse Lunge|Dumbbell Deadlift|Glute Bridge|Mountain Climber`.split('|').map(name=>LIB.find(e=>e.n===name)?.id||slugify(name)));
 
 /* ---------------- Equipment model ----------------
    Every exercise gets `req`: a list of groups; each group lists items where any one will do.
    A place has the exercise if every group has at least one checked item. */
 const EQ_GROUPS = [
   ['Free weights', [['db','Dumbbells'],['bb','Barbell'],['rack','Squat rack'],['ez','EZ curl bar'],['trap','Trap bar'],['kb','Kettlebells'],
-                    ['pl','Weight plates'],['bn','Flat bench'],['adjb','Adjustable bench'],['sandbag','Sandbag']]],
+                    ['pl','Weight plates'],['bn','Flat bench'],['adjb','Adjustable bench'],['declb','Decline bench'],['preach','Preacher bench'],['sandbag','Sandbag']]],
   ['Machines', [['smith','Smith machine'],['cb','Cable machine'],['legpress','Leg press'],['hack','Hack squat'],['chestpress','Chest press'],
                 ['shoulderpress','Shoulder press'],['pulldown','Lat pulldown'],['rowm','Seated row'],['legext','Leg extension'],['legcurl','Leg curl'],
                 ['abduct','Hip abductor / adductor'],['pecdeck','Pec deck'],['calfm','Calf raise'],['assist','Assisted pull-up / dip'],
                 ['hipthrustm','Hip thrust machine'],['backext','Back extension'],['abm','Ab crunch machine'],['latm','Lateral raise machine'],
-                ['curlm','Biceps curl machine'],['tricm','Triceps machine'],['torso','Torso rotation machine'],['ghd','Glute-ham bench'],['lm','Landmine']]],
+                ['curlm','Biceps curl machine'],['tricm','Triceps machine'],['torso','Torso rotation machine'],['ghd','Glute-ham bench'],['lm','Landmine'],
+                ['tbar','T-bar row'],['highrow','High row'],['declpress','Decline chest press'],['dipm','Seated dip'],['kickm','Glute kickback'],['capchair','Captain’s chair']]],
   ['Cardio', [['tread','Treadmill'],['bike','Stationary bike'],['ellip','Elliptical'],['rower','Rowing machine'],['stair','Stair climber'],['airbike','Air bike']]],
   ['Bodyweight & accessories', [['pu','Pull-up bar'],['dp','Dip bars'],['bd','Long bands'],['minib','Mini bands'],['trx','TRX straps'],['sb','Stability ball'],
                 ['mb','Medicine ball'],['slam','Slam ball'],['bs','BOSU ball'],['bx','Plyo box'],['step','Step platform'],['rigstep','Fold-down step (on a rig)'],['rp','Battle ropes'],
@@ -2511,13 +2549,14 @@ const PLACE_TYPES = {
   apt:  {n:'Apartment or hotel gym', d:'Dumbbells, a bench and a machine or two', eq:'db bn adjb tread bike ellip sb mat'},
   any:  {n:'Anywhere', d:'No equipment: bodyweight and bands', eq:'bd minib mat'},
 };
-const MACH_BY_NAME = [[/Smith/,'smith'],[/Leg Press/,'legpress'],[/Hack Squat/,'hack'],[/Machine Chest Press|Incline Machine Press/,'chestpress'],
+const MACH_BY_NAME = [[/T-Bar Row Machine/,'tbar'],[/High Row Machine/,'highrow'],[/Decline Chest Press Machine/,'declpress'],[/Seated Dip Machine/,'dipm'],[/Glute Kickback Machine/,'kickm'],[/Captain's Chair/,'capchair'],
+  [/Smith/,'smith'],[/Leg Press/,'legpress'],[/Hack Squat/,'hack'],[/Machine Chest Press|Incline Machine Press/,'chestpress'],
   [/Pec Deck/,'pecdeck'],[/Machine Shoulder Press/,'shoulderpress'],[/Machine Lateral Raise/,'latm'],[/Machine Triceps/,'tricm'],[/Machine Torso/,'torso'],
   [/Machine Ab Crunch/,'abm'],[/Machine Pulldown/,'pulldown'],[/Machine Row/,'rowm'],[/Machine Preacher/,'curlm'],[/Back Extension/,'backext'],
   [/Glute Drive/,'hipthrustm'],[/Leg Curl/,'legcurl'],[/Glute-Ham/,'ghd'],[/Leg Extension/,'legext'],[/Hip Ab|Hip Ad/,'abduct'],
   [/Calf Raise Machine|Seated Calf Raise/,'calfm'],[/Assisted (Pull-Up|Dip)/,'assist']];
 const RACK_LIFTS = /^(Barbell Back Squat|Front Squat|Box Squat|Zercher Squat|Barbell Bench Press|Incline Barbell Bench Press|Close-Grip Bench Press|Standing Barbell Overhead Press|Push Press|Z Press|Good Morning|Barbell Reverse Lunge|Barbell Calf Raise)$/;
-const INCLINE = /Incline|Seated Dumbbell Shoulder Press|Arnold Press|Chest-Supported/;
+const INCLINE = /Incline|Smith Machine Shoulder Press|Seated Dumbbell Shoulder Press|Arnold Press|Chest-Supported/;
 const STEP_UPS = /^(Step-Up|High Step-Up|Lateral Step-Up|Peterson Step-Up)$/;
 const SPLIT_BENCH = /^(Forward-Lean )?Bulgarian Split Squat$/;
 const BOX_STEPS = /Box Step|Step-Down|Decline Push-Up|Box Bulgarian/;
@@ -2533,10 +2572,12 @@ function reqFor(e){
     if(c==='bb'){
       if(/^Trap Bar/.test(n)) g.push(['trap']);
       else if(/^EZ-Bar/.test(n)) g.push(['ez']);
-      else if(/^Barbell (Curl|Skull)/.test(n)) g.push(['bb','ez']);
+      else if(/^(Barbell (Curl|Skull)|Upright Row$)/.test(n)) g.push(['bb','ez']);
       else { g.push(['bb']); if(RACK_LIFTS.test(n)) g.push(['rack','smith']); }
       continue; }
     if(c==='bn'){
+      if(n==='Decline Bench Press'){ g.push(['declb']); continue; }
+      if(n==='EZ-Bar Preacher Curl'){ g.push(['preach']); continue; }
       if(STEP_UPS.test(n)) g.push(['bn','adjb','bx','step','rigstep']);
       else if(SPLIT_BENCH.test(n)) g.push(['bn','adjb','bx','step','rigstep']);
       else if(INCLINE.test(n)) g.push(['adjb']);
@@ -2569,7 +2610,7 @@ const SLOT_MUS = {
   rear:[['rear_delts'],['upper_back','traps']], bi:[['biceps'],['forearms']],
   squat:[['quads','glutes'],['adductors','lower_back','abs']], hinge:[['hamstrings','glutes'],['lower_back','forearms']], glute:[['glutes'],['hamstrings']],
   sl_knee:[['quads','glutes'],['adductors','abductors']], sl_hip:[['hamstrings','glutes'],['abductors','lower_back']], lateral:[['adductors','glutes'],['quads','abductors']],
-  ham_iso:[['hamstrings'],['calves']], quad_iso:[['quads'],[]], adab:[[],[]], calf:[['calves'],[]], jump:[['quads','glutes'],['calves','hamstrings']],
+  ham_iso:[['hamstrings'],['calves']], quad_iso:[['quads'],[]], adab:[[],[]], calf:[['calves'],[]], lowback:[['lower_back'],['glutes']], jump:[['quads','glutes'],['calves','hamstrings']],
 };
 const KW = [['glute med','abductors'],['chest','chest'],['front delt','front_delts'],['side delt','side_delts'],['rear delt','rear_delts'],['rotator cuff','rear_delts'],['shoulder stability','side_delts'],['delts','front_delts,side_delts'],['shoulders','front_delts,side_delts'],['triceps','triceps'],['biceps','biceps'],['brachialis','biceps,forearms'],['forearm','forearms'],['grip','forearms'],['anti-extension','abs'],['anti-rotation','obliques'],['oblique','obliques'],['core','abs'],['abs','abs'],['traps','traps'],['upper back','upper_back'],['mid back','upper_back'],['lats','lats'],['spinal erectors','lower_back'],['low back','lower_back'],['back','lower_back'],['glutes','glutes'],['hips','glutes'],['quads','quads'],['vmo','quads'],['hamstring','hamstrings'],['adductor','adductors'],['calves','calves'],['soleus','calves'],['shins','shins'],['tibialis','shins'],['hip flexor','hip_flexors'],['ankle','calves'],['knee control','quads'],['full-body power','quads,glutes'],['single-leg power','quads,glutes'],['reactive power','quads,calves'],['hip power','glutes'],['legs','quads,glutes']];
 function termMuscles(t){ t=t.toLowerCase().trim(); const k=KW.find(([w])=>t.includes(w)); return k?k[1].split(','):[]; }
@@ -2937,8 +2978,8 @@ const GOALS = {
 };
 const PAIN = {
   knees:{n:'Knees', re:/Lunge|Split Squat|Step-Down|Step-Up|Pistol|Skater|Sissy|Reverse Nordic|Cossack|Jump|Bound|Hop|Depth|Hack Squat|Box Squat|Front Squat|Back Squat|Zercher|BOSU Squat/},
-  back:{n:'Lower back', re:/Deadlift|Good Morning|Bent-Over|Pendlay|Back Squat|Front Squat|Zercher|Box Squat|Swing|Snatch|Back Extension|Rollout|Slam|Toes-to-Bar|Hanging Leg Raise|Russian Twist|V-Up|Sit-Up|Windmill|Renegade|Jackknife|Pike|Body Saw|Push Press|Sandbag Squat|Sled|Seal Row|Glute-Ham/},
-  shoulders:{n:'Shoulders', re:/Overhead|Shoulder Press|Arnold|Push Press|Z Press|Clean and Press|Landmine Press|Pike|Dip|Pullover|Halo|Windmill|Turkish|Snatch|Y-Raise|Lu Raise|Front Raise|Y-T-W|Archer|Commando|Weighted Pull-Up|Chin-Up|L-Sit|Monkey Bar|Windshield|Deficit Push-Up|Barbell Bench|Close-Grip Bench|Wall Throw/},
+  back:{n:'Lower back', re:/Deadlift|Good Morning|Bent-Over|Pendlay|Back Squat|Front Squat|Zercher|Box Squat|Swing|Snatch|Back Extension|Rollout|Slam|Toes-to-Bar|Hanging Leg Raise|Russian Twist|V-Up|Sit-Up|Windmill|Renegade|Jackknife|Pike|Body Saw|Push Press|Sandbag Squat|Sled|Seal Row|Glute-Ham|Superman/},
+  shoulders:{n:'Shoulders', re:/Overhead|Shoulder Press|Arnold|Push Press|Z Press|Clean and Press|Landmine Press|Pike|Dip|Pullover|Halo|Windmill|Turkish|Snatch|Y-Raise|Lu Raise|Front Raise|Y-T-W|Archer|Commando|Weighted Pull-Up|Chin-Up|L-Sit|Monkey Bar|Windshield|Deficit Push-Up|Barbell Bench|Close-Grip Bench|Wall Throw|Upright Row/},
   wrists:{n:'Wrists', re:/Push-Up|Pike|Renegade|Mountain Climber|Body Saw|Front Squat|Skull Crusher|Clean|Snatch|Zottman|Bottoms-Up|Tate Press|Plank|Rollout|Stir the Pot|Barbell Curl|Bench Dip|Medicine Ball Push/},
   hips:{n:'Hips', re:/Cossack|Sumo|Curtsy|Side Lunge|Lateral Lunge|Side Step Lunge|Transverse|Copenhagen|Pistol|Jump|Bound|Skater|Hanging Leg Raise|Toes-to-Bar|Hip Adduction|Deep|Lateral Box|Crossover/},
   neck:{n:'Neck', re:/Crunch|Sit-Up|V-Up|Back Squat|Zercher|Shrug|Overhead Kettlebell Carry|Hollow Body|Toes-to-Bar/},
@@ -3153,7 +3194,7 @@ function ensurePlan(){
 // One version of a move per workout (owner, Dec 7, 2026): the app never picks two versions of the same exercise
 // for one workout (Leg Press and Single-Leg Leg Press, Lat Pulldown and Close-Grip Lat Pulldown). Moves the person
 // chose themselves are left alone, even when they are versions of each other.
-const FAM_STRIP=/\b(single-leg|single-arm|one-arm|one-leg|close-grip|wide-grip|neutral-grip|narrow-grip|reverse-grip|alternating|paused|tempo|half-kneeling|kneeling|staggered-stance)\b/g;
+const FAM_STRIP=/\b(45-degree|straight-bar|single-leg|single-arm|one-arm|one-leg|close-grip|wide-grip|neutral-grip|narrow-grip|reverse-grip|alternating|paused|tempo|half-kneeling|kneeling|staggered-stance)\b/g;
 const FAM_MACH=new Set(['legpress','hack','chestpress','shoulderpress','pulldown','rowm','legext','legcurl','abduct','pecdeck','calfm','backext','abm','latm','curlm','tricm','torso','assist']);
 function moveBase(ex){ return ex.n.toLowerCase().replace(FAM_STRIP,' ').replace(/\s+/g,' ').trim(); }
 function sameMove(a,b){ if(!a||!b) return false; if(a.id===b.id) return true;
@@ -3702,7 +3743,7 @@ function reduceLoad(ex,w){
 function snap(ex,lb){
   const w = kgU()? lb/2.2046 : lb, L=ladder(ex);
   if(L) return L.reduce((best,x)=>Math.abs(x-w)<Math.abs(best-w)?x:best, L[0]);
-  const i=inc(ex), pe=primeEq(ex), floor = pe==='mc' ? (kgU()?5:10) : pe==='bb' ? (/Curl|Skull/.test(ex.n) ? (kgU()?10:20) : (kgU()?20:45)) : i;
+  const i=inc(ex), pe=primeEq(ex), floor = pe==='mc' ? (kgU()?5:10) : pe==='bb' ? (/Curl|Skull|Upright Row/.test(ex.n) ? (kgU()?10:20) : (kgU()?20:45)) : i;
   return Math.max(floor, Math.round(w/i)*i);
 }
 // Conservative starting weights for someone new to lifting, as a fraction of body weight.
@@ -3716,7 +3757,9 @@ const START = {
   sl_knee:{db:.04,kb:.05,mc:.15,bb:.25}, sl_hip:{db:.06}, lateral:{db:.06,kb:.08}, ham_iso:{mc:.15,cb:.04,db:.05}, quad_iso:{mc:.15,db:.04}, adab:{mc:.3,cb:.03}, calf:{mc:.3,db:.08,bb:.4},
 };
 // Exercises whose loading differs from the rest of their group (Smith bars, pull-throughs and so on)
-const START_BY_NAME = {'smith-machine-hip-thrust':.15,'smith-machine-squat':.2,'smith-machine-bench-press':.12,'smith-machine-split-squat':.08,'cable-pull-through':.15,'cable-glute-kickback':.03,'leg-press-calf-raise':.4,'hip-adduction-machine':.25,'straight-arm-cable-pulldown':.08,'single-arm-lat-pulldown':.08,'half-kneeling-single-arm-cable-row':.08,'cable-face-pull':.06};
+const START_BY_NAME = {'smith-machine-hip-thrust':.15,'smith-machine-squat':.2,'smith-machine-bench-press':.12,'smith-machine-split-squat':.08,'cable-pull-through':.15,'cable-glute-kickback':.03,'leg-press-calf-raise':.4,'hip-adduction-machine':.25,'straight-arm-cable-pulldown':.08,'single-arm-lat-pulldown':.08,'half-kneeling-single-arm-cable-row':.08,'cable-face-pull':.06,
+  'decline-bench-press':.25,'smith-machine-incline-press':.1,'smith-machine-shoulder-press':.08,'smith-machine-calf-raise':.25,'t-bar-row-machine':.2,'high-row-machine':.2,'seated-dip-machine':.2,'glute-kickback-machine':.2,
+  'single-arm-triceps-pushdown':.04,'dumbbell-fly':.035,'dumbbell-goblet-squat':.11,'dumbbell-deadlift':.1,'ez-bar-preacher-curl':.1,'barbell-shrug':.35,'upright-row':.12};
 const SINGLE = /Goblet|Hip Thrust|Glute Bridge|Overhead Triceps|Wall Squat|Pull-Through|Russian/;
 // Experienced people start heavier; older beginners start lighter
 function levelFactor(){ const L=lvl(); let f={start:1, back:1.1, regular:1.35, up:1.6}[L]||1; if(L==='start' && (+state.settings.age||0)>=50) f*=0.85; if(easeIn() && L==='back') f*=0.9; return f; }
@@ -6270,7 +6313,7 @@ function planAccessCard(self, coached, edit){
 const LIB_EQ=[['mc','Machines'],['cb','Cables'],['db','Dumbbells'],['bb','Barbell'],['kb','Kettlebells'],['bw','Bodyweight'],['bd','Bands'],['mb','Medicine ball'],['sb','Stability ball'],['trx','TRX'],['pu','Pull-up bar'],['dp','Dip bars'],['bx','Box or step'],['bs','BOSU'],['lm','Landmine'],['rp','Battle ropes'],['pl','Weight plate']];
 const LIB_BODY={chest:['Chest',['chest']],back:['Back',['lats','upper_back','traps','lower_back']],shoulders:['Shoulders',['front_delts','side_delts','rear_delts']],biceps:['Biceps',['biceps']],triceps:['Triceps',['triceps']],forearms:['Forearms and grip',['forearms']],
   core:['Core and abs',['abs','obliques','hip_flexors']],glutes:['Glutes',['glutes','abductors']],quads:['Quads',['quads']],hamstrings:['Hamstrings',['hamstrings']],inner:['Inner thighs',['adductors']],calves:['Calves and shins',['calves','shins']]};
-const LIB_MOVE={push:['Push',['push_h','push_v','push_2']],pull:['Pull',['pull_v','pull_h','pull_2','rear','traps']],squat:['Squat',['squat']],hinge:['Hinge and glutes',['hinge','glute']],single:['Lunges and single-leg',['sl_knee','sl_hip','lateral']],
+const LIB_MOVE={push:['Push',['push_h','push_v','push_2']],pull:['Pull',['pull_v','pull_h','pull_2','rear','traps']],squat:['Squat',['squat']],hinge:['Hinge and glutes',['hinge','glute','lowback']],single:['Lunges and single-leg',['sl_knee','sl_hip','lateral']],
   arms:['Arms and shoulders (isolation)',['bi','tri','shoulder_iso','shoulder_aux']],legiso:['Leg isolation',['quad_iso','ham_iso','adab','calf']],core:['Core and rotation',['core','rot']],carry:['Carries',['carry']],jump:['Jumps',['jump']]};
 const optsHTML=(pairs,v)=>pairs.map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${esc(l)}</option>`).join('');
 function libMatch(e,f){ const m=EXM[e.id]||{p:[],s:[]};
@@ -6445,6 +6488,7 @@ function sparkChart(pts,label){
 }
 
 const EQ_ICON = {"rigstep": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 6v36M10 12h3M10 18h3M10 24h3M10 30h3\"/><path d=\"M10 27l6 2h24v4H16l-6-2\"/><path d=\"M16 33l-4 6\"/></svg>", "db": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"6\" y=\"16\" width=\"6\" height=\"16\" rx=\"2\"/><rect x=\"12\" y=\"19\" width=\"4\" height=\"10\" rx=\"1\"/><rect x=\"36\" y=\"16\" width=\"6\" height=\"16\" rx=\"2\"/><rect x=\"32\" y=\"19\" width=\"4\" height=\"10\" rx=\"1\"/><path d=\"M16 24h16\"/></svg>", "bb": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M2 24h44\"/><rect x=\"8\" y=\"13\" width=\"5\" height=\"22\" rx=\"1.5\"/><rect x=\"13\" y=\"16\" width=\"3\" height=\"16\" rx=\"1\"/><rect x=\"35\" y=\"13\" width=\"5\" height=\"22\" rx=\"1.5\"/><rect x=\"32\" y=\"16\" width=\"3\" height=\"16\" rx=\"1\"/></svg>", "kb": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 22c-2-11 18-11 16 0\"/><circle cx=\"24\" cy=\"30\" r=\"11\"/><path d=\"M19 41h10\"/></svg>", "pl": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"24\" cy=\"24\" r=\"17\"/><circle cx=\"24\" cy=\"24\" r=\"4\"/><path d=\"M24 11v3M24 34v3\"/></svg>", "cb": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 44V5h10v39\"/><rect x=\"12\" y=\"20\" width=\"6\" height=\"14\" rx=\"1\"/><circle cx=\"20\" cy=\"7\" r=\"2.5\"/><path d=\"M22 8l14 22\"/><path d=\"M32 30h8\"/><path d=\"M6 44h20\"/></svg>", "mc": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 44V8h6v36\"/><rect x=\"9.5\" y=\"20\" width=\"3\" height=\"12\"/><path d=\"M20 30h14l2 8H20z\"/><path d=\"M22 30l-2-16h8l2 16\"/><path d=\"M34 22h8\"/><path d=\"M6 44h36\"/></svg>", "bn": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"6\" y=\"20\" width=\"36\" height=\"6\" rx=\"2\"/><path d=\"M12 26v12M36 26v12M8 38h8M32 38h8\"/></svg>", "pu": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 44V8M40 44V8\"/><path d=\"M6 10h36\"/><path d=\"M18 10v6M30 10v6\"/><path d=\"M4 44h8M36 44h8\"/></svg>", "dp": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 44V24M22 44V24M26 44V24M38 44V24\"/><path d=\"M8 24h16M24 24h16\"/><path d=\"M6 44h36\"/></svg>", "sb": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"24\" cy=\"25\" r=\"17\"/><path d=\"M9 20c10 4 20 4 30 0\"/><path d=\"M11 33c8-3 18-3 26 0\"/></svg>", "trx": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M18 4h12\"/><path d=\"M24 4v6\"/><path d=\"M24 10l-9 24M24 10l9 24\"/><rect x=\"11\" y=\"34\" width=\"8\" height=\"4\" rx=\"2\"/><rect x=\"29\" y=\"34\" width=\"8\" height=\"4\" rx=\"2\"/></svg>", "bd": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 24c0-8 8-12 16-12s16 4 16 12-8 12-16 12S8 32 8 24z\"/><path d=\"M13 24c0-5 5-7 11-7s11 2 11 7-5 7-11 7-11-2-11-7z\"/></svg>", "mb": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"24\" cy=\"24\" r=\"17\"/><path d=\"M7 24h34\"/><path d=\"M24 7c-6 5-6 29 0 34M24 7c6 5 6 29 0 34\"/></svg>", "bs": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 34h36\"/><path d=\"M8 34c0-12 7-18 16-18s16 6 16 18\"/><path d=\"M14 30c2-6 5-9 10-9\"/></svg>", "bx": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 18l12-8h20l-12 8z\"/><path d=\"M8 18v22h20V18M28 40l12-8V10\"/></svg>", "rp": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 18c5-6 9 6 14 0s9 6 14 0 9 6 12 2\"/><path d=\"M4 30c5-6 9 6 14 0s9 6 14 0 9 6 12 2\"/><circle cx=\"4\" cy=\"24\" r=\"2\"/></svg>", "lm": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"36\" width=\"10\" height=\"6\" rx=\"1\"/><path d=\"M10 37l30-26\"/><rect x=\"33\" y=\"8\" width=\"6\" height=\"12\" rx=\"1.5\" transform=\"rotate(49 36 14)\"/></svg>", "rack": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 44V4M38 44V4\"/><path d=\"M10 14h4M38 14h-4M10 30h4M38 30h-4\"/><path d=\"M4 44h40\"/><path d=\"M6 14h36\"/><rect x=\"2\" y=\"10\" width=\"4\" height=\"8\" rx=\"1\"/><rect x=\"42\" y=\"10\" width=\"4\" height=\"8\" rx=\"1\"/></svg>", "ez": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 24h8l4-4 4 8 4-8 4 8 4-4h12\"/><rect x=\"5\" y=\"17\" width=\"4\" height=\"14\" rx=\"1.5\"/><rect x=\"39\" y=\"17\" width=\"4\" height=\"14\" rx=\"1.5\"/></svg>", "trap": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 14l10-6 10 6v20l-10 6-10-6z\"/><path d=\"M19 20v8M29 20v8\"/><path d=\"M2 24h12M34 24h12\"/></svg>", "adjb": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 30h20\"/><path d=\"M26 30l12-14\"/><rect x=\"5\" y=\"27\" width=\"22\" height=\"5\" rx=\"2\"/><path d=\"M10 32v8M24 32v8M6 40h22\"/></svg>", "smith": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 44V4M40 44V4\"/><path d=\"M4 44h40\"/><path d=\"M4 18h40\"/><rect x=\"8\" y=\"14\" width=\"4\" height=\"8\" rx=\"1\"/><rect x=\"36\" y=\"14\" width=\"4\" height=\"8\" rx=\"1\"/></svg>", "legpress": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 40l10-4h8\"/><path d=\"M8 40V28l8-2\"/><path d=\"M24 36l12-20\"/><rect x=\"31\" y=\"9\" width=\"12\" height=\"7\" rx=\"1.5\" transform=\"rotate(-58 37 12.5)\"/><path d=\"M4 44h40\"/></svg>", "hack": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 44l14-38M24 44l14-38\"/><rect x=\"17\" y=\"18\" width=\"12\" height=\"5\" rx=\"1.5\" transform=\"rotate(-70 23 20.5)\"/><path d=\"M4 44h40\"/></svg>", "chestpress": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 44V12h6v32\"/><path d=\"M22 18h14M22 26h14\"/><path d=\"M36 14v16\"/><path d=\"M10 44h20\"/></svg>", "shoulderpress": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 44V14h6v30\"/><path d=\"M14 10h22v6\"/><path d=\"M36 16h-6\"/><path d=\"M10 44h20\"/></svg>", "pulldown": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 6h32\"/><path d=\"M24 6v12\"/><path d=\"M14 30h20v4H14z\"/><path d=\"M18 34v10M30 34v10\"/><path d=\"M12 44h24\"/><path d=\"M8 6l-2 4M40 6l2 4\"/></svg>", "rowm": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 34h18v4H6z\"/><path d=\"M10 38v6M20 38v6\"/><path d=\"M24 30h12\"/><path d=\"M38 14v30\"/><path d=\"M38 24h-4\"/><path d=\"M4 44h40\"/></svg>", "legext": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 14v18h14\"/><path d=\"M24 32l12 6\"/><circle cx=\"38\" cy=\"39\" r=\"3\"/><path d=\"M12 32v12M22 32v12M6 44h24\"/></svg>", "legcurl": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 26h26\"/><rect x=\"6\" y=\"23\" width=\"26\" height=\"5\" rx=\"2\"/><path d=\"M32 26l8-10\"/><circle cx=\"40\" cy=\"14\" r=\"3\"/><path d=\"M10 28v14M28 28v14\"/></svg>", "abduct": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 12v18h20\"/><path d=\"M14 30l-4 12M34 30l4 12\"/><rect x=\"6\" y=\"36\" width=\"8\" height=\"6\" rx=\"2\"/><rect x=\"34\" y=\"36\" width=\"8\" height=\"6\" rx=\"2\"/></svg>", "pecdeck": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M24 8v34\"/><path d=\"M24 14C14 14 8 20 8 30M24 14c10 0 16 6 16 16\"/><rect x=\"5\" y=\"30\" width=\"6\" height=\"8\" rx=\"2\"/><rect x=\"37\" y=\"30\" width=\"6\" height=\"8\" rx=\"2\"/></svg>", "calfm": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 4v40M36 4v40\"/><path d=\"M10 14h28\"/><path d=\"M16 38h16l-2 4H18z\"/><path d=\"M8 44h32\"/></svg>", "assist": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 44V4M38 44V4\"/><path d=\"M10 8h28\"/><path d=\"M14 30h20v4H14z\"/><path d=\"M24 34v10\"/><path d=\"M6 44h36\"/></svg>", "hipthrustm": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 30h20l14-12\"/><rect x=\"6\" y=\"27\" width=\"20\" height=\"5\" rx=\"2\"/><path d=\"M20 18h14\"/><path d=\"M10 32v10M24 32v10M4 42h26\"/></svg>", "backext": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 40l18-20\"/><rect x=\"22\" y=\"14\" width=\"14\" height=\"6\" rx=\"2\" transform=\"rotate(-48 29 17)\"/><path d=\"M10 40h28\"/><path d=\"M14 40l-4-8\"/></svg>", "abm": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 44V18c0-6 4-10 10-10\"/><path d=\"M24 8h10v6\"/><path d=\"M14 30h18\"/><path d=\"M8 44h28\"/></svg>", "tread": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 38l30-6\"/><path d=\"M6 38h34\"/><path d=\"M34 32l4-20h6\"/><circle cx=\"10\" cy=\"42\" r=\"2\"/><circle cx=\"36\" cy=\"42\" r=\"2\"/></svg>", "bike": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"34\" r=\"8\"/><circle cx=\"36\" cy=\"34\" r=\"8\"/><path d=\"M12 34l8-14h12l4 14M20 20l-4-6h-4M32 20l4-8\"/></svg>", "ellip": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 40h32\"/><path d=\"M14 40l6-18 10 18\"/><path d=\"M20 22l10-12\"/><path d=\"M28 10h6\"/><ellipse cx=\"24\" cy=\"34\" rx=\"10\" ry=\"3\"/></svg>", "rower": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 38h40\"/><circle cx=\"38\" cy=\"30\" r=\"6\"/><rect x=\"14\" y=\"32\" width=\"8\" height=\"4\" rx=\"1\"/><path d=\"M32 26l-12 4\"/><path d=\"M8 38v4M40 36v6\"/></svg>", "stair": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 42h8v-8h8v-8h8v-8h8v-8\"/><path d=\"M38 10v32H6\"/></svg>", "airbike": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"32\" r=\"9\"/><path d=\"M5 26l14 12M5 38l14-12\"/><circle cx=\"38\" cy=\"38\" r=\"4\"/><path d=\"M12 32l14-4 10 10M26 28l2-14M22 14h8\"/></svg>", "minib": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><ellipse cx=\"24\" cy=\"24\" rx=\"16\" ry=\"9\"/><ellipse cx=\"24\" cy=\"24\" rx=\"11\" ry=\"5\"/></svg>", "slam": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"24\" cy=\"26\" r=\"16\"/><path d=\"M12 16c6 6 18 6 24 0M12 36c6-6 18-6 24 0\"/></svg>", "abwheel": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"24\" cy=\"24\" r=\"10\"/><circle cx=\"24\" cy=\"24\" r=\"3\"/><path d=\"M4 24h10M34 24h10\"/></svg>", "rope": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 8v8M40 8v8\"/><path d=\"M8 16c0 30 32 30 32 0\"/></svg>", "sled": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 36h26l6-6\"/><path d=\"M10 36V24h18v12\"/><path d=\"M14 24v-6h10v6\"/><path d=\"M38 30l6-10\"/></svg>", "step": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 30h40\"/><path d=\"M8 30v8h32v-8\"/><path d=\"M12 38v4M36 38v4\"/></svg>", "foam": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"6\" y=\"16\" width=\"36\" height=\"16\" rx=\"8\"/><path d=\"M14 16v16M22 16v16M30 16v16\"/></svg>", "mat": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 34h30\"/><path d=\"M6 34V20h30v14\"/><circle cx=\"38\" cy=\"27\" r=\"7\"/><circle cx=\"38\" cy=\"27\" r=\"3\"/></svg>", "mball": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"18\" cy=\"30\" r=\"8\"/><circle cx=\"34\" cy=\"18\" r=\"6\"/><path d=\"M14 27l3 3M31 16l2 2\"/></svg>", "strap": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 10c10 0 10 28 20 28s10-28 16-28\"/><rect x=\"4\" y=\"8\" width=\"6\" height=\"6\" rx=\"1.5\"/><rect x=\"38\" y=\"8\" width=\"6\" height=\"6\" rx=\"1.5\"/></svg>", "ankle": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 10v20c0 6 4 8 10 8h10\"/><rect x=\"10\" y=\"22\" width=\"12\" height=\"8\" rx=\"3\"/><path d=\"M34 34v8H20\"/></svg>", "sandbag": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 20c0-4 4-6 16-6s16 2 16 6v14c0 4-4 6-16 6S8 38 8 34z\"/><path d=\"M18 14v-4h12v4\"/></svg>", "latm": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 44V14h6v30\"/><path d=\"M14 10h22v6\"/><path d=\"M36 16h-6\"/><path d=\"M10 44h20\"/></svg>", "curlm": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 44V18c0-6 4-10 10-10\"/><path d=\"M24 8h10v6\"/><path d=\"M14 30h18\"/><path d=\"M8 44h28\"/></svg>", "tricm": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M16 44V12h6v32\"/><path d=\"M22 18h14M22 26h14\"/><path d=\"M36 14v16\"/><path d=\"M10 44h20\"/></svg>", "torso": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M24 8v34\"/><path d=\"M24 14C14 14 8 20 8 30M24 14c10 0 16 6 16 16\"/><rect x=\"5\" y=\"30\" width=\"6\" height=\"8\" rx=\"2\"/><rect x=\"37\" y=\"30\" width=\"6\" height=\"8\" rx=\"2\"/></svg>", "ghd": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 40l18-20\"/><rect x=\"22\" y=\"14\" width=\"14\" height=\"6\" rx=\"2\" transform=\"rotate(-48 29 17)\"/><path d=\"M10 40h28\"/><path d=\"M14 40l-4-8\"/></svg>", "mcgen": "<svg viewBox=\"0 0 48 48\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M8 44V8h6v36\"/><rect x=\"9.5\" y=\"20\" width=\"3\" height=\"12\"/><path d=\"M20 30h14l2 8H20z\"/><path d=\"M22 30l-2-16h8l2 16\"/><path d=\"M34 22h8\"/><path d=\"M6 44h36\"/></svg>"};
+for(const [k,like] of Object.entries({tbar:'rowm',highrow:'pulldown',declpress:'chestpress',dipm:'tricm',kickm:'hipthrustm',capchair:'dp',preach:'curlm',declb:'bn'})) EQ_ICON[k]=EQ_ICON[like];
 
 /* ---------------- Setup wizard ---------------- */
 const SETUP_ORDER = ['about','goal','places','equip','routine','last','years','comfort','style','pain','cardio','schedule','result','week1'];
@@ -8613,7 +8657,7 @@ const MV_ORDER=['pull','chin','push','dip','legraise','slsquat'];
 // New exercises that only belong in a body-weight progression (the plan never picks them on its own).
 // Library moves added Dec 9 2026 so no-equipment plans can train every major muscle (legs, calves, abs). Their demonstrations come later
 // (wall sit shows the warm-up's wall sit until then); the written steps work without one.
-const NO_DEMO_YET=new Set(['crunch','reverse-crunch','sit-up','bicycle-crunch','alternating-heel-touch','bodyweight-russian-twist','side-plank-hip-dip','flutter-kicks','v-up','bodyweight-reverse-lunge','wall-sit','bodyweight-calf-raise','single-leg-calf-raise-on-a-step','single-leg-glute-bridge','sliding-leg-curl']);
+const NO_DEMO_YET=new Set(['45-degree-leg-press','t-bar-row-machine','high-row-machine','decline-chest-press-machine','smith-machine-incline-press','decline-bench-press','seated-dip-machine','glute-kickback-machine','captain-s-chair-knee-raise','smith-machine-shoulder-press','smith-machine-calf-raise','cable-fly','straight-bar-triceps-pushdown','single-arm-triceps-pushdown','rope-hammer-curl','reverse-grip-lat-pulldown','dumbbell-curl','ez-bar-preacher-curl','dumbbell-fly','dumbbell-goblet-squat','dumbbell-split-squat','dumbbell-reverse-lunge','dumbbell-deadlift','barbell-shrug','upright-row','glute-bridge','mountain-climber','superman','crunch','reverse-crunch','sit-up','bicycle-crunch','alternating-heel-touch','bodyweight-russian-twist','side-plank-hip-dip','flutter-kicks','v-up','bodyweight-reverse-lunge','wall-sit','bodyweight-calf-raise','single-leg-calf-raise-on-a-step','single-leg-glute-bridge','sliding-leg-curl']);
 const BW_ONLY=new Set(['dead-hang','scap-pull-ups','flexed-arm-hang','negative-pull-up','band-assisted-pull-up','pull-up','negative-chin-up','band-assisted-chin-up','wall-push-up','counter-push-up','bench-push-up','knee-push-up','negative-push-up','push-up','dip-support-hold','negative-dip','dip','lying-leg-raise','bodyweight-split-squat','bodyweight-step-up','single-leg-box-squat','assisted-single-leg-squat','single-leg-squat']);
 // Added without a demonstration; the owner adds 2D demonstrations later.
 const BW_NODEMO=new Set([...BW_ONLY].filter(id=>!['dead-hang','scap-pull-ups'].includes(id)));
@@ -11838,38 +11882,39 @@ function focusTightSheet(){
 const SIMILAR_GROUPS=[
   ['Flat press',['barbell-bench-press', 'dumbbell-bench-press', 'smith-machine-bench-press', 'machine-chest-press', 'dumbbell-floor-press', 'kettlebell-floor-press', 'single-arm-dumbbell-bench-press', 'standing-cable-chest-press', 'single-arm-cable-chest-press', 'half-kneeling-single-arm-cable-press', 'anchored-band-chest-press', 'trx-chest-press', 'dumbbell-squeeze-press']],
   ['Push-up',['weighted-push-up', 'banded-push-up', 'deficit-push-up', 'push-up-on-stability-ball', 'medicine-ball-push-up', 'bosu-push-up', 'feet-on-ball-push-up']],
-  ['Incline press',['incline-dumbbell-press', 'incline-barbell-bench-press', 'incline-machine-press', 'feet-on-box-decline-push-up']],
-  ['Dip',['weighted-dip', 'assisted-dip-machine']],
-  ['Fly (flat)',['pec-deck', 'dumbbell-fly-on-stability-ball', 'trx-fly']],
-  ['Overhead press',['standing-barbell-overhead-press', 'push-press', 'z-press', 'seated-dumbbell-shoulder-press', 'standing-dumbbell-shoulder-press', 'machine-shoulder-press', 'single-arm-kettlebell-overhead-press', 'bottoms-up-kettlebell-press', 'arnold-press', 'pike-push-up', 'band-overhead-press', 'kettlebell-clean-and-press']],
+  ['Incline press',['incline-dumbbell-press', 'incline-barbell-bench-press', 'incline-machine-press', 'feet-on-box-decline-push-up', 'smith-machine-incline-press']],
+  ['Decline press',['decline-bench-press', 'decline-chest-press-machine']],
+  ['Dip',['weighted-dip', 'assisted-dip-machine', 'seated-dip-machine']],
+  ['Fly (flat)',['pec-deck', 'dumbbell-fly-on-stability-ball', 'trx-fly', 'cable-fly', 'dumbbell-fly']],
+  ['Overhead press',['standing-barbell-overhead-press', 'push-press', 'z-press', 'seated-dumbbell-shoulder-press', 'standing-dumbbell-shoulder-press', 'machine-shoulder-press', 'single-arm-kettlebell-overhead-press', 'bottoms-up-kettlebell-press', 'arnold-press', 'pike-push-up', 'band-overhead-press', 'kettlebell-clean-and-press', 'smith-machine-shoulder-press']],
   ['Lateral raise',['dumbbell-lateral-raise', 'cable-lateral-raise', 'machine-lateral-raise', 'leaning-single-arm-lateral-raise', 'band-lateral-raise', 'lu-raise']],
   ['Front raise',['dumbbell-front-raise', 'plate-front-raise']],
   ['Y-raise',['cable-y-raise', 'y-raise-on-stability-ball']],
   ['Rear delt fly',['reverse-pec-deck', 'bent-over-dumbbell-reverse-fly', 'cable-reverse-fly', 'band-pull-apart']],
   ['Face pull',['cable-face-pull', 'trx-face-pull', 'band-face-pull']],
   ['Y-T-W',['trx-y-t-w', 'ball-prone-y-t-w']],
-  ['Vertical pull',['weighted-pull-up', 'chin-up', 'neutral-grip-pull-up', 'l-sit-pull-up', 'lat-pulldown', 'close-grip-lat-pulldown', 'single-arm-lat-pulldown', 'machine-pulldown', 'band-assisted-archer-pull-up', 'archer-pull-up', 'kneeling-band-lat-pulldown', 'assisted-pull-up-machine', 'commando-pull-up', 'monkey-bar-traverse']],
-  ['Two-arm row',['barbell-bent-over-row', 'pendlay-row', 'seal-row', 'chest-supported-dumbbell-row', 'landmine-t-bar-row', 'seated-cable-row', 'machine-row', 'inverted-row', 'trx-row', 'band-seated-row']],
+  ['Vertical pull',['weighted-pull-up', 'chin-up', 'neutral-grip-pull-up', 'l-sit-pull-up', 'lat-pulldown', 'close-grip-lat-pulldown', 'single-arm-lat-pulldown', 'machine-pulldown', 'band-assisted-archer-pull-up', 'archer-pull-up', 'kneeling-band-lat-pulldown', 'assisted-pull-up-machine', 'commando-pull-up', 'monkey-bar-traverse', 'reverse-grip-lat-pulldown']],
+  ['Two-arm row',['barbell-bent-over-row', 'pendlay-row', 'seal-row', 'chest-supported-dumbbell-row', 'landmine-t-bar-row', 'seated-cable-row', 'machine-row', 'inverted-row', 'trx-row', 'band-seated-row', 't-bar-row-machine', 'high-row-machine']],
   ['One-arm row',['single-arm-dumbbell-row', 'meadows-row', 'kettlebell-single-arm-row', 'trx-single-arm-row', 'half-kneeling-single-arm-cable-row', 'ball-supported-dumbbell-row', 'tube-single-arm-row', 'kettlebell-gorilla-row']],
   ['Straight-arm pull',['straight-arm-cable-pulldown', 'dumbbell-pullover']],
-  ['Two-leg squat',['barbell-back-squat', 'front-squat', 'zercher-squat', 'hack-squat', 'leg-press', 'smith-machine-squat', 'goblet-squat', 'double-kettlebell-front-squat', 'heel-elevated-dumbbell-squat', 'stability-ball-wall-squat', 'bosu-squat', 'sandbag-squat']],
-  ['Lunge / split squat',['bulgarian-split-squat', 'forward-lean-bulgarian-split-squat', 'forward-lean-reverse-lunge', 'box-bulgarian-split-squat', 'barbell-reverse-lunge', 'dumbbell-walking-lunge', 'front-foot-elevated-split-squat', 'kettlebell-goblet-reverse-lunge', 'smith-machine-split-squat', 'bosu-reverse-lunge']],
+  ['Two-leg squat',['barbell-back-squat', 'front-squat', 'zercher-squat', 'hack-squat', 'leg-press', 'smith-machine-squat', 'goblet-squat', 'double-kettlebell-front-squat', 'heel-elevated-dumbbell-squat', 'stability-ball-wall-squat', 'bosu-squat', 'sandbag-squat', '45-degree-leg-press', 'dumbbell-goblet-squat']],
+  ['Lunge / split squat',['bulgarian-split-squat', 'forward-lean-bulgarian-split-squat', 'forward-lean-reverse-lunge', 'box-bulgarian-split-squat', 'barbell-reverse-lunge', 'dumbbell-walking-lunge', 'front-foot-elevated-split-squat', 'kettlebell-goblet-reverse-lunge', 'smith-machine-split-squat', 'bosu-reverse-lunge', 'dumbbell-split-squat', 'dumbbell-reverse-lunge']],
   ['Step-up',['step-up', 'box-step-up', 'box-step-up-with-knee-drive', 'high-step-up']],
   ['Single-leg squat',['single-leg-leg-press', 'trx-single-leg-squat', 'pistol-squat-to-bench', 'skater-squat']],
   ['Knee extension',['leg-extension', 'single-leg-extension', 'sissy-squat', 'reverse-nordic']],
   ['Knee control',['peterson-step-up', 'eccentric-box-step-down']],
-  ['Hip hinge',['conventional-deadlift', 'sumo-deadlift', 'trap-bar-deadlift', 'romanian-deadlift', 'dumbbell-romanian-deadlift', 'double-kettlebell-deadlift', 'good-morning', 'band-good-morning']],
+  ['Hip hinge',['conventional-deadlift', 'sumo-deadlift', 'trap-bar-deadlift', 'romanian-deadlift', 'dumbbell-romanian-deadlift', 'double-kettlebell-deadlift', 'good-morning', 'band-good-morning', 'dumbbell-deadlift']],
   ['Glute-focused hinge',['cable-pull-through', 'band-pull-through', 'back-extension', 'weighted-back-extension']],
   ['Single-leg hinge',['single-leg-romanian-deadlift', 'kettlebell-single-leg-deadlift', 'landmine-single-leg-romanian-deadlift', 'cable-single-leg-romanian-deadlift', 'b-stance-romanian-deadlift', 'bosu-single-leg-romanian-deadlift']],
-  ['Hip thrust / bridge',['barbell-hip-thrust', 'b-stance-hip-thrust', 'dumbbell-hip-thrust', 'glute-drive-machine', 'smith-machine-hip-thrust', 'single-leg-hip-thrust', 'banded-glute-bridge', 'dumbbell-glute-bridge', 'stability-ball-single-leg-bridge']],
-  ['Glute kickback',['cable-glute-kickback', 'ankle-weight-glute-kickback']],
+  ['Hip thrust / bridge',['barbell-hip-thrust', 'b-stance-hip-thrust', 'dumbbell-hip-thrust', 'glute-drive-machine', 'smith-machine-hip-thrust', 'single-leg-hip-thrust', 'banded-glute-bridge', 'dumbbell-glute-bridge', 'stability-ball-single-leg-bridge', 'glute-bridge']],
+  ['Glute kickback',['cable-glute-kickback', 'ankle-weight-glute-kickback', 'glute-kickback-machine']],
   ['Leg curl',['lying-leg-curl', 'seated-leg-curl', 'standing-cable-leg-curl', 'dumbbell-leg-curl', 'prone-band-hamstring-curl', 'stability-ball-hamstring-curl', 'single-leg-ball-hamstring-curl', 'trx-hamstring-curl', 'nordic-curl', 'glute-ham-raise']],
   ['Side lunge',['lateral-lunge', 'side-step-lunge-to-balance', 'cossack-squat', 'landmine-lateral-lunge', 'trx-lateral-lunge']],
   ['Side step-up',['lateral-step-up', 'lateral-box-step-up', 'bosu-lateral-step-over']],
   ['Crossing lunge / step',['curtsy-lunge', 'transverse-lunge', 'crossover-box-step-up']],
   ['Adduction',['hip-adduction-machine', 'cable-hip-adduction', 'stability-ball-squeeze-bridge']],
   ['Abduction',['hip-abduction-machine', 'cable-hip-abduction', 'side-lying-hip-abduction', 'ankle-weight-side-lying-leg-raise', 'mini-band-lateral-walk', 'mini-band-monster-walk', 'banded-clamshell']],
-  ['Straight-knee calf raise',['standing-calf-raise-machine', 'leg-press-calf-raise', 'single-leg-dumbbell-calf-raise', 'barbell-calf-raise']]];
+  ['Straight-knee calf raise',['standing-calf-raise-machine', 'leg-press-calf-raise', 'single-leg-dumbbell-calf-raise', 'barbell-calf-raise', 'smith-machine-calf-raise']]];
 const SIMILAR_OF=(()=>{ const m={}; SIMILAR_GROUPS.forEach(([n,ids])=>ids.forEach(id=>m[id]=n)); return m; })();
 function similarPairs(key){ const out=[], seen={}; for(const s of sessionSlots(key)){ const g=SIMILAR_OF[s.id]; if(!g) continue; if(seen[g]) out.push({key,g,a:seen[g],b:s}); else seen[g]=s; } return out; }
 // Dismissed warnings: the coach's choices last for this visit; a person's own choices are saved.
@@ -11936,15 +11981,15 @@ const CNT=(m,h=[])=>({m,h});
 const CNT_PAT={squat:CNT(['quads'],['glutes','adductors']),hinge:CNT(['glutes','hamstrings'],['lower_back']),lunge:CNT(['quads'],['glutes','adductors']),
   step:CNT(['quads'],['glutes']),slhinge:CNT(['glutes','hamstrings'],['abductors']),side:CNT(['quads'],['glutes','adductors'])};
 const COUNT_FIX=Object.assign(
-  Object.fromEntries([['squat',['front-squat','zercher-squat','hack-squat','leg-press','smith-machine-squat','goblet-squat','double-kettlebell-front-squat','heel-elevated-dumbbell-squat','stability-ball-wall-squat','bosu-squat','sandbag-squat']],
+  Object.fromEntries([['squat',['front-squat','zercher-squat','hack-squat','leg-press','smith-machine-squat','goblet-squat','double-kettlebell-front-squat','heel-elevated-dumbbell-squat','stability-ball-wall-squat','bosu-squat','sandbag-squat','45-degree-leg-press','dumbbell-goblet-squat']],
     ['hinge',['romanian-deadlift','dumbbell-romanian-deadlift','good-morning','weighted-back-extension','back-extension','band-good-morning']],
-    ['lunge',['dumbbell-walking-lunge','front-foot-elevated-split-squat','smith-machine-split-squat','single-leg-leg-press','trx-single-leg-squat','pistol-squat-to-bench','skater-squat','medicine-ball-lunge-with-rotation','bosu-reverse-lunge','barbell-reverse-lunge','kettlebell-goblet-reverse-lunge']],
+    ['lunge',['dumbbell-walking-lunge','front-foot-elevated-split-squat','smith-machine-split-squat','single-leg-leg-press','trx-single-leg-squat','pistol-squat-to-bench','skater-squat','medicine-ball-lunge-with-rotation','bosu-reverse-lunge','barbell-reverse-lunge','kettlebell-goblet-reverse-lunge','dumbbell-split-squat','dumbbell-reverse-lunge']],
     ['step',['step-up','box-step-up','box-step-up-with-knee-drive']],
     ['slhinge',['single-leg-romanian-deadlift','kettlebell-single-leg-deadlift','landmine-single-leg-romanian-deadlift','cable-single-leg-romanian-deadlift','bosu-single-leg-romanian-deadlift']],
     ['side',['lateral-lunge','landmine-lateral-lunge','trx-lateral-lunge','side-step-lunge-to-balance','transverse-lunge']]].flatMap(([p,ids])=>ids.map(id=>[id,CNT_PAT[p]]))),
   {'barbell-back-squat':CNT(['quads','glutes'],['adductors']),'box-squat':CNT(['quads','glutes'],['adductors']),
    'conventional-deadlift':CNT(['glutes','hamstrings'],['quads','adductors','lower_back']),'sumo-deadlift':CNT(['glutes','adductors'],['quads','hamstrings','lower_back']),
-   'double-kettlebell-deadlift':CNT(['glutes','hamstrings'],['quads','lower_back']),'trap-bar-deadlift':CNT(['quads','glutes'],['hamstrings','lower_back']),
+   'double-kettlebell-deadlift':CNT(['glutes','hamstrings'],['quads','lower_back']),'dumbbell-deadlift':CNT(['glutes','hamstrings'],['quads','lower_back']),'trap-bar-deadlift':CNT(['quads','glutes'],['hamstrings','lower_back']),
    'kettlebell-swing':CNT([],['glutes','hamstrings']),'kettlebell-snatch':CNT([],['glutes','hamstrings']),
    'cable-pull-through':CNT(['glutes'],['hamstrings']),'band-pull-through':CNT(['glutes'],['hamstrings']),
    // Bulgarian split squats are taught upright (glutes ½); the forward-lean versions are the glute-main ones (owner decision Nov 20, 2026).
@@ -11960,7 +12005,7 @@ const COUNT_HALF=new Set(['push-press','kettlebell-clean-and-press','landmine-ro
 const countPower=e=>e.mode==='P'||e.slots.includes('jump')||/^battle-rope/.test(e.id);
 // Core holds and anti-movement work: shown as stability work, not counted as abs/oblique sets.
 const CORE_STAB=new Set(['plank','side-plank','bosu-side-plank','hollow-body-hold','copenhagen-plank','dead-bug','pallof-press','half-kneeling-pallof-press','band-pallof-press','trx-anti-rotation-press',
-  'kettlebell-halo','plate-halo','kettlebell-around-the-world','stir-the-pot','trx-body-saw','bosu-mountain-climber','turkish-get-up','renegade-row']);
+  'kettlebell-halo','plate-halo','kettlebell-around-the-world','stir-the-pot','trx-body-saw','bosu-mountain-climber','mountain-climber','turkish-get-up','renegade-row']);
 const CORE_K=['abs','obliques'];
 function countOf(id){
   const e=EX[id], x=EXM[id]; if(!e||!x) return {m:[],h:[],stab:false};
