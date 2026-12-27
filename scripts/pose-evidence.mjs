@@ -20,7 +20,7 @@ const strength=json('exercise-technique/catalog.json').exercises;
 const cardio=json('exercise-technique/cardio.json').types;
 const sources=json('exercise-technique/sources.json').sources,visual=json('exercise-visuals/entries.json').entries;
 const media=json('exercise-visuals/media.json').media;
-const candidates=['EXERCISE-SOURCES.md','LIBRARY-ADDITIONS-2026-12-09.md','pose-authoring/evidence-2026-12-26.md'];
+const candidates=['EXERCISE-SOURCES.md','LIBRARY-ADDITIONS-2026-12-09.md','LIBRARY-ADDITIONS-2026-12-27.md','pose-authoring/evidence-2026-12-26.md'];
 const entries=candidates.flatMap(file=>{
  const lines=read(file).split('\n'),refs=new Map();
  for(const line of lines){

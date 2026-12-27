@@ -18,6 +18,7 @@ The initial associations below come from the [November 11 audit](EXERCISE-AUDIT-
 
 | Review date | Publisher(s) | Scope and evidence |
 | --- | --- | --- |
+| 2026-12-27 (library additions) | ACE, NASM, PureGym, Healthline, Physitrack, Life Fitness and others | [28 common machines and moves](LIBRARY-ADDITIONS-2026-12-27.md). Excerpt-level checks. |
 | 2026-12-26 | NASM, ACE, NHS trusts and other publishers listed by movement | [Additional 2D artwork evidence for 49 movements](pose-authoring/evidence-2026-12-26.md). Written guidance, variation differences, unresolved setups and limits on visual verification. No app cue changes. |
 | 2026-12-26 | NASM, PureGym, Concept2, StrengthLog, Muscle & Strength | [Six 2D demonstration briefs](pose-authoring/pilot.md) including [indoor rowing](pose-authoring/pilot.md#rowing-machine). Written technique review, with exact variation checks still required for generated artwork. No app cue changes. |
 | 2026-11-13 (detailed animation form) | Existing detailed technique notes and movement references; PureGym curl/Zottman text rechecked | [Grips, anatomical bend planes and note-to-motion corrections](exercise-animation-audit/form-detail.md), with [specific assertion/source hashes](exercise-animation-audit/form-detail.json). Includes earlier hand repairs, continuous motion checks and source conflicts. Shared mechanical fixes do not individually clear every exercise or manufacturer setup. |
@@ -381,6 +382,34 @@ The coverage and date columns below preserve the underlying November 11 audit. L
 | Side Plank Hip Dip | `side-plank-hip-dip` | Same movement | 2026-12-09 | [December 9 additions](LIBRARY-ADDITIONS-2026-12-09.md#ab-additions-second-request-same-day) |
 | Flutter Kicks | `flutter-kicks` | Same movement | 2026-12-09 | [December 9 additions](LIBRARY-ADDITIONS-2026-12-09.md#ab-additions-second-request-same-day) |
 | V-Up | `v-up` | Related only | 2026-12-09 | [December 9 additions](LIBRARY-ADDITIONS-2026-12-09.md#ab-additions-second-request-same-day) |
+| 45-Degree Leg Press | `45-degree-leg-press` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| T-Bar Row Machine | `t-bar-row-machine` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| High Row Machine | `high-row-machine` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Decline Chest Press Machine | `decline-chest-press-machine` | Related only | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Smith Machine Incline Press | `smith-machine-incline-press` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Decline Bench Press | `decline-bench-press` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Seated Dip Machine | `seated-dip-machine` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Glute Kickback Machine | `glute-kickback-machine` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Captain's Chair Knee Raise | `captain-s-chair-knee-raise` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Smith Machine Shoulder Press | `smith-machine-shoulder-press` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Smith Machine Calf Raise | `smith-machine-calf-raise` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Cable Fly | `cable-fly` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Straight-Bar Triceps Pushdown | `straight-bar-triceps-pushdown` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Single-Arm Triceps Pushdown | `single-arm-triceps-pushdown` | Related only | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Rope Hammer Curl | `rope-hammer-curl` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Reverse-Grip Lat Pulldown | `reverse-grip-lat-pulldown` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Dumbbell Curl | `dumbbell-curl` | Related only | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| EZ-Bar Preacher Curl | `ez-bar-preacher-curl` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Dumbbell Fly | `dumbbell-fly` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Dumbbell Goblet Squat | `dumbbell-goblet-squat` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Dumbbell Split Squat | `dumbbell-split-squat` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Dumbbell Reverse Lunge | `dumbbell-reverse-lunge` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Dumbbell Deadlift | `dumbbell-deadlift` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Barbell Shrug | `barbell-shrug` | Related only | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Upright Row | `upright-row` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Glute Bridge | `glute-bridge` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Mountain Climber | `mountain-climber` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
+| Superman | `superman` | Same movement | 2026-12-27 | [December 27 additions](LIBRARY-ADDITIONS-2026-12-27.md) |
 
 ## Warm-up and stretch guide associations
 
