@@ -29,7 +29,7 @@ for(const r of seed.exercises){
  }
  assert(v.references.every(ref=>!ref.url||ref.url.startsWith('https://')),'Private local reference paths must stay out of the public seed');
 }
-for(const file of ['review.js','hosted.js'])new vm.Script(readFileSync(path.join(folder,file),'utf8'));
+for(const file of ['review.js','pages.js','hosted.js'])new vm.Script(readFileSync(path.join(folder,file),'utf8'));
 const authoring=path.join(root,'docs/pose-authoring');
 for(const file of ['README.md','astra.md','coverage.md','athlete.md','pilot.md','straight-bar-curl.md','evidence-2026-12-26.md','hosted-workspace.md','integration.md','visual-spec.md','coordinator.md','generator.md','auditor.md','templates/batch-handoff.md','templates/audit.schema.json']){
  assert(existsSync(path.join(authoring,file)),file);

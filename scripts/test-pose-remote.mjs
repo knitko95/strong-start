@@ -30,7 +30,13 @@ const server=createServer(async(req,res)=>{
   const chunks=[];for await(const data of req)chunks.push(data);
   const bytes=Buffer.concat(chunks),input=action!=='file'&&bytes.length?JSON.parse(bytes):null;
   events.push(req.method+' '+action);
-  if(action==='state')return reply({role:'agent',hosted:true,worker,expires:issued+3600000,exercises:[record]});
+  if(action==='state'){
+   const meta={role:'agent',hosted:true,worker,expires:issued+3600000};
+   if(url.searchParams.get('summary')==='1')return reply({...meta,records:1});
+   if(url.searchParams.get('after')==='')return reply({...meta,exercises:[record],next:id});
+   if(url.searchParams.get('after')===id)return reply({...meta,exercises:[{...record,id:'synthetic-two'}],next:null});
+   return reply({error:'Use a page cursor'},400);
+  }
   if(action==='record'){assert.equal(url.searchParams.get('id'),id);return reply({record});}
   if(action==='files')return reply({files:[...files].map(([path,b])=>({path,size:b.length,digest:sha(b)}))});
   if(action==='file'){
@@ -71,6 +77,13 @@ try{
   assert.equal(result.stderr,'');return JSON.parse(result.stdout);
  };
  fs.writeFileSync(local('generator.txt'),token('a')+'\n');fs.writeFileSync(local('reviewer.txt'),token('b')+'\n');
+ assert.deepEqual((await cli('generator','list')).map(x=>x.id),[id,'synthetic-two']);
+ await import('../exercise-guides/pose-review/pages.js');
+ const first={role:'agent',worker:'generator',exercises:[record],next:id};
+ for(const second of [{exercises:[record],next:null},{exercises:[],next:null},{exercises:[{id:'b'}],next:'bad'},{exercises:[{id:'b'}],worker:'changed',next:null}]){
+  await assert.rejects(globalThis.StrongStartPosePages(first,async()=>({...first,...second})),/incomplete list/);
+ }
+ await assert.rejects(globalThis.StrongStartPosePages(first,async()=>{throw Error('offline');}),/offline/);
  for(const role of ['generator','reviewer']){
   const data=await cli(role,'list','--verify');assert.equal(data.worker,role);assert.equal(data.records,1);
   assert.deepEqual(Object.keys(data).sort(),['expires','records','worker']);

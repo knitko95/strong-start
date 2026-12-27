@@ -8,7 +8,7 @@ import './pose-inventory.mjs';
 import './check-pose-guides.mjs';
 const root=realpathSync(fileURLToPath(new URL('../',import.meta.url)));
 const runtime=['guides.css','pose-format.js','pose-guides.js','shared-guides.js','poses/catalogue.v1.json'];
-const review=['index.html','review.css','review.js','hosted.js','seed.v1.json','briefs.v1.json'];
+const review=['index.html','review.css','review.js','pages.js','hosted.js','seed.v1.json','briefs.v1.json'];
 const read=name=>readFileSync(path.join(root,name),'utf8');
 const shell=read('index.html'),worker=read('sw.js');
 for(const file of runtime){

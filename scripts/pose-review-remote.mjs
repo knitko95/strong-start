@@ -20,7 +20,15 @@ The credential fixes your worker identity. Separate generator/auditor credential
 Owner decisions and credential management belong in the signed-in browser. No command publishes artwork.`);process.exit(0);}
 try{
  const api=remoteClient(value('--url','https://dev.strongstart.app'),privatePath(value('--credential-file'))),id=value('--id'),expectedRevision=Number(value('--expected-revision','-1'));let result;
- if(cmd==='list'||cmd==='export'){result=await api('state');if(cmd==='export'){fs.writeFileSync(privatePath(value('--out'),true),JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'});result={exported:value('--out')};}else if(args.includes('--verify')){if(result.role!=='agent'||!result.hosted||!validId(result.worker)||!(result.expires>Date.now()))throw Error('Valid, unexpired agent identity required');result={worker:result.worker,expires:result.expires,records:result.exercises.length};}else result=result.exercises.map(r=>({id:r.id,name:r.name,revision:r.revision,review:r.review,assignment:r.assignment,version:r.versions.at(-1)?.id}));}
+ if(cmd==='list'&&args.includes('--verify')){
+  const state=await api('state',undefined,{summary:true}),records=state.records??state.exercises?.length;
+  if(state.role!=='agent'||!state.hosted||!validId(state.worker)||!(state.expires>Date.now())||!Number.isSafeInteger(records)||records<0)throw Error('Valid, unexpired agent identity required');
+  result={worker:state.worker,expires:state.expires,records};
+ }else if(cmd==='list'||cmd==='export'){
+  result=await api('state');
+  if(cmd==='export'){fs.writeFileSync(privatePath(value('--out'),true),JSON.stringify(result,null,2)+'\n',{mode:0o600,flag:'wx'});result={exported:value('--out')};}
+  else result=result.exercises.map(r=>({id:r.id,name:r.name,revision:r.revision,review:r.review,assignment:r.assignment,version:r.versions.at(-1)?.id}));
+ }
  else if(cmd==='inspect')result=await inspectVersion(api,id,value('--version'),value('--out'));
  else if(cmd==='generation')result=await fetchGeneration(api,id,value('--version'),args.includes('--out')?value('--out',null):undefined);
  else if(cmd==='get'){if(!validId(id))throw Error('Exercise ID required');result=(await api('record',undefined,{id})).record;}

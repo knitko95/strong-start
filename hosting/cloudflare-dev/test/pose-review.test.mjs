@@ -25,6 +25,34 @@ beforeEach(async()=>{
  network.use(http.get(PROJECTS.development.url+'/auth/v1/user',()=>HttpResponse.json(user)),http.all('*',()=>HttpResponse.error()));
 });
 describe('private hosted exercise workspace',()=>{
+ it('authenticates summary and cursor requests and preserves every review across pages',async()=>{
+  const ids=Array.from({length:35},(_,i)=>'test-'+String(i).padStart(2,'0'));
+  await env.POSE_DB.batch(ids.map(id=>env.POSE_DB.prepare('INSERT INTO pose_records VALUES(?,0,?)').bind(id,JSON.stringify({...record(),id}))));
+  for(const action of ['state?summary=1','state?after=','files?after=']){
+   expect((await poseFetch(new Request(origin+'/api/pose-review/'+action),base)).status).toBe(401);
+  }
+  const summary=await (await call('state?summary=1',undefined,'agent')).json();
+  expect(summary.records).toBe(35);expect(summary.exercises).toBeUndefined();expect(summary.worker).toBe('generator-1');
+  expect((await call('state?after=../invalid')).status).toBe(400);
+  expect((await call('files?after=../invalid')).status).toBe(400);
+  const first=await (await call('state?after=')).json();
+  expect(first.exercises).toHaveLength(32);expect(first.next).toBe(ids[31]);
+  const last=await (await call('state?after='+first.next)).json();
+  expect(last.next).toBeNull();expect(last.token).toBe(first.token);
+  const original=await (await call('state')).json();
+  expect([...first.exercises,...last.exercises]).toEqual(original.exercises);
+  expect(original.exercises.map(r=>r.id)).toEqual(ids);
+  await env.POSE_DB.prepare('UPDATE pose_records SET record=? WHERE id=?').bind('{}',ids.at(-1)).run();
+  expect((await call('state?after='+first.next)).ok).toBe(false);
+ });
+ it('resumes private file listings after the exact last path',async()=>{
+  const store=new HostedPoseStore(base);
+  for(const path of ['/archive/first.txt','/archive/second.txt'])await store.upload(path,Buffer.from(path),'text/plain');
+  const all=await (await call('files?after=',undefined,'agent')).json();
+  expect(all.files).toHaveLength(2);expect(all.next).toBeNull();
+  const rest=await (await call('files?after='+encodeURIComponent(all.files[0].path),undefined,'agent')).json();
+  expect(rest.files).toEqual(all.files.slice(1));expect(rest.next).toBeNull();
+ });
  it('requires auth for records, file listings and private images',async()=>{for(const p of ['/api/pose-review/state','/api/pose-review/files','/workspace/private/frame.png'])expect((await poseFetch(new Request(origin+p),base)).status).toBe(401);});
  it('verifies the authorized Google identity, ignores editable metadata and rejects anonymous/unverified users',async()=>{
   const login=()=>call('login',{accessToken:'synthetic-token'});

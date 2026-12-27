@@ -5,6 +5,22 @@ const assetPath=p=>typeof p==='string'&&p.length<=1500&&!p.includes('..')&&!/[\x
 export class HostedPoseStore {
  constructor(env){this.db=env.POSE_DB;this.assets=env.POSE_FILES;}
  async list(){return (await this.db.prepare('SELECT record FROM pose_records ORDER BY id').all()).results.map(r=>validateRecord(JSON.parse(r.record)));}
+ async page(after){
+  assert(after===''||validId(after),'Invalid exercise cursor');
+  const {results}=await this.db.prepare('SELECT id,record FROM pose_records WHERE id>? ORDER BY id LIMIT 33').bind(after).all();
+  const exercises=results.slice(0,32).map(row=>{
+   const record=validateRecord(JSON.parse(row.record));
+   assert(record.id===row.id,'Exercise record mismatch',503);
+   return record;
+  });
+  return {exercises,next:results.length>32?exercises.at(-1).id:null};
+ }
+ async filePage(after){
+  assert(after===''||assetPath(after),'Invalid file cursor');
+  const {results}=await this.db.prepare('SELECT path,digest,size,mime FROM pose_files WHERE path>? ORDER BY path LIMIT 1001').bind(after).all();
+  const files=results.slice(0,1000);
+  return {files,next:results.length>1000?files.at(-1).path:null};
+ }
  async get(id){assert(validId(id),'Invalid exercise',400);const row=await this.db.prepare('SELECT record FROM pose_records WHERE id=?').bind(id).first();assert(row,'Unknown exercise',404);return validateRecord(JSON.parse(row.record));}
  async file(p){assert(assetPath(p),'Invalid path');return this.db.prepare('SELECT * FROM pose_files WHERE path=?').bind(p).first();}
  async upload(p,bytes,mime){mime=({'png':'image/png','webp':'image/webp','jpg':'image/jpeg','jpeg':'image/jpeg','json':'application/json','md':'text/plain','txt':'text/plain'})[p.split('.').at(-1)?.toLowerCase()]||'application/octet-stream';assert(assetPath(p)&&bytes.length<=25_000_000,'File too large or invalid');const digest=sha(bytes),old=await this.file(p);assert(!old||old.digest===digest,'Files are immutable; use a new version/path',409);if(old)return old;

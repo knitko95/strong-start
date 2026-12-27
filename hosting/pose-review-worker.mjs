@@ -38,8 +38,18 @@ export async function poseFetch(request,env){
   }
   if(path.startsWith('/workspace/')){assert(['GET','HEAD'].includes(request.method),'Read only',405);const {row,bytes}=await store.bytes(path);return new Response(request.method==='HEAD'?null:bytes,{headers:{...headers,'Content-Type':row.mime,ETag:'"'+row.digest+'"'}});}
   if(request.method==='GET'){
-   if(action==='state')return json({schemaVersion:1,mode:'workspace',hosted:true,token:who.csrf,role:who.role,worker:who.worker,expires:who.expires,exercises:await store.list()});
+   const after=url.searchParams.get('after');
+   if(action==='state'){
+    const meta={schemaVersion:1,mode:'workspace',hosted:true,token:who.csrf,role:who.role,worker:who.worker,expires:who.expires};
+    if(url.searchParams.get('summary')==='1'){
+     const {records}=await env.POSE_DB.prepare('SELECT count(*) AS records FROM pose_records').first();
+     return json({...meta,records});
+    }
+    // Older clients still expect a complete list. New readers opt into bounded pages.
+    return json({...meta,...(after===null?{exercises:await store.list()}:await store.page(after))});
+   }
    if(action==='record')return json({record:await store.get(url.searchParams.get('id'))});
+   if(action==='files'&&after!==null)return json({role:who.role,worker:who.worker,expires:who.expires,...await store.filePage(after)});
    if(action==='files')return json({files:(await env.POSE_DB.prepare('SELECT path,digest,size,mime FROM pose_files ORDER BY path').all()).results});
    if(action==='file'){const {row,bytes}=await store.bytes(url.searchParams.get('path'));return new Response(bytes,{headers:{...headers,'Content-Type':row.mime,'Content-Disposition':'attachment',ETag:'"'+row.digest+'"'}});}
    if(action==='agents'){assert(who.role==='owner','Owner only',403);return json({agents:(await env.POSE_DB.prepare('SELECT worker,created,expires FROM pose_agents ORDER BY worker').all()).results});}

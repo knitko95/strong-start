@@ -131,6 +131,8 @@ The [private review workspace](pose-authoring/hosted-workspace.md) runs on devel
 
 Records preserve immutable versions and previous decisions. Revision comparisons reject stale updates. Owner decisions and independent audits refer to the exact version and fingerprint. A correction returns the new version to unreviewed. Original image files, additional guidance, private generation records and exports stay outside the public repository and both static packages. The old local workspace tools support recovery and isolated tests only. The hosted records are the sole active queue.
 
+The private dashboard and command line request ordered pages of up to 32 exercise records or 1,000 file entries. Each request checks access again. A reader discards the partial list if the next request fails, an entry repeats or the identity changes. Each exercise retains its own revision. Reconciliation compares the complete revision lists from the two agents before assigning work. Credential verification reads a count, and the hosted approval form refreshes the selected exercise before saving its decision.
+
 The [Astra handoff](pose-authoring/astra.md) covers reconciliation, the private athlete sheet, six examples, the owner checkpoint, independent audits and subsequent work. The frozen public seed preserves the original approved pairs as historical review evidence. It never describes current queue progress.
 
 ## Development usage analytics

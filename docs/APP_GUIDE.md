@@ -2,6 +2,8 @@
 
 ## Private exercise review on testing
 
+The review page loads the library in batches. If a refresh fails, your current list and draft stay in place. Before saving, the page checks the selected exercise for newer decisions, images or reference changes.
+
 The [hosted exercise review page](https://dev.strongstart.app/exercise-guides/pose-review/) requires an authorized Google sign-in. Its **Connected to private hosted workspace** banner means saved notes, decisions, versions and reference images are shared across computers. Use Refresh workspace for newer changes. Unsaved note edits remain on their current browser. Owner review and publishing demonstrations into the workout app remain separate. See [agent access and workspace guidance](pose-authoring/hosted-workspace.md).
 
 ## Consistent controls on testing

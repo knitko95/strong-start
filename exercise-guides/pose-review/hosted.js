@@ -3,10 +3,18 @@ window.poseHosted=(()=>{
  const $=s=>document.querySelector(s);
  const el=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
  const message=s=>{$('#message').textContent=s;$('#message').hidden=false;};
+ const readPage=after=>fetch('/api/pose-review/state?after='+encodeURIComponent(after),{cache:'no-store'});
+ async function state(response){
+  const data=async r=>{
+   if(!r.ok)throw Error('The shared workspace is unavailable. Your saved records have not been replaced.');
+   return r.json();
+  };
+  return window.StrongStartPosePages(await data(response||await readPage('')),async after=>data(await readPage(after)));
+ }
  async function connect(){
   if(['localhost','127.0.0.1','[::1]','strongstart.app','knitko95.github.io'].includes(location.hostname))return null;
   const config=await fetch('/api/pose-review/config',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);if(!config?.hosted){if(location.hostname==='dev.strongstart.app')throw Error('The shared workspace is unavailable. Retry later; reviews have not been switched to browser-only storage.');return null;}
-  const response=await fetch('/api/pose-review/state',{cache:'no-store'});if(response.ok)return response.json();
+  const response=await readPage('');if(response.ok)return state(response);
   if(response.status!==401)throw Error('The shared workspace is unavailable. Your saved records have not been replaced.');
   $('#storage-mode').textContent='Private hosted workspace';$('#storage-detail').textContent='Sign in with your authorized Google account to review the shared demonstrations.';$('#exercise-list').replaceChildren();
   const panel=el('div'),button=el('button','Sign in with Google');panel.className='panel';panel.append(el('h2','Sign in to exercise review'),el('p','Artwork, notes, reference images and decisions are shared privately across computers.'),button);$('#exercise-detail').replaceChildren(panel);
@@ -67,5 +75,5 @@ window.poseHosted=(()=>{
   window.addEventListener('pagehide',clear);
   out.append(agents,logout);$('.page-header').append(out);
  }
- return {connect,controls};
+ return {connect,controls,state};
 })();

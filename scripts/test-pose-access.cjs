@@ -10,6 +10,8 @@ const seed=JSON.parse(fs.readFileSync(path.join(base,'exercise-guides/pose-revie
    page.setDefaultTimeout(8000);
    const agents=[{worker:'existing',created:1,expires:Date.now()+86400000}],calls=[],errors=[];
    const synthetic='synthetic-secret-never-issued';
+   const last=seed.exercises.at(-1);
+   let offline=false,reads=0,decisions=0;
    page.on('pageerror',e=>errors.push(e.message));
    await page.route('**/*',async route=>{
     const request=route.request(),url=new URL(request.url());
@@ -21,7 +23,19 @@ const seed=JSON.parse(fs.readFileSync(path.join(base,'exercise-guides/pose-revie
     }
     const action=url.pathname.split('/').at(-1);
     if(action==='config')return route.fulfill({json:{hosted:true}});
-    if(action==='state')return route.fulfill({json:{...seed,role:'owner',hosted:true,mode:'workspace',token:'synthetic-csrf'}});
+    if(action==='state'){
+     const after=url.searchParams.get('after'),next=seed.exercises[0].id;
+     assert.ok(after===''||after===next);
+     if(offline&&after)return route.fulfill({status:503,json:{error:'Unavailable'}});
+     return route.fulfill({json:{...seed,role:'owner',hosted:true,mode:'workspace',token:'synthetic-csrf',
+      exercises:after?seed.exercises.slice(1):seed.exercises.slice(0,1),next:after?null:next}});
+    }
+    if(action==='record'){
+     assert.equal(url.searchParams.get('id'),last.id);
+     reads++;
+     return route.fulfill({json:{record:{...last,review:{...last.review,note:'Changed in another window'}}}});
+    }
+    if(action==='decision'){decisions++;return route.fulfill({status:409,json:{error:'Unexpected save'}});}
     if(action==='agents')return route.fulfill({json:{agents}});
     if(action==='agent-create'){
      const body=request.postDataJSON();
@@ -60,6 +74,19 @@ const seed=JSON.parse(fs.readFileSync(path.join(base,'exercise-guides/pose-revie
    assert.deepEqual(calls,[{worker:'existing'},{worker:'new-agent'}]);
    page.once('dialog',d=>d.accept());await replace.click();
    await secret.waitFor();assert.deepEqual(calls.at(-1),{worker:'existing',replaceCreated:1});
+   await page.selectOption('#review-filter','all');
+   await page.click('[data-exercise-id="'+last.id+'"]');
+   await page.fill('#review-note','Keep this draft');
+   offline=true;
+   await page.click('#refresh-workspace');
+   await page.locator('#message').filter({hasText:'unavailable'}).waitFor();
+   assert.equal(await page.locator('.exercise-item').count(),seed.exercises.length);
+   assert.equal(await page.inputValue('#review-note'),'Keep this draft');
+   offline=false;
+   await page.click('#needs-changes');
+   await page.locator('#message').filter({hasText:'references changed'}).waitFor();
+   assert.equal(reads,1);assert.equal(decisions,0);
+   assert.equal(await page.inputValue('#review-note'),'Keep this draft');
    assert.deepEqual(errors,[]);
    console.log('PASS synthetic owner access',width,'fresh-only creation, private download, cleared secret, explicit replacement and no client storage');
    await page.close();
