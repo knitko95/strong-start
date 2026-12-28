@@ -11,3 +11,4 @@
 .eg-inline.expanded .pose-stage{height:460px}
 .eg-inline:not([data-guide-status]){min-height:245px}
 @media(max-width:360px){.eg-inline .pose-stage{height:220px}.eg-inline:not([data-guide-status]){min-height:220px}}
+.pose-review-label{position:absolute;top:4px;left:4px;padding:2px 6px;border-radius:6px;background:var(--surface);color:var(--muted);font:12px var(--body);pointer-events:none}

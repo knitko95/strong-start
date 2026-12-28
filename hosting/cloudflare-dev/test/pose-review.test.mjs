@@ -25,6 +25,42 @@ beforeEach(async()=>{
  network.use(http.get(PROJECTS.development.url+'/auth/v1/user',()=>HttpResponse.json(user)),http.all('*',()=>HttpResponse.error()));
 });
 describe('private hosted exercise workspace',()=>{
+ it('serves only current eligible exercise frames to approved dev accounts, without changing review state',async()=>{
+  const store=new HostedPoseStore(base),id='45-degree-leg-press',image=Buffer.from('synthetic');
+  const fp=fingerprint([{sha256:sha(image)}]),version='v-'+fp.slice(0,16);
+  async function seed(key){
+   const url='/workspace/'+key+'/versions/'+version+'/frame-0.webp';
+   await store.upload(url,image,'image/webp');
+   const candidate={id:version,fingerprint:fp,frames:[{url,sha256:sha(image),width:8,height:8}],constraints:['private'],references:[],audit:{status:'not-recorded',findings:[],checks:[]}};
+   await store.migrate({...record(),id:key,versions:[candidate],review:{...record().review,versionId:version,note:'private'}});
+  }
+  for(const key of [id,'athlete-reference-sheet','unknown-move'])await seed(key);
+  const url='previews?id='+id+'&version='+version+'&frame=0';
+  const read=(path='previews')=>call(path,undefined,'agent',{Authorization:'Bearer synthetic.dev.session'});
+  expect((await call('previews')).status).toBe(401);
+  expect((await call(url)).status).toBe(401);
+  expect((await call('previews',{})).status).toBe(405);
+  let status='blocked';
+  network.use(http.post(PROJECTS.development.url+'/rest/v1/rpc/account_status',()=>HttpResponse.json(status)));
+  expect((await read()).status).toBe(403);
+  expect((await read(url)).status).toBe(403);
+  status='ok';
+  const list=await read();
+  expect(list.headers.get('Cache-Control')).toBe('no-store');
+  expect(await list.json()).toEqual({[id]:{name:'45-Degree Leg Press',pending:true,version,playback:'still',preview:{frame:0},frames:[{width:8,height:8}]}});
+  const result=await read(url);
+  expect(result.headers.get('Cache-Control')).toBe('no-store');
+  expect(Buffer.from(await result.arrayBuffer())).toEqual(image);
+  for(const bad of [url.replace(id,'athlete-reference-sheet'),url.replace(version,'stale'),url+'1'])expect((await read(bad)).ok).toBe(false);
+  expect((await store.get(id)).revision).toBe(0);
+  await store.mutate(id,0,'test',r=>store.decision(r,{versionId:version,fingerprint:fp,status:'approved',note:''}));
+  expect((await (await read()).json())[id].pending).toBe(false);
+  await store.mutate(id,1,'test',r=>{r.versions[0].audit.status='needs-changes';});
+  expect((await read(url)).status).toBe(404);
+  await store.mutate(id,2,'test',r=>{r.versions[0].audit.status='passed';r.review.status='needs-changes';});
+  expect(await (await read()).json()).toEqual({});
+  expect((await read(url)).status).toBe(404);
+ });
  it('authenticates summary and cursor requests and preserves every review across pages',async()=>{
   const ids=Array.from({length:35},(_,i)=>'test-'+String(i).padStart(2,'0'));
   await env.POSE_DB.batch(ids.map(id=>env.POSE_DB.prepare('INSERT INTO pose_records VALUES(?,0,?)').bind(id,JSON.stringify({...record(),id}))));

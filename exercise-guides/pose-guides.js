@@ -1,9 +1,44 @@
-/* Approved public pose demonstrations only. No account, plan or workout storage access. */
+/* Public demonstrations first. Development previews are session-scoped and never persisted. */
 (()=>{
  'use strict';
  const format=window.StrongStartPoseFormat,base=new URL('poses/',document.currentScript.src);
  const loaded=new Map(),observers=new WeakMap();
- let cataloguePromise;
+ let cataloguePromise,access;
+ function setPreviewAccess(owner,request){
+  if(access?.owner==owner)return;
+  access=owner?{owner,request,loaded:new Map(),tiles:new Map()}:null;
+ }
+ async function preview(id){
+  const session=access;
+  if(!session||navigator.onLine===false)return null;
+  if(!session.entries||Date.now()>=session.refresh){
+   session.refresh=Date.now()+60000;
+   session.loaded.clear();session.tiles.clear();
+   session.entries=session.request('').then(r=>r.json()).catch(error=>{session.entries=null;throw error;});
+  }
+  const entries=await session.entries;
+  if(access!==session||!Object.hasOwn(entries,id))return null;
+  const entry=entries[id];
+  format.playback(entry);
+  const frames=entry.frames.map((frame,i)=>({...frame,session,
+   asset:'?'+new URLSearchParams({id,version:entry.version,frame:i})}));
+  return {...entry,frames,previewOnly:true};
+ }
+ async function draftImage(frame){
+  const {session}=frame;
+  if(access!==session)throw Error('Session changed');
+  const response=await session.request(frame.asset),blob=await response.blob();
+  // A data URL lets the player clone each image even after its cache entry is evicted.
+  const asset=await new Promise((resolve,reject)=>{
+   const reader=new FileReader();
+   reader.onerror=()=>reject(reader.error);
+   reader.onload=()=>resolve(reader.result);
+   reader.readAsDataURL(blob);
+  });
+  const image=await loadImage({...frame,asset});
+  if(access!==session)throw Error('Session changed');
+  return image;
+ }
  function valid(entry){
   try{
    format.playback(entry);
@@ -24,7 +59,8 @@
    return result;
   }).catch(error=>{cataloguePromise=null;throw error;});
   const entry=(await cataloguePromise).get(id);
-  return entry?.enabledEnvironments.includes(environment)?entry:null;
+  if(entry?.enabledEnvironments.includes(environment))return entry;
+  return environment==='development'?preview(id):null;
  }
  function loadImage(frame){
   return new Promise((resolve,reject)=>{
@@ -43,13 +79,13 @@
   });
  }
  function loadFrame(frame){
-  const key=frame.asset;
-  if(!loaded.has(key)){
-   const task=loadImage(frame).catch(error=>{if(loaded.get(key)===task)loaded.delete(key);throw error;});
-   loaded.set(key,task);
-   while(loaded.size>8)loaded.delete(loaded.keys().next().value);
+  const key=frame.asset,cache=frame.session?.loaded||loaded;
+  if(!cache.has(key)){
+   const task=(frame.session?draftImage(frame):loadImage(frame)).catch(error=>{if(cache.get(key)===task)cache.delete(key);throw error;});
+   cache.set(key,task);
+   while(cache.size>8)cache.delete(cache.keys().next().value);
   }
-  return loaded.get(key);
+  return cache.get(key);
  }
  async function preload(id,environment){
   try{const entry=await find(id,environment);if(entry)await Promise.all(entry.frames.map(loadFrame));}catch{}
@@ -62,8 +98,21 @@
   try{
    const entry=await find(id,environment),tile=entry?.preview?.tile;
    if(!current())return;
-   if(!tile||!/^tiles\/[a-z0-9-]+\.[a-f0-9]{12}\.webp$/.test(tile.asset)){target.dataset.previewStatus='missing';return;}
-   const image=await loadImage(tile);
+   let image;
+   if(entry?.previewOnly){
+    const frame=entry.frames[entry.preview.frame],tiles=frame.session.tiles;
+    if(!tiles.has(frame.asset)){
+     const source=await loadFrame(frame);
+     if(!current()||access!==frame.session)return;
+     tiles.set(frame.asset,format.tile(source).canvas.toDataURL('image/webp'));
+     if(tiles.size>96)tiles.delete(tiles.keys().next().value);
+    }
+    image=new Image();
+    image.src=tiles.get(frame.asset);
+   }else{
+    if(!tile||!/^tiles\/[a-z0-9-]+\.[a-f0-9]{12}\.webp$/.test(tile.asset)){target.dataset.previewStatus='missing';return;}
+    image=await loadImage(tile);
+   }
    if(!current())return;
    image.alt='';image.draggable=false;
    target.replaceChildren(image);
@@ -75,8 +124,16 @@
   observers.get(root)?.disconnect();
   const targets=root.querySelectorAll('.today-exercise-preview[data-pose-id]');
   if(!targets.length)return;
+  // Skip tiles scrolled past quickly. A test-only tile needs the selected source image.
+  const pending=new Map();
   const observer=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
-   for(const item of entries)if(item.isIntersecting){observer.unobserve(item.target);showPreview(item.target,environment);}
+   for(const item of entries){
+    const target=item.target;
+    clearTimeout(pending.get(target));pending.delete(target);
+    if(item.isIntersecting)pending.set(target,setTimeout(()=>{
+     pending.delete(target);observer.unobserve(target);showPreview(target,environment);
+    },access?100:0));
+   }
   },{rootMargin:'160px 0px'}):null;
   if(observer)observers.set(root,observer);
   for(const target of targets){
@@ -93,10 +150,15 @@
    const image=source.cloneNode();image.alt='';image.width=source.naturalWidth;image.height=source.naturalHeight;
    image.draggable=false;image.hidden=true;stage.append(image);
   }
+  if(entry.previewOnly&&entry.pending){
+   const label=document.createElement('span');label.className='pose-review-label';
+   label.textContent='In review';stage.append(label);
+   stage.setAttribute('aria-label',entry.name+' demonstration, in review.');
+  }
   view.replaceChildren(stage);
-  const frames=[...stage.children];
+  const frames=[...stage.querySelectorAll('img')];
   const player=format.play(stage,entry,phase=>frames.forEach((image,i)=>image.hidden=i!==phase),{paused:suspended});
   return {suspend:player.suspend,unmount(){player.dispose();stage.remove();}};
  }
- window.StrongStartPoseDemos=Object.freeze({find,mount,preload,hydratePreviews});
+ window.StrongStartPoseDemos=Object.freeze({find,mount,preload,hydratePreviews,setPreviewAccess});
 })();

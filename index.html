@@ -1241,6 +1241,14 @@ const APP_ENV = IS_PRODUCTION ? 'production' : 'development';
 /* Release history: newest first; keep prior entries unchanged. JSON for build validation. */
 const APP_RELEASES = [
   {
+    "version": "0.56.0",
+    "date": "2026-12-28",
+    "title": "More exercise pictures on the test app",
+    "notes": [
+      "Signed-in testers can see more exercise previews and demonstrations. Pictures still being checked are marked In review when you open a demonstration."
+    ]
+  },
+  {
     "version": "0.55.0",
     "date": "2026-12-27",
     "title": "28 more exercises",
@@ -7718,7 +7726,19 @@ function setupWorkoutDemo(previous){
 function hydrateExercisePreviews(){
   for(const root of ['#app','#modal'])window.StrongStartPoseDemos?.hydratePreviews(document.querySelector(root),APP_ENV);
 }
-document.addEventListener('exercise-guides-ready',()=>{setupWorkoutDemo();hydrateExercisePreviews();});
+function setupPosePreviews(){
+  const enabled=!IS_PRODUCTION&&appVariant()==='dev'&&!SETUP_PRACTICE&&sb&&AUTH.access==='ok'&&!AUTH.recovery&&!AUTH.deleting;
+  const owner=enabled?AUTH.user?.id:null;
+  window.StrongStartPoseDemos?.setPreviewAccess?.(owner,async query=>{
+    const session=(await sb.auth.getSession()).data?.session;
+    if(!owner||session?.user?.id!==owner||AUTH.user?.id!==owner||AUTH.access!=='ok')throw Error('Sign in required');
+    const response=await fetch('/api/pose-review/previews'+query,{headers:{Authorization:'Bearer '+session.access_token},
+      credentials:'omit',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)});
+    if(!response.ok)throw Error('Preview unavailable');
+    return response;
+  });
+}
+document.addEventListener('exercise-guides-ready',()=>{setupPosePreviews();setupWorkoutDemo();hydrateExercisePreviews();});
 window.addEventListener('online',hydrateExercisePreviews);
 function fLastSheet(pk){
   if(!state.draft) return;
@@ -11702,6 +11722,7 @@ function usageContext(){
 if(SETUP_PRACTICE) USAGE_CONFIG.enabled=false; // practice runs are not real usage
 const USAGE=window.createUsageAnalytics?window.createUsageAnalytics(USAGE_CONFIG,usageContext):{capture(){},screen(){},press(){},choose(){},choice(){return 'no';},card(){return '';}};
 function render(){
+  setupPosePreviews();
   try{ mySwapExpire(); }catch(e){}
   keepDraftSlots();
   repairCatalogPicks();

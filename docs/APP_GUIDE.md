@@ -1,5 +1,9 @@
 # Using Strong Start
 
+## Exercise pictures on the test app
+
+Signed-in testers can see additional exercise pictures in Exercises, Plan, Today, How to and workouts. **In review** means the picture still needs review. Follow the written steps if you’re unsure. Pictures marked for correction stay out of these previews. These extra pictures require a connection and do not change review decisions or the live app.
+
 ## Private exercise review on testing
 
 The review page loads the library in batches. If a refresh fails, your current list and draft stay in place. Before saving, the page checks the selected exercise for newer decisions, images or reference changes.

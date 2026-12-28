@@ -1,3 +1,4 @@
+import {previewFetch} from './pose-previews.mjs';
 import {HostedPoseStore} from './pose-review-store.mjs';
 import {sha,ReviewError,assert,parseJSON,validId} from '../scripts/lib/pose-review-core.mjs';
 import {PROJECTS} from './feedback-core.mjs';
@@ -31,6 +32,7 @@ export async function poseFetch(request,env){
    assert(!user.is_anonymous&&user.email_confirmed_at&&google&&google.user_id===user.id,'This Google account is not authorized for review',403);
    const token=random(),csrf=random();await env.POSE_DB.prepare('INSERT INTO pose_sessions(digest,actor,csrf,expires) VALUES(?,?,?,?)').bind(sha(token),'owner:'+user.id,csrf,Date.now()+86400000).run();return json({ok:true},200,{'Set-Cookie':cookie(token,86400)});
   }
+  if(action==='previews')return previewFetch(request,env,headers);
   const who=await identity(request,env);
   if(request.method==='POST'||request.method==='PUT'){
    if(who.role==='owner')assert(origin===url.origin&&request.headers.get('X-Pose-Review-Token')===who.csrf,'Refresh workspace before saving',403);
